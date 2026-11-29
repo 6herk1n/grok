@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261128T192905-ebd5b06d">
+<meta name="dr-build" content="20261129T140139-7a045b15">
 <script>
 (function(){
-var BUILD='20261128T192905-ebd5b06d';window.DR_BUILD=BUILD;
+var BUILD='20261129T140139-7a045b15';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -10726,6 +10726,54 @@ function tdMercFill(td,mem){const lv=clamp(td.content,1,MAXLVL);const inR=m=>Mat
 {const _etd=enterTeamDungeon;enterTeamDungeon=function(id){if(TEAMD[id]&&!DUN)TDM_ADD=teamDunCheck(id).mercs||null;try{return _etd(id);}finally{TDM_ADD=null;}};}
 function tdmExports(){return {tdMercFill,teamDunCheck,enterTeamDungeon};}
 
+/* ================= Build CN (2026-11-29): duplicate gear in the bank + upgrade sort =================
+   Gear and implants never stack (every piece rolls its own name, rarity and bonuses, and later carries a glyph, a lock or an OE
+   state), so duplicates are handled in the views instead, with no change to saved data:
+   - dupKey(it): items that look and work exactly the same (kind, name, slot, rarity, level/QL, damage, armour, weapon type, family,
+     set, bonuses, glyph) share a key.
+   - Bank column: copies with the same key collapse into the first row with a ×N badge; "▾ N more" expands them (BK.dupOpen).
+   - Bank bar: "Store duplicates" banks every extra copy in the pack (one of each stays in the pack).
+   - Trader Sell tab: "Sell duplicates" sells the extra copies in the pack after a confirm (one of each stays; locked and equipped
+     items are never sold).
+   - Bank sort "▲ Upgrades": upgrades for the character you're on first, then mixed, then the rest (invcVerdict from game56). */
+function dupKey(it){if(!it||!(it.kind==='gear'||isImp(it)))return null;
+  const bon=(it.bonus||[]).map(b=>b.s+':'+b.v).sort().join(',');
+  return [it.kind,it.name,it.slot,it.r,it.lvl|0,it.ql|0,it.dmg|0,it.armor|0,it.wt||'',it.fam||'',it.set||'',it.uniq||'',bon,it.gly?it.gly.k+it.gly.t:''].join('|');}
+// extra copies in a list: every item after the first with the same key
+function dupExtras(L,ok){const seen=new Set(),out=[];for(const it of L){const k=dupKey(it);if(!k)continue;if(seen.has(k)){if(!ok||ok(it))out.push(it);}else seen.add(k);}return out;}
+BK.dupOpen=BK.dupOpen||{};
+BSORT.push(['up','▲ Upgrades']);
+{const _bs=bankSorted;bankSorted=function(L){if(BK.sort!=='up')return _bs(L);let base=null;try{base=statsFor(P);}catch(e){}
+  const rank=it=>{if(!invcCmpable(it))return 4;if(!reqMet(it))return 3;const v=invcVerdict(invcDiff(it,base));return v==='up'?0:v==='mix'?1:2;};
+  const a=L.map((it,i)=>({it,i,r:rank(it)}));a.sort((x,y)=>(x.r-y.r)||(y.i-x.i));return a.map(o=>o.it);};}
+function bankDupGroup(){const B=loadBank();const g={};
+  for(const el of pbody.querySelectorAll('.item[data-act="bwd"]')){const it=B.items.find(x=>x.id===el.dataset.id);const k=dupKey(it);if(!k)continue;(g[k]=g[k]||[]).push(el);}
+  for(const k in g){const L=g[k];if(L.length<2)continue;const el=L[0],nm=el.querySelector('.nm');if(nm&&!nm.querySelector('.dupn'))nm.insertAdjacentHTML('beforeend',` <b class="dupn">×${L.length}</b>`);
+    const tg=document.createElement('button');tg.className='sbtn alt duptog';tg.dataset.act='bdupx';tg.dataset.k=k;tg.textContent=BK.dupOpen[k]?'▴ Hide copies':'▾ '+(L.length-1)+' more';el.insertAdjacentElement('afterend',tg);
+    let at=tg;for(const d of L.slice(1)){d.dataset.dk=k;d.classList.add('bkdup');if(!BK.dupOpen[k])d.style.display='none';at.insertAdjacentElement('afterend',d);at=d;}}}
+{const _ob=openBank;openBank=function(tab){_ob(tab);if(BK.tab!=='items')return;
+  const nd=dupExtras(P.inv).length;const jb=$('#bJunk');if(jb&&nd)jb.insertAdjacentHTML('beforebegin',`<button class="sbtn alt" data-act="bdupstore" id="bDupStore">Store duplicates (${nd})</button>`);
+  bankDupGroup();};}
+{const _aq=bankApplyQ;bankApplyQ=function(){_aq();if(BK.q.trim())return;pbody.querySelectorAll('.item.bkdup').forEach(el=>{if(!BK.dupOpen[el.dataset.dk])el.style.display='none';});};}
+function bankStoreDups(){const B=loadBank();let n=0,full=false;for(const it of dupExtras(P.inv)){if(B.items.length>=BANK_CAP){full=true;break;}bankDepositTab(B,it);B.items.push(it);P.inv.splice(P.inv.indexOf(it),1);n++;}
+  writeBank(B);save();if(full)warn('Bank full ('+BANK_CAP+')');toast(n?'🏦 Stored '+n+' duplicate'+(n===1?'':'s'):'No duplicates in your pack');return n;}
+const sellDupOk=it=>!isLocked(it)&&!isEquipped(it);
+function sellDupList(){return dupExtras(P.inv,sellDupOk);}
+function sellDups(){const L=sellDupList();if(!L.length){toast('No duplicates to sell');return 0;}const c=L.reduce((a,it)=>a+it.value*stackN(it),0);
+  if(!confirm('Sell '+L.length+' duplicate'+(L.length>1?'s':'')+' for '+c+'¢? One of each stays in your pack. Locked items are kept.'))return 0;
+  P.inv=P.inv.filter(it=>!L.includes(it));P.credits+=c;SFX.coin();toast('Sold '+L.length+' duplicate'+(L.length>1?'s':'')+' for '+c+'¢');log('Sold '+L.length+' duplicate'+(L.length>1?'s':'')+' for <b style="color:#ffc85a">'+c+'¢</b>');if(invSel&&!findItem(invSel))invSel=null;save();return L.length;}
+{const _ov=openVendor;openVendor=function(){_ov();if(vendTab!=='sell')return;const L=sellDupList();if(!L.length)return;const c=L.reduce((a,it)=>a+it.value*stackN(it),0);
+  const sj=pbody.querySelector('.sjbtn');const html=`<button class="sbtn alt" data-act="selldup" id="bSellDup" title="Sell the extra copies (one of each stays)">Sell duplicates (${L.length} · ${c}¢)</button>`;
+  if(sj)sj.insertAdjacentHTML('beforebegin',html);else{const t=pbody.querySelector('.tabs');if(t)t.insertAdjacentHTML('afterend',html);}};}
+{const _s3=stage3Act;stage3Act=function(a,b){
+  if(a==='bdupx'){const k=b.dataset.k;BK.dupOpen[k]=!BK.dupOpen[k];openBank();return true;}
+  if(a==='bdupstore'){bankStoreDups();openBank();return true;}
+  if(a==='selldup'){sellDups();openVendor();return true;}
+  return _s3(a,b);};}
+(function(){if(document.getElementById('dupcss'))return;const st=document.createElement('style');st.id='dupcss';
+  st.textContent='.dupn{color:#ffc85a;font-weight:900;margin-left:4px}.duptog{display:block;width:100%;min-height:30px;margin:-2px 0 8px;padding:4px 10px;font-size:12px}.item.bkdup{margin-left:14px;width:calc(100% - 14px)}';document.head.appendChild(st);})();
+function dupExports(){return {dupKey,dupExtras,bankStoreDups,sellDupList,sellDups};}
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -11061,7 +11109,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>
