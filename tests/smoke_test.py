@@ -585,6 +585,47 @@ async def main():
         print("  ok  aggdef" if not any(x.startswith("[aggdef]") for x in problems) else "  FAIL aggdef")
         await ctx.close()
 
+        # AO skills (game65): weapon specials fire during auto-attack, Sneak + Sneak Attack, Weave Resist, Parry, First Aid,
+        # the quick-menu buttons, the Skills panel groups, and in the Hollowvein Mine: strongboxes (B&E), trap spotting + disarm
+        where[0] = "ao skills"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke ao"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',30,2,undefined,'Smoke ao'));const P=d.P;
+              for(const e of d.enemies.slice())d.removeEnemy(e);P.pos.set(60,P.pos.y,60);o.sk=d.SKU_NEW.every(s=>d.SKILLS.includes(s));
+              const e=d.makeEnemy('brute',P.pos.x+6,P.pos.z,30,true);e.maxHp=e.hp=1e6;P.target=e;P.scd={};P.cds={};P.specN=0;
+              o.basic=d.useAbility(-1);o.spec=P.specN===1&&!!P.scd.aimed;d.removeEnemy(e);
+              P.lastCombat=-100;P.sneak=false;o.sneakOn=d.sneakToggle();const e2=d.makeEnemy('brute',P.pos.x+6,P.pos.z,30,true);e2.maxHp=e2.hp=1e6;
+              o.aggK=d.sneakAggroK(e2)<0.75;P.target=e2;P.cds={};o.sneakAtk=d.useAbility(-1)&&!P.sneak;d.removeEnemy(e2);
+              P.sb.nres=400;d.calcStats();P.resists=0;for(let i=0;i<200;i++){P.slowUntil=0;d.applySlow(0.5,2,'Test');}o.resist=P.resists>20&&P.resists<180;
+              d.startGame(d.simChar('shade',30,2,undefined,'Smoke ao2'));const Q=d.P;for(const x of d.enemies.slice())d.removeEnemy(x);
+              const e3=d.makeEnemy('brute',Q.pos.x+2,Q.pos.z,30,true);Q.sb.parry=400;d.calcStats();Q.parries=0;for(let i=0;i<200;i++){Q.hp=d.S.maxHp;d.dmgPlayer(5,e3);}
+              o.parry=Q.parries>5;d.removeEnemy(e3);
+              Q.hp=10;Q.lastCombat=-100;Q.scd={};o.aid=d.firstAid()&&!!Q.cast;if(Q.cast)Q.cast.done();o.aidHeal=Q.hp>50&&Q.scd.faid>d.T;d.cancelCast();
+              o.btns=!!document.querySelector('#quick #bAid')&&!!document.querySelector('#quick #bSneak');
+              d.openSkills();o.grp=document.querySelectorAll('#pbody .skgrp').length===5;d.closePanel();
+              return o;})()""")
+            bad = [k for k, v in r.items() if v is not True]
+            if bad:
+                problems.append(f"[ao skills] failed: {bad} {r}")
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('runner',d.DUNGEONS.mine.lvl[0]+1,2,undefined,'Smoke ao3'));const P=d.P;
+              P.story.done=[...new Set([...(P.story.done||[]),'mine'].concat(Array.from({length:40},(_,i)=>'s'+(i+1))))];
+              o.enter=d.enterDungeon('mine',{});const U=d.DUN;if(!U)return o;for(const e of d.enemies.slice())d.removeEnemy(e);
+              const b=U.chests.find(c=>c.kind==='locked');o.box=!!b;P.sb.bne=400;P.sb.percep=400;P.sb.trapd=400;d.calcStats();
+              if(b){P.pos.set(b.x+1.5,b.y,b.z);const n=d.dunFeatInteract(P.pos);o.boxLabel=!!(n&&/Pick the lock/.test(n.label));const l0=d.loots.length;
+                for(let k=0;k<30&&!b.opened;k++){b.jam=0;P.hp=d.S.maxHp;d.dunFeatDo(n);}o.opened=b.opened&&d.loots.length>l0;}
+              const q=U.plates[0];o.plate=!!q;if(q){P.pos.set(q.x+1.8,P.pos.y,q.z);d.skuDunTick();const n=d.dunFeatInteract(P.pos);o.spot=!!(q.spot&&n&&n.t==='trap');
+                for(let k=0;k<30&&n&&!q.dis;k++){q.armed=true;d.dunFeatDo(n);}o.disarm=!!q.dis&&q.re===Infinity;}
+              d.exitDungeon(true);return o;})()""")
+            bad = [k for k, v in r.items() if v is not True]
+            if bad:
+                problems.append(f"[ao skills] dungeon: {bad} {r}")
+        except Exception as e:
+            problems.append(f"[ao skills] {str(e)[:200]}")
+        print("  ok  ao skills" if not any(x.startswith("[ao skills]") for x in problems) else "  FAIL ao skills")
+        await ctx.close()
+
         # conduit splice (game50): Glintrunner Weaves open the Conduit map from anywhere; picking a node starts a still cast;
         # the emergency one works in combat and isn't broken by damage; cancelling spends nothing
         where[0] = "conduit splice"

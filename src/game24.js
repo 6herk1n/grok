@@ -248,7 +248,7 @@ function buildDungeon(d){const D=d.D,th=dunTheme(D.id),G=d.group;const gl=GFX_LV
         d.shots.push({x:A.x0+9,z:pit.z1+5,yaw:-0.6,pitch:0.55,dist:13});}}
     // lanes kept clear (spine, side openings, pits, ledges)
     const opens=[];for(const sd of ['xp','xm'])for(const [c,w] of A.open[sd])opens.push({ax:'z',c,w});for(const sd of ['zp','zm'])for(const [c,w] of A.open[sd])opens.push({ax:'x',c,w});
-    const blocked=(x,z,r)=>{if(A.kind==='room'&&Math.abs(x-A.cx)<4.8+r)return true;for(const o of opens){if(o.ax==='z'&&Math.abs(z-o.c)<o.w/2+1.4+r)return true;if(o.ax==='x'&&Math.abs(x-o.c)<o.w/2+1.4+r)return true;}
+    const AB=A,blocked=(x,z,r)=>{const A=AB;if(A.kind==='room'&&Math.abs(x-A.cx)<4.8+r)return true;for(const o of opens){if(o.ax==='z'&&Math.abs(z-o.c)<o.w/2+1.4+r)return true;if(o.ax==='x'&&Math.abs(x-o.c)<o.w/2+1.4+r)return true;}
       if(pit&&x>pit.x0-r-1.2&&x<pit.x1+r+1.2&&z>pit.z0-r-1.2&&z<pit.z1+r+1.2)return true;if(A.ledge&&x<A.ledge.x1+r+1.5&&z>A.ledge.z0-r-1.5&&z<A.ledge.z1+8+r)return true;
       if(A.bal&&x>A.bal.x0-r-1.2&&x<A.bal.x1+r+1.2&&z>A.bal.z0-r-1.2&&z<A.bal.z1+r+1.2)return true;if(isArena&&Math.hypot(x-A.cx,z-A.cz)<Math.min(hw,hd)*0.7)return true;return Math.abs(x-A.cx)>hw-0.8-r||Math.abs(z-A.cz)>hd-0.8-r;};
     A.blocked=blocked;
