@@ -345,7 +345,7 @@ async def main():
               const En=d.statsFor(Object.assign({},P,{prof:'fist',level:10,sb:{},ab:{},eq:{weapon:{id:'z2',kind:'gear',slot:'weapon',wt:'fist',dmg:8,req:[],bonus:[]}},imps:{},buffs:[],zWpn:born.zWpn})).E;
               const tip=d.Z_TIP&&d.Z_TIP[d.zAff('fist')];
               d.openSkills();
-              const html=document.getElementById('pbody')?document.getElementById('pbody').innerText:'';
+              const html=document.getElementById('pbody')?document.getElementById('pbody').textContent:'';/* textContent: Build CV puts the Skills panel in tabs, so other tabs are hidden */
               d.closePanel();
               return {sk,fist:{cm:fist.cost.melee,cr:fist.cost.ranged,capm:fist.meleeCap,capr:fist.rangedCap},
                 run:{cm:run.cost.melee,cr:run.cost.ranged},men:{cm:men.cost.melee,cr:men.cost.ranged},
