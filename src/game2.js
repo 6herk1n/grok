@@ -444,7 +444,7 @@ function statsFor(c){
   // perks (future system): ranks bought with perk points
   for(const id in (c.perks||{})){const pk=PERKS[id];if(pk){const rk=syn?perkRankAt(pk,c.perks[id],L):c.perks[id];if(rk<=0)continue;const m=pk.mods(rk,syn?{...c,level:L}:c);for(const s in m)add(s,m[s]);}}
   const wpn=eq.weapon,wt=wpn&&wpn.wt;if(wt&&WTYPES[wt]&&!WTYPES[wt].aff.includes(c.prof))dmg=Math.round(dmg*0.8);
-  const br=breedOf(c);const tn=towersHeld(c.faction&&c.faction.side);if(tn){add('power',4*tn);add('dr',2*tn);}
+  const br=breedOf(c);const tn=towersHeld(c.faction&&c.faction.side);if(tn){const b=towerBonus(tn);add('power',b.power);add('dr',b.dr);}
   const E={};ATTRS.forEach(a=>E[a]=pr.attrs[a]+(br.mods[a]||0)+(ab[a]||0)+(bon[a]||0));
   SKILLS.forEach(s=>{let tr=0;for(const a in TRICKLE[s])tr+=E[a]*TRICKLE[s][a];E[s]=5+(pr.innate[s]||0)+(sb[s]||0)+Math.floor(tr/2)+(bon[s]||0)+(s==='run'?(br.run||0)+Math.round((bon.spd||0)*2.5):0);});
   const hp=((80+15*(L-1))*pr.hpMul+E.body*2.5+E.sta*1.5)*br.hp+(bon.hp||0);

@@ -369,6 +369,11 @@ for(const [x,z] of [[-10,10],[10,10],[-10,-22],[10,-22],[0,24],[0,-24]]){part(sc
 
 // capturable tower sites (stage 2): nudged around their ring until clear of ruins, rigs, dungeon doors and outposts
 const TSITES=[{id:'ridge',name:'Ridgeback Spire',a:2.1,r:108,lv:5},{id:'salt',name:'Saltglass Relay',a:5.25,r:150,lv:7},{id:'ember',name:'Emberfall Pylon',a:2.95,r:185,lv:9}];
+// Build DH: tower fields in every region from the Duskcrown outwards (AO Notum Wars style land control); lv = the field's level
+{const pol=([x,z])=>({a:Math.atan2(z,x),r:Math.hypot(x,z)});const F=[['f_dusk','Duskfield Spire',gloamAt(205,470),16],['f_rime','Rimeglass Relay',rimeAt(265,690),26],['f_fen','Fenlight Pylon',[-770,640],35],['f_sunder','Sunder Beacon',[770,-640],47]];
+  ['Coppergale Mast','Thornspire Relay','Stormveil Mast','Hollowsun Pylon','Riftscar Beacon'].forEach((n,b)=>F.push(['f_xm'+b,n,xmAt(b*XM.span+36,1105),56+10*b]));
+  ['Ashfall Mast','Glasswater Relay','Ironwood Pylon','Frostcrown Beacon','Shardlight Mast','Bellwater Relay','Embervault Pylon','Galespire Beacon','Starfall Mast','Worldrim Beacon'].forEach((n,b)=>F.push(['f_xn'+b,n,xnAt(b*XN.span+30,1440),106+10*b]));
+  for(const [id,name,p,lv] of F)TSITES.push(Object.assign({id,name,lv,field:true},pol(p)));}
 TSITES.forEach(t=>{const bad=(x,z)=>boxes.some(b=>Math.hypot((b.x0+b.x1)/2-x,(b.z0+b.z1)/2-z)<18)||[[-78,-52],[150,110]].some(d=>Math.hypot(d[0]-x,d[1]-z)<34)||OUTPOSTS.some(o=>Math.hypot(o.x-x,o.z-z)<40)||TSITES.some(o=>o!==t&&o.x!=null&&Math.hypot(o.x-x,o.z-z)<60);
   let k=0;do{t.x=Math.cos(t.a)*t.r;t.z=Math.sin(t.a)*t.r;t.a+=0.06;k++;}while(bad(t.x,t.z)&&k<100);t.a-=0.06;});
 function scatter(n,minR,fn){let k=0,tries=0;while(k<n&&tries<n*20){tries++;const x=srand(-CORE_HALF+20,CORE_HALF-20),z=srand(-CORE_HALF+20,CORE_HALF-20);if(Math.max(Math.abs(x),Math.abs(z))<minR)continue;if(OUTPOSTS.some(o=>Math.hypot(x-o.x,z-o.z)<17)||TSITES.some(o=>Math.hypot(x-o.x,z-o.z)<14))continue;if(fn(x,z,k)!==false)k++;}}

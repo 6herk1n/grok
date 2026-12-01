@@ -749,6 +749,48 @@ async def main():
         print("  ok  legion" if not any(x.startswith("[legion]") for x in problems) else "  FAIL legion")
         await ctx.close()
 
+        # tower fields (game74 + game1 TSITES): a field in every outer region, planting one raises the tower bonus, assaults skip far fields
+        where[0] = "tower fields"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke tower"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',150,2,undefined,'Smoke tower'));const P=d.P;P.faction={side:'combine',rep:{combine:0,ashborn:0},changes:0};
+              o.fields=d.TSITES.filter(s=>s.field).length===19&&d.TSITES.filter(s=>s.field).every(s=>d.regionAt(s.x,s.z).name===d.regionAt(s.x+5,s.z+5).name);
+              const S=d.SITES.f_xn4;P.pos.set(S.x+3,d.heightAt(S.x+3,S.z),S.z);const n0=d.towersHeld('combine');o.plant=d.plantTower('f_xn4')!==false&&d.towersHeld('combine')===n0+1;
+              o.bonus=d.towerBonus(15).power===24;P.pos.set(0,0,0);if(d.ASSAULT)d.endAssault('silent');o.far=d.startAssault('f_xn4')===null;d.TW.f_xn4.owner=null;return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[tower fields] {r}")
+        except Exception as e:
+            problems.append(f"[tower fields] {str(e)[:200]}")
+        print("  ok  tower fields" if not any(x.startswith("[tower fields]") for x in problems) else "  FAIL tower fields")
+        await ctx.close()
+
+        # org city (game75): found an org, build, enter the city (blessing), depot, a Legion city raid to the end
+        where[0] = "org city"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke org"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',80,2,undefined,'Smoke org'));const P=d.P;P.credits=1e6;
+              d.openOrg();document.getElementById('orgName').value='Smoke Kings';document.querySelector('#pbody [data-act="orgfound"]').click();o.found=d.orgLoad().name==='Smoke Kings';
+              for(const k of ['ctrl','hall','depot','def']){d.openOrg();const b=document.querySelector('#pbody [data-act="orgup"][data-k="'+k+'"]');if(b)b.click();}const t=d.orgLoad().t;o.built=t.ctrl===2&&t.hall===1&&t.def===1;
+              d.openOrg('hall');const a=document.querySelector('#pbody [data-act="orgadv"][data-a="power"]');if(a)a.click();o.adv=d.orgLoad().adv.includes('power');
+              o.city=d.orgEnter()&&d.DUN&&d.DUN.org===true&&P.buffs.some(b=>b.id==='orgbless');d.openOrg('depot');const s0=P.stims;const dp=document.querySelector('#pbody [data-act="orgdepot"]');if(dp)dp.click();o.depot=P.stims>s0;
+              o.raid=d.orgRaidStart();return o;})()""")
+            for _ in range(12):
+                done = await pg.evaluate("(()=>{const d=window.__dr;if(!d.ORG.raid)return true;for(const e of d.ORG.raid.live.slice()){e.hp=1;d.killEnemy(e);}d.ORG.raid.t=0;return false;})()")
+                if done: break
+                await pg.wait_for_timeout(600)
+            r['won'] = await pg.evaluate("window.__dr.orgLoad().won===1")
+            r['left'] = await pg.evaluate("(()=>{const d=window.__dr;d.exitDungeon();return !d.DUN;})()")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[org city] {r}")
+        except Exception as e:
+            problems.append(f"[org city] {str(e)[:200]}")
+        print("  ok  org city" if not any(x.startswith("[org city]") for x in problems) else "  FAIL org city")
+        await ctx.close()
+
         for (w, h) in PHONE_VIEWS:
             where[0] = f"phone {w}x{h}"
             ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,

@@ -2,9 +2,9 @@
    Export = one JSON file with every DUSTREACH key (characters, bank, apartment, towers, dynas, story-seen, clock, legacy save).
    Import validates, asks before overwriting, and first copies the current data to 'dustreach_preimport_v1' (undo).
    A rolling last-good copy of the roster lives in 'dustreach_roster_bak_v1' and is used if the main key is missing or corrupt. */
-const EXP_KEYS=['dustreach_roster_v1','dustreach_bank_v1','dustreach_towers_v1','dustreach_dyna_v1','dustreach_story_seen','dustreach_clock','dustreach_save_v1','dustreach_apt_v1'];
+const EXP_KEYS=['dustreach_roster_v1','dustreach_bank_v1','dustreach_towers_v1','dustreach_dyna_v1','dustreach_story_seen','dustreach_clock','dustreach_save_v1','dustreach_apt_v1','dustreach_org_v1'];
 // keys added after the first export format: an older save file without them leaves the current value alone on import
-const EXP_OPT=new Set(['dustreach_apt_v1']);
+const EXP_OPT=new Set(['dustreach_apt_v1','dustreach_org_v1']);
 const BAK_KEY='dustreach_roster_bak_v1',PREIMP_KEY='dustreach_preimport_v1';
 const SVX={lastBak:0,persist:null};
 function rosterBackup(j,force){const now=Date.now();if(!force&&now-SVX.lastBak<120000&&localStorage.getItem(BAK_KEY))return;SVX.lastBak=now;

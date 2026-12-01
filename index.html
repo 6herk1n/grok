@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261201T120356-5ed08ce5">
+<meta name="dr-build" content="20261201T125036-958fd731">
 <script>
 (function(){
-var BUILD='20261201T120356-5ed08ce5';window.DR_BUILD=BUILD;
+var BUILD='20261201T125036-958fd731';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -383,7 +383,7 @@ window.addEventListener('pageshow',function(){check();});setInterval(check,10*60
   <div id="tframe" class="hidden"><div id="tname"></div><div class="bar thp"><i></i><span></span></div><div id="tstate"></div></div>
   <div id="topright"><canvas id="mini" width="300" height="300"></canvas><div id="credits"></div><div id="clock"></div><div id="region"></div><div id="mtrack"></div></div>
   <div id="topbtns"><button class="tb" id="bBook" title="Weave Book (B)">📖</button><button class="tb" id="bInv" title="Inventory (I)">🎒</button><button class="tb" id="bMap" title="Map (M)">🗺</button><button class="tb" id="bMore" title="Skills, Journal, Team">⋯<span id="moreBadge"></span></button><button class="tb" id="bMenu" title="Menu (Esc)">☰</button>
-    <div id="moreDrop" class="hidden"><button class="mdi" id="bSk" title="Skills (K)">📈 Skills<span id="spBadge"></span><kbd>K</kbd></button><button class="mdi" id="bPerks" title="Perks (P)">⭐ Perks<span id="ppBadge"></span><kbd>P</kbd></button><button class="mdi" id="bJournal" title="Journal (L)">📜 Journal<kbd>L</kbd></button><button class="mdi" id="bTeam" title="Team (T)">👥 Team<kbd>T</kbd></button><button class="mdi" id="bMis" title="Mission board (N)">🎲 Missions<kbd>N</kbd></button><button class="mdi" id="bCraft" title="Tradeskills (J)">🛠 Tradeskills<kbd>J</kbd></button><button class="mdi" id="bAch" title="Achievements &amp; collections (O)">🏅 Achievements<kbd>O</kbd></button><button class="mdi" id="bVigil" title="The Vigil Stair (U)">🗼 Vigil Stair<kbd>U</kbd></button><button class="mdi" id="bSym" title="Symbiants &amp; pocket bosses">🧩 Symbiants</button><button class="mdi" id="bRsch" title="Research">🔬 Research</button><button class="mdi" id="bLegion" title="The Hollow Legion">👾 Legion</button><button class="mdi" id="bReach" title="The Umbral Reach (Y)">🌑 Umbral Reach<kbd>Y</kbd></button></div></div>
+    <div id="moreDrop" class="hidden"><button class="mdi" id="bSk" title="Skills (K)">📈 Skills<span id="spBadge"></span><kbd>K</kbd></button><button class="mdi" id="bPerks" title="Perks (P)">⭐ Perks<span id="ppBadge"></span><kbd>P</kbd></button><button class="mdi" id="bJournal" title="Journal (L)">📜 Journal<kbd>L</kbd></button><button class="mdi" id="bTeam" title="Team (T)">👥 Team<kbd>T</kbd></button><button class="mdi" id="bMis" title="Mission board (N)">🎲 Missions<kbd>N</kbd></button><button class="mdi" id="bCraft" title="Tradeskills (J)">🛠 Tradeskills<kbd>J</kbd></button><button class="mdi" id="bAch" title="Achievements &amp; collections (O)">🏅 Achievements<kbd>O</kbd></button><button class="mdi" id="bVigil" title="The Vigil Stair (U)">🗼 Vigil Stair<kbd>U</kbd></button><button class="mdi" id="bSym" title="Symbiants &amp; pocket bosses">🧩 Symbiants</button><button class="mdi" id="bRsch" title="Research">🔬 Research</button><button class="mdi" id="bOrg" title="Your org city">🏛️ Org City</button><button class="mdi" id="bLegion" title="The Hollow Legion">👾 Legion</button><button class="mdi" id="bReach" title="The Umbral Reach (Y)">🌑 Umbral Reach<kbd>Y</kbd></button></div></div>
   <div id="dmgLayer"></div>
   <div id="wp" class="hidden"><div class="arr">▼</div><span></span></div>
   <div id="joy"><div id="joyKnob"></div></div>
@@ -798,6 +798,11 @@ for(const [x,z] of [[-10,10],[10,10],[-10,-22],[10,-22],[0,24],[0,-24]]){part(sc
 
 // capturable tower sites (stage 2): nudged around their ring until clear of ruins, rigs, dungeon doors and outposts
 const TSITES=[{id:'ridge',name:'Ridgeback Spire',a:2.1,r:108,lv:5},{id:'salt',name:'Saltglass Relay',a:5.25,r:150,lv:7},{id:'ember',name:'Emberfall Pylon',a:2.95,r:185,lv:9}];
+// Build DH: tower fields in every region from the Duskcrown outwards (AO Notum Wars style land control); lv = the field's level
+{const pol=([x,z])=>({a:Math.atan2(z,x),r:Math.hypot(x,z)});const F=[['f_dusk','Duskfield Spire',gloamAt(205,470),16],['f_rime','Rimeglass Relay',rimeAt(265,690),26],['f_fen','Fenlight Pylon',[-770,640],35],['f_sunder','Sunder Beacon',[770,-640],47]];
+  ['Coppergale Mast','Thornspire Relay','Stormveil Mast','Hollowsun Pylon','Riftscar Beacon'].forEach((n,b)=>F.push(['f_xm'+b,n,xmAt(b*XM.span+36,1105),56+10*b]));
+  ['Ashfall Mast','Glasswater Relay','Ironwood Pylon','Frostcrown Beacon','Shardlight Mast','Bellwater Relay','Embervault Pylon','Galespire Beacon','Starfall Mast','Worldrim Beacon'].forEach((n,b)=>F.push(['f_xn'+b,n,xnAt(b*XN.span+30,1440),106+10*b]));
+  for(const [id,name,p,lv] of F)TSITES.push(Object.assign({id,name,lv,field:true},pol(p)));}
 TSITES.forEach(t=>{const bad=(x,z)=>boxes.some(b=>Math.hypot((b.x0+b.x1)/2-x,(b.z0+b.z1)/2-z)<18)||[[-78,-52],[150,110]].some(d=>Math.hypot(d[0]-x,d[1]-z)<34)||OUTPOSTS.some(o=>Math.hypot(o.x-x,o.z-z)<40)||TSITES.some(o=>o!==t&&o.x!=null&&Math.hypot(o.x-x,o.z-z)<60);
   let k=0;do{t.x=Math.cos(t.a)*t.r;t.z=Math.sin(t.a)*t.r;t.a+=0.06;k++;}while(bad(t.x,t.z)&&k<100);t.a-=0.06;});
 function scatter(n,minR,fn){let k=0,tries=0;while(k<n&&tries<n*20){tries++;const x=srand(-CORE_HALF+20,CORE_HALF-20),z=srand(-CORE_HALF+20,CORE_HALF-20);if(Math.max(Math.abs(x),Math.abs(z))<minR)continue;if(OUTPOSTS.some(o=>Math.hypot(x-o.x,z-o.z)<17)||TSITES.some(o=>Math.hypot(x-o.x,z-o.z)<14))continue;if(fn(x,z,k)!==false)k++;}}
@@ -1686,7 +1691,7 @@ function statsFor(c){
   // perks (future system): ranks bought with perk points
   for(const id in (c.perks||{})){const pk=PERKS[id];if(pk){const rk=syn?perkRankAt(pk,c.perks[id],L):c.perks[id];if(rk<=0)continue;const m=pk.mods(rk,syn?{...c,level:L}:c);for(const s in m)add(s,m[s]);}}
   const wpn=eq.weapon,wt=wpn&&wpn.wt;if(wt&&WTYPES[wt]&&!WTYPES[wt].aff.includes(c.prof))dmg=Math.round(dmg*0.8);
-  const br=breedOf(c);const tn=towersHeld(c.faction&&c.faction.side);if(tn){add('power',4*tn);add('dr',2*tn);}
+  const br=breedOf(c);const tn=towersHeld(c.faction&&c.faction.side);if(tn){const b=towerBonus(tn);add('power',b.power);add('dr',b.dr);}
   const E={};ATTRS.forEach(a=>E[a]=pr.attrs[a]+(br.mods[a]||0)+(ab[a]||0)+(bon[a]||0));
   SKILLS.forEach(s=>{let tr=0;for(const a in TRICKLE[s])tr+=E[a]*TRICKLE[s][a];E[s]=5+(pr.innate[s]||0)+(sb[s]||0)+Math.floor(tr/2)+(bon[s]||0)+(s==='run'?(br.run||0)+Math.round((bon.spd||0)*2.5):0);});
   const hp=((80+15*(L-1))*pr.hpMul+E.body*2.5+E.sta*1.5)*br.hp+(bon.hp||0);
@@ -2762,7 +2767,7 @@ const FAC_OF={warden:'combine',clanblade:'ashborn',coreC:'combine',coreA:'ashbor
 /* ---------- capturable towers ---------- */
 const TOWER_KEY='dustreach_towers_v1';const TW_DEF={ridge:'combine',salt:'ashborn',ember:null};
 function loadTowers(){let t=null;try{t=JSON.parse(localStorage.getItem(TOWER_KEY)||'null');}catch(e){}const o={};
-  TSITES.forEach(s=>{const v=t&&t[s.id];o[s.id]={owner:v&&(v.owner===null||isMember(v.owner))?v.owner:TW_DEF[s.id],hp:100,since:(v&&v.since)||0};});return o;}
+  TSITES.forEach(s=>{const v=t&&t[s.id];o[s.id]={owner:v&&(v.owner===null||isMember(v.owner))?v.owner:(TW_DEF[s.id]||null),hp:100,since:(v&&v.since)||0};});return o;}
 const TW=loadTowers();
 function saveTowers(){lsSet(TOWER_KEY,JSON.stringify(TW));}
 function towersHeld(side){if(!isMember(side))return 0;let n=0;for(const k in TW)if(TW[k].owner===side)n++;return n;}
@@ -2777,7 +2782,7 @@ function setSiteModel(S){if(S.model)S.base.remove(S.model.g);const own=TW[S.id].
   if(own){S.model=buildTowerMesh(FACTIONS[own].hex,FACTIONS[own].glow);}else{const g=new THREE.Group();[[0.8,1.6,0.3],[-0.7,1.0,-0.5],[0.1,2.4,-0.9]].forEach(([x,h,z])=>part(g,geoBox,M(0x4a4f57),x,h/2,z,0.9,h,0.9));part(g,geoIco,M(0x3a3f47),1.6,0.3,1.2,0.7,0.4,0.6);S.model={g,anim:()=>{}};}
   S.model.g.visible=!S.core;S.base.add(S.model.g);const c=own?FACTIONS[own].hex:0x8a8a8a;S.glyph.material.color.setHex(c);for(let i=0;i<3;i++)S['ban'+i].material=M(c);}
 function siteHostile(S){const me=fac().side;return isMember(me)&&TW[S.id].owner!==me;}
-function activateSite(S){if(S.active||!gateOpen('factions'))return;S.active=true;const own=TW[S.id].owner;const gt=own==='combine'?'warden':own==='ashborn'?'clanblade':'raider';const n=own?3+Math.floor(S.lv/3):3;
+function activateSite(S){if(S.active||!gateOpen('factions'))return;S.active=true;const own=TW[S.id].owner;const gt=own==='combine'?'warden':own==='ashborn'?'clanblade':'raider';const n=own?3+Math.min(5,Math.floor(S.lv/3)):3;
   for(let i=0;i<n;i++){const a=i/n*6.283,r=rand(7,10);const e=makeEnemy(gt,S.x+Math.cos(a)*r,S.z+Math.sin(a)*r,S.lv,true);e.site=S.id;e.pack='site_'+S.id;e.wr=3;S.guards.push(e);}
   if(own){const c=makeEnemy(own==='combine'?'coreC':'coreA',S.x,S.z,S.lv,true);c.site=S.id;c.isCore=true;c.pack='site_'+S.id;c.wr=0;c.rotY=0;c.leash=999;
     c.immune=()=>S.guards.some(g=>!g.dead&&enemies.includes(g));S.core=c;S.model.g.visible=false;}}
@@ -2797,7 +2802,7 @@ function towerListHtml(){const me=fac().side;return TSITES.map(s=>{const o=TW[s.
 function openTowerInfo(){openPanel('⚑ TOWER WAR',towerListHtml(),'towers');}
 /* timed retake assaults by the other faction */
 let ASSAULT=null,nextAssault=240;
-function startAssault(id){const S=SITES[id];const own=TW[id].owner;if(!own||ASSAULT||!gateOpen('factions'))return null;const atk=own==='combine'?'ashborn':'combine';const et=atk==='combine'?'warden':'clanblade';const n=4+Math.floor(S.lv/4);
+function startAssault(id){const S=SITES[id];const own=TW[id].owner;if(!own||ASSAULT||!gateOpen('factions'))return null;const atk=own==='combine'?'ashborn':'combine';const et=atk==='combine'?'warden':'clanblade';const n=4+Math.min(5,Math.floor(S.lv/4));
   ASSAULT={id,atk,t0:T,until:T+150,list:[]};TW[id].hp=100;
   for(let i=0;i<n;i++){const a=i/n*6.283+rand(-0.3,0.3),r=rand(6,9);const e=makeEnemy(et,S.x+Math.cos(a)*r,S.z+Math.sin(a)*r,S.lv,true);e.siege=id;e.wr=2;e.pack='siege_'+id;ASSAULT.list.push(e);}
   banner('⚠ TOWER UNDER ASSAULT',S.name+': '+FACTIONS[atk].short+' forces are attacking it. Defend it!');SFX.err();log(`<b style="color:#ff7a5a">⚠ ${FACTIONS[atk].name} assault on ${esc(S.name)}</b>`);return ASSAULT;}
@@ -4945,9 +4950,9 @@ function gfxExports(){return {CAMP,CAM_KEY,setCamDist,setCamFollow,setFps30,FPS3
    Export = one JSON file with every DUSTREACH key (characters, bank, apartment, towers, dynas, story-seen, clock, legacy save).
    Import validates, asks before overwriting, and first copies the current data to 'dustreach_preimport_v1' (undo).
    A rolling last-good copy of the roster lives in 'dustreach_roster_bak_v1' and is used if the main key is missing or corrupt. */
-const EXP_KEYS=['dustreach_roster_v1','dustreach_bank_v1','dustreach_towers_v1','dustreach_dyna_v1','dustreach_story_seen','dustreach_clock','dustreach_save_v1','dustreach_apt_v1'];
+const EXP_KEYS=['dustreach_roster_v1','dustreach_bank_v1','dustreach_towers_v1','dustreach_dyna_v1','dustreach_story_seen','dustreach_clock','dustreach_save_v1','dustreach_apt_v1','dustreach_org_v1'];
 // keys added after the first export format: an older save file without them leaves the current value alone on import
-const EXP_OPT=new Set(['dustreach_apt_v1']);
+const EXP_OPT=new Set(['dustreach_apt_v1','dustreach_org_v1']);
 const BAK_KEY='dustreach_roster_bak_v1',PREIMP_KEY='dustreach_preimport_v1';
 const SVX={lastBak:0,persist:null};
 function rosterBackup(j,force){const now=Date.now();if(!force&&now-SVX.lastBak<120000&&localStorage.getItem(BAK_KEY))return;SVX.lastBak=now;
@@ -12524,6 +12529,143 @@ function openLegion(tab){if(tab)LGP.tab=tab;const L=legi(),t=LGP.tab,cap=legCap(
 try{btn('#bLegion',()=>openLegion());}catch(e){}
 function legExports(){return {LEG_PERKS,LEG_MARKS,LEG_HULLS,legi,legGain,legCores,legNeed,legCap,legRank,legBoard,openLegion,hollowItem,isLegion};}
 
+/* ================= Build DH (2026-12-01, Claude): TOWER FIELDS (AO's Notum Wars land control, on the game7 tower war) =================
+   The faction tower war (game7: Combine vs Ashborn, three sites in the desert) now has a tower field in every region from the Duskcrown outwards:
+   19 more `TSITES` (game1, `field:true`, levels 16-196). They use the same rules as the old towers: as a faction member, clear a hostile or unclaimed
+   site's guards, destroy its core, plant your tower; the other side launches timed assaults on towers you hold.
+   - Guards and assault waves no longer grow past 8/9 at high levels (game7 caps).
+   - Bonus for holding towers (`towerBonus`, used by statsFor in game2): the first three +4% power / +2% damage reduction each as before, then
+     +1% power / +0.5% damage reduction per further tower, up to 12 more (max +24% power, +12% damage reduction with 15 towers).
+   - Assaults only hit towers within `TF_NEAR` (700 m) of you, so a field you can't reach in time isn't lost while you're far away (a
+     `startAssault` wrapper postpones the others).
+   - Planting a tower on a field pays credits and faction reputation scaled to its level (`plantTower` wrapper).
+   Nothing new is saved: ownership lives in the shared tower record (`dustreach_towers_v1`). Exports `tfExports`. */
+const TF_NEAR=700;
+function towerBonus(n){n=n|0;return {power:4*Math.min(n,3)+Math.min(12,Math.max(0,n-3)),dr:2*Math.min(n,3)+0.5*Math.min(12,Math.max(0,n-3))};}
+function towerBonusTxt(n){const b=towerBonus(n);return '+'+b.power+'% power, +'+b.dr+'% damage reduction';}
+{const _sa=startAssault;startAssault=function(id){const S=SITES[id];if(S&&dist2D(S,P.pos)>TF_NEAR){nextAssault=T+rand(120,240);return null;}return _sa.apply(this,arguments);};}
+{const _pt=plantTower;plantTower=function(id){const S=SITES[id];const r=_pt.apply(this,arguments);try{if(r!==false&&S&&S.field){const c=Math.round(60+S.lv*9);P.credits+=c;
+  const me=fac().side;if(isMember(me)&&typeof gainRep==='function')gainRep(me,Math.round(10+S.lv/4));log('⚑ <b>'+esc(S.name)+'</b> is yours: +'+c+'¢. Tower network: '+towerBonusTxt(towersHeld(me))+'.');save();}}catch(e){}return r;};}
+{const _tl=towerListHtml;towerListHtml=function(){let h=_tl.apply(this,arguments);
+  h=h.replace(/Each one gives every ([^.<]+?) member \+4% power and \+2% damage reduction\./,'The first three each give every $1 member +4% power and +2% damage reduction; every further tower +1% power and +0.5% damage reduction (up to 12 more). Now: '+towerBonusTxt(towersHeld(fac().side))+'. Assaults only hit towers within '+TF_NEAR+' m of you.');
+  return h.split('yours: +4% power, +2% damage reduction').join('yours');};}
+{const _sc=stage2Chips;stage2Chips=function(){const h=_sc.apply(this,arguments);const n=towersHeld(fac().side);return n?h.replace(/title="Tower network: [^"]*"/,'title="Tower network: '+towerBonusTxt(n)+'"'):h;};}
+function tfExports(){return {towerBonus,towerBonusTxt,TF_NEAR};}
+
+/* ================= Build DI (2026-12-01, Claude): THE ORG CITY (AO's org cities, solo: the org is your roster) =================
+   Found an org (name + colour) and build its city: an instanced plaza (`DUN.org`, `orgEnter`, flat like the apartment) reached from the ⋯ menu
+   (`#bOrg`) or the city gate in Halden's Rest (`ORG_GATE`). Account-wide state in localStorage `dustreach_org_v1` (`orgLoad`/`orgSave`; in EXP_KEYS
+   and EXP_OPT, game20), shared by every character on the roster.
+   Buildings (`ORG_B`, tiers 0-5, built for credits by whoever you play; each needs the City Controller at that tier):
+   - City Controller: the city's level; unlocks the other buildings' tiers.
+   - Advantage Hall (AO city advantages): pick as many advantages as its tier (`ORG_ADV`: XP, power, health, run speed, credits from kills, research,
+     energy regen, armour). Visiting the city (or the hall) gives the City Blessing buff (`orgbless`, 2 h) with them; XP/credits/research use wrappers.
+   - Supply Depot: once a day per character, free Med-stims (more per tier).
+   - Transit Pad (AO whompahs): travel from the city to any Conduit node you know.
+   - Defence Grid (AO alien city raids): call the Hollow Legion on your city (cooldown `ORG_RAID_CD`); three waves at your level plus a Legion General;
+     turrets (one per tier) shoot attackers. A win pays credits, Legion XP (they count as Legion kills), cores and a Breach Key.
+   The city grows visibly: each building's model gets taller and brighter with its tier; banners in the org colour. Exports `orgExports`. */
+const ORG_KEY='dustreach_org_v1',ORG_VER=1,ORG_RAID_CD=20*60*1000;
+const ORG_GATE={x:6,z:24};const ORG_MEM={o:null};// in-memory copy (the source of truth this session; localStorage is written through)
+const ORG_COLS=[['Ember',0xff8a3a],['Teal',0x3affd8],['Violet',0xb46aff],['Gold',0xffd25a],['Crimson',0xff4a5a],['Ice',0x8ae8ff]];
+const ORG_B={ctrl:{n:'City Controller',ic:'🏛️',d:'The heart of the city. Its tier caps every other building.',cost:[0,3000,15000,50000,150000,400000],pos:[0,-14]},
+  hall:{n:'Advantage Hall',ic:'✨',d:'City advantages: one per tier, given as the City Blessing (2 h) when you visit.',cost:[0,2000,8000,30000,90000,250000],pos:[-16,-4]},
+  depot:{n:'Supply Depot',ic:'📦',d:'Free Med-stims once a day per character (2 + tier).',cost:[0,1500,6000,20000,60000,160000],pos:[16,-4]},
+  pad:{n:'Transit Pad',ic:'🌀',d:'Travel from the city to any Conduit node you know.',cost:[0,2500,0,0,0,0],max:1,pos:[-14,12]},
+  def:{n:'Defence Grid',ic:'🗼',d:'Call a Hollow Legion raid on the city. One turret per tier fights with you.',cost:[0,2500,10000,35000,100000,260000],pos:[14,12]}};
+const ORG_ADV={xp:{n:'Scholars',ic:'📘',d:'+6% XP'},power:{n:'Armoury',ic:'⚔️',d:'+3% power'},hp:{n:'Infirmary',ic:'❤️',d:'+5% max health'},run:{n:'Couriers',ic:'🏃',d:'+20 Run Speed'},
+  cred:{n:'Treasury',ic:'💰',d:'+10% credits from kills'},rsch:{n:'Archive',ic:'🔬',d:'+10% research gain'},regen:{n:'Wellspring',ic:'🔋',d:'+10% energy regen'},ac:{n:'Bastion',ic:'🛡️',d:'+4% armour'}};
+function orgLoad(){let o=null;if(ORG_MEM.o)o=JSON.parse(JSON.stringify(ORG_MEM.o));else try{o=JSON.parse(localStorage.getItem(ORG_KEY)||'null');}catch(e){}o=o&&typeof o==='object'?o:{};const t={};for(const k in ORG_B)t[k]=clamp((o.t&&o.t[k])|0,0,ORG_B[k].max||5);
+  return {v:ORG_VER,name:typeof o.name==='string'?o.name.slice(0,24):'',col:clamp(o.col|0,0,ORG_COLS.length-1),t,adv:Array.isArray(o.adv)?o.adv.filter(a=>ORG_ADV[a]).slice(0,5):[],
+    raid:+o.raid||0,won:Math.max(0,o.won|0),depot:o.depot&&typeof o.depot==='object'?o.depot:{},founded:+o.founded||0};}
+function orgSave(o){ORG_MEM.o=JSON.parse(JSON.stringify(o));lsSet(ORG_KEY,JSON.stringify(o));}
+const ORG={raid:null,acc:0};
+const orgHas=k=>{const b=P.buffs&&P.buffs.find(x=>x.id==='orgbless');return !!(b&&b.adv&&b.adv.includes(k));};
+function orgBless(){const o=orgLoad();if(!o.name||!o.adv.length)return;const m={};for(const a of o.adv){if(a==='power')m.power=3;if(a==='hp')m.hp=Math.round((80+15*(P.level-1))*0.05);if(a==='run')m.run=20;}
+  addBuff('orgbless',o.name+' blessing','🏛️',7200,m);const b=P.buffs.find(x=>x.id==='orgbless');if(b)b.adv=o.adv.slice();}
+{const _sf=statsFor;statsFor=function(c){const s=_sf.apply(this,arguments);const b=c&&c.buffs&&c.buffs.find(x=>x.id==='orgbless');if(b&&b.adv&&b.adv.includes('ac')){s.armor=Math.round(s.armor*1.04);if(s.ac)for(const t in s.ac)s.ac[t]=Math.round(s.ac[t]*1.04);}return s;};}
+{const _gx=gainXp;gainXp=function(n){return _gx.call(this,n>0&&orgHas('xp')?Math.round(n*1.06):n);};}
+{const _ra=rschAdd;rschAdd=function(n){return _ra.call(this,n>0&&orgHas('rsch')?Math.round(n*1.1):n);};}
+{const _er=enRegenC;enRegenC=function(){const v=_er.apply(this,arguments);return orgHas('regen')?v*1.1:v;};}
+{const _ke=killEnemy;killEnemy=function(e){const c0=P.credits,was=e&&e.dead;const r=_ke.apply(this,arguments);if(e&&!was&&e.dead&&orgHas('cred')&&P.credits>c0)P.credits+=Math.round((P.credits-c0)*0.1);return r;};}
+/* ---------- the city instance ---------- */
+function orgEnter(){const o=orgLoad();if(!o.name){openOrg();return false;}if(DUN||P.dead)return false;if(inCombat()){warn('You can\'t go to the city in combat');return false;}
+  closePanel();if(P.mount)dismount();cancelCast();P.target=null;P.autoAtk=false;for(const p of projs)scene.remove(p.m);projs.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;clearFx();
+  const hidden=[];const keep=new Set([PM.g,pShadow]);for(const a of allies){keep.add(a.R.g);keep.add(a.shadow);}for(const ob of scene.children)if(ob.visible&&!keep.has(ob)){ob.visible=false;hidden.push(ob);}
+  const d=DUN={id:'org',org:true,D:{id:'org',name:o.name+' City',sub:'Your org city',cap:9999,lvl:[1,MAXLVL],rooms:[],loot:{}},mode:{},party:[],ret:{x:P.pos.x,z:P.pos.z},hidden,
+    worldEnemies:enemies.splice(0),worldLoots:loots.splice(0),saved:{c:circles.splice(0),b:boxes.splice(0),o:camOcc.splice(0)},fog0:scene.fog,bg0:scene.background,group:new THREE.Group(),
+    rects:[[-30,-30,60,60]],portals:[],bosses:[],tele:[],cleared:false,t0:T,boxesAdd:[],orgObjs:[]};
+  FLAT=true;scene.add(d.group);orgBuild(d,o);scene.fog=new THREE.Fog(0x2a2a36,40,140);scene.background=new THREE.Color(0x3a4458);
+  d.entry={x:0,z:22};P.pos.set(0,0,22);P.rotY=Math.PI;camS.yaw=0;camS.cur=null;for(const a of allies){a.pos.set(1.6,0,22.6);a.target=null;}
+  orgBless();banner('🏛️ '+o.name.toUpperCase(),'Your org city · City Controller tier '+o.t.ctrl);SFX.quest();save();return true;}
+function orgBuild(d,o){const G=d.group,col=ORG_COLS[o.col][1];const mt=M(0x6a6a72),dk=M(0x3a3a42),gl=MB(col);
+  part(G,geoBox,M(0x8a8a90),0,-0.25,0,64,0.5,64);for(let i=-24;i<=24;i+=8){part(G,geoBox,M(0x7a7a80),i,0.004,0,0.2,0.01,60);part(G,geoBox,M(0x7a7a80),0,0.004,i,60,0.01,0.2);}
+  const wall=(x,z,sx,sz)=>{part(G,geoBox,dk,x,1.5,z,sx,3,sz);d.boxesAdd.push({x0:x-sx/2,x1:x+sx/2,z0:z-sz/2,z1:z+sz/2,y0:0,y1:3});};wall(0,-31,64,2);wall(-31,0,2,64);wall(31,0,2,64);wall(-18,31,28,2);wall(18,31,28,2);
+  for(const [x,z] of [[-30,-30],[30,-30],[-30,30],[30,30],[-6,31],[6,31]]){part(G,geoBox,dk,x,3,z,2.4,6,2.4);part(G,geoBox,gl,x,6.4,z,1.2,0.6,1.2);part(G,geoBox,gl,x+0.8,4.2,z,0.06,2.2,1.2);}
+  for(const k in ORG_B){const B=ORG_B[k],t=o.t[k],[x,z]=B.pos;const h=t?3+t*2.2:1;const g=new THREE.Group();g.position.set(x,0,z);
+    if(t){part(g,geoBox,mt,0,h/2,0,7,h,6);part(g,geoBox,dk,0,h+0.4,0,7.6,0.8,6.6);for(let i=0;i<t;i++)part(g,geoBox,gl,-3.55,1+i*1.8,0,0.06,0.9,2.6);part(g,geoIco,gl,0,h+1.6,0,0.7,0.7,0.7);
+      d.boxesAdd.push({x0:x-3.5,x1:x+3.5,z0:z-3,z1:z+3,y0:0,y1:h});}
+    else{part(g,geoBox,M(0x5a5a60),0,0.3,0,7,0.6,6);for(const [a,b] of [[-3,-2.5],[3,-2.5],[-3,2.5],[3,2.5]])part(g,geoBox,dk,a,1.2,b,0.3,2.4,0.3);}
+    G.add(g);const ix=x+(x<0?5:x>0?-5:0),iz=z+(k==='ctrl'?5:0);d.orgObjs.push({k:'orgb',b:k,x:ix,z:iz,label:B.ic+' '+B.n+(t?' (tier '+t+')':' (not built)')});}
+  if(o.t.def)for(let i=0;i<o.t.def;i++){const a=i/5*6.283,x=Math.cos(a)*22,z=Math.sin(a)*22;part(G,new THREE.CylinderGeometry(0.6,0.9,4,8),dk,x,2,z,1,1,1);part(G,geoIco,gl,x,4.4,z,0.6,0.6,0.6);}
+  addPortal(d,0,27,'Leave the city');boxes.push(...d.boxesAdd);
+  G.add(new THREE.HemisphereLight(0xfff0e0,0x404048,0.95));const dl=new THREE.DirectionalLight(0xffffff,0.5);dl.position.set(20,40,10);G.add(dl);d.plight=new THREE.PointLight(col,0.8,26,1.6);G.add(d.plight);}
+{const _di=dunInteract;dunInteract=function(p){const d=DUN;if(d&&d.org){for(const q of d.orgObjs)if(Math.hypot(p.x-q.x,p.z-q.z)<3.6)return {k:'orgb',b:q.b,label:q.label};
+  for(const q of d.portals)if(Math.hypot(p.x-q.x,p.z-q.z)<3.4)return {k:'dexit',label:'🌀 Leave the city'};return lootInteract(p);}return _di.apply(this,arguments);};}
+{const _s2=stage2Do;stage2Do=function(n){if(n&&n.k==='orgb'){openOrg(n.b);return true;}if(n&&n.k==='orggate'){orgEnter();return true;}return _s2.apply(this,arguments);};}
+{const _si=stage2Interact;stage2Interact=function(p){if(!DUN&&Math.hypot(p.x-ORG_GATE.x,p.z-ORG_GATE.z)<4){const o=orgLoad();return {k:'orggate',label:'🏛️ '+(o.name?o.name+' City':'Found an org city')};}return _si.apply(this,arguments);};}
+const ORG_GATEM=(function(){const p=ORG_GATE,y=heightAt(p.x,p.z);const g=new THREE.Group();g.position.set(p.x,y,p.z);g.rotation.y=Math.atan2(-p.x,-p.z);
+  part(g,geoBox,M(0x5a5a62),-2.2,2.4,0,0.8,4.8,0.8);part(g,geoBox,M(0x5a5a62),2.2,2.4,0,0.8,4.8,0.8);part(g,geoBox,M(0x6a6a72),0,5,0,5.2,0.7,1);
+  const s=part(g,geoBox,MB(0xffd25a),0,4.2,0.1,3.4,0.6,0.08);scene.add(g);boxes.push({x0:p.x-2.8,x1:p.x+2.8,z0:p.z-0.6,z1:p.z+0.6,y0:y,y1:y+5.5});return {g,s};})();
+/* ---------- city raids (the Hollow Legion attacks your city) ---------- */
+function orgRaidStart(){const o=orgLoad(),d=DUN;if(!d||!d.org)return false;if(!o.t.def){warn('Build the Defence Grid first');return false;}if(ORG.raid){warn('A raid is already on');return false;}
+  const left=o.raid+ORG_RAID_CD-Date.now();if(left>0){warn('The Legion regroups: '+Math.ceil(left/60000)+' min');return false;}o.raid=Date.now();orgSave(o);
+  ORG.raid={wave:0,t:T+3,live:[],gen:null,lv:Math.max(10,P.level)};closePanel();banner('⚠ CITY RAID','The Hollow Legion is landing in '+o.name+' City');SFX.boom();return true;}
+function orgRaidSpawn(n,elite){const R=ORG.raid;const ty=invTypes(R.lv).concat(['legiontrooper','legiondrone']).filter(t=>ETYPES[t]);const out=[];
+  for(let i=0;i<n;i++){const a=rand(0,6.283),x=Math.cos(a)*24,z=Math.sin(a)*24;const e=elite?makeElite('legiontrooper',x,z,R.lv,'👑 Legion Warlord',0x3a2a5a,{hp:7,dmg:1.4,scale:1.9,glow:0xb46bff,xp:6}):makeEnemy(pick(ty),x,z,R.lv,true);
+    e.legion=true;e.dun=true;e.leash=80;e.state='chase';e.nextAtk=T+1;ringFx(x,z,0xb46bff,2.4,0.5);out.push(e);}return out;}
+function orgRaidTick(dt){const R=ORG.raid,d=DUN;if(!R)return;if(!d||!d.org){ORG.raid=null;return;}const o=orgLoad();
+  R.live=R.live.filter(e=>!e.dead&&enemies.includes(e));
+  if(!R.live.length&&T>=R.t){if(R.wave<3){R.wave++;R.live=orgRaidSpawn(2+R.wave+Math.min(3,o.t.def),false);toast('⚠ Wave '+R.wave+'/3');R.t=T+4;}
+    else if(!R.gen){R.gen=orgRaidSpawn(1,true)[0];R.live=[R.gen];banner('👑 LEGION WARLORD','Defeat it to break the raid');}
+    else{const c=Math.round(200+P.level*20*(1+0.2*o.t.def));P.credits+=c;const L=legi();L.keys++;legCores(6+o.t.def*2);o.won++;orgSave(o);banner('🏛️ CITY HELD','+'+c+'¢ · +1 Breach Key · Legion cores');log('🏛️ <b>'+esc(o.name)+' City</b> beat a Legion raid (+'+c+'¢, a Breach Key, cores). Raids won: '+o.won+'.');SFX.quest();ORG.raid=null;save();return;}}
+  ORG.acc+=dt;if(ORG.acc>=1){ORG.acc=0;const turrets=o.t.def;if(turrets)for(let i=0;i<turrets;i++){const a=i/5*6.283,tx=Math.cos(a)*22,tz=Math.sin(a)*22;
+      const e=R.live.filter(x=>!x.dead).sort((p,q)=>Math.hypot(p.pos.x-tx,p.pos.z-tz)-Math.hypot(q.pos.x-tx,q.pos.z-tz))[0];if(e&&Math.hypot(e.pos.x-tx,e.pos.z-tz)<30){
+        e.hp-=Math.round(e.maxHp*(e.elite?0.006:0.03));e.hitT=0.15;if(!SIMP)fireProj(new V3(tx,4.4,tz),e,ORG_COLS[o.col][1],40,()=>{});if(e.hp<=0)killEnemy(e);else if(e.state!=='chase')aggro(e);}}}}
+{const _ud=updDungeon;updDungeon=function(dt){const r=_ud.apply(this,arguments);try{if(DUN&&DUN.org)orgRaidTick(dt);}catch(e){console.warn('orgRaid',e);}return r;};}
+{const _ex=exitDungeon;exitDungeon=function(silent){const was=DUN&&DUN.org;if(was&&ORG.raid){for(const e of ORG.raid.live)if(enemies.includes(e))removeEnemy(e);ORG.raid=null;}return _ex.apply(this,arguments);};}
+/* ---------- panel ---------- */
+function openOrg(tab){const o=orgLoad();
+  if(!o.name){openPanel('🏛️ FOUND AN ORG',`<div class="stats">An org is shared by every character on your roster. Name it to found its city, then build it up with credits.</div>
+    <div style="margin:8px 0"><input id="orgName" maxlength="24" placeholder="Org name" style="width:100%;padding:8px;font-size:16px"></div><div class="tabs" style="flex-wrap:wrap">${ORG_COLS.map(([n,c],i)=>`<button data-act="orgcol" data-i="${i}" style="color:#${c.toString(16).padStart(6,'0')}">● ${n}</button>`).join('')}</div>
+    <button class="sbtn" data-act="orgfound" style="margin-top:8px">Found the org</button>`,'org');ORG.pickCol=0;return;}
+  const inC=DUN&&DUN.org;let h=`<div class="stats"><b style="color:#${ORG_COLS[o.col][1].toString(16).padStart(6,'0')}">${esc(o.name)}</b> · City Controller tier ${o.t.ctrl} · raids won ${o.won} · ${P.credits.toLocaleString()}¢ on ${esc(P.name)}${inC?'':' · <button class="sbtn" data-act="orggo">Go to the city</button>'}</div>`;
+  for(const k in ORG_B){const B=ORG_B[k],t=o.t[k],mx=B.max||5,next=t+1;const cap=k==='ctrl'?5:o.t.ctrl;const cost=next<=mx?B.cost[next]:0;const can=next<=mx&&(k==='ctrl'||next<=cap);
+    h+=`<div class="item" style="display:block;cursor:default${tab===k?';border-color:#ffd25a':''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div>${B.ic} <b>${B.n}</b> <small>tier ${t}/${mx}</small><br><small style="opacity:.8">${B.d}</small></div>
+      ${next<=mx?(can?`<button class="sbtn${P.credits<cost?' locked':''}" data-act="orgup" data-k="${k}">${t?'Upgrade':'Build'} · ${cost.toLocaleString()}¢</button>`:`<small style="opacity:.6">needs Controller ${next}</small>`):'<span class="chip on" style="min-height:0">Max</span>'}</div>`;
+    if(k==='hall'&&t)h+=`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${Object.entries(ORG_ADV).map(([a,A])=>`<button class="sbtn${o.adv.includes(a)?'':' alt'}" data-act="orgadv" data-a="${a}" title="${A.d}">${A.ic} ${A.n} · ${A.d}</button>`).join('')}</div><small style="opacity:.75">${o.adv.length}/${t} advantages chosen</small>`;
+    if(k==='depot'&&t&&inC)h+=`<button class="sbtn" data-act="orgdepot" style="margin-top:6px">Collect today's supplies (${2+t} Med-stims)</button>`;
+    if(k==='pad'&&t&&inC)h+=`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${knownNodes().map(id=>{const n=nodeById(id);return n?`<button class="sbtn alt" data-act="orgtp" data-id="${id}">🌀 ${esc(n.name)}</button>`:'';}).join('')}</div>`;
+    if(k==='def'&&t&&inC){const left=Math.max(0,o.raid+ORG_RAID_CD-Date.now());h+=`<button class="sbtn${left?' locked':''}" data-act="orgraid" style="margin-top:6px">⚠ Call a Legion raid${left?' (in '+Math.ceil(left/60000)+' min)':''}</button>`;}
+    h+='</div>';}
+  openPanel('🏛️ '+o.name.toUpperCase(),h,'org');}
+{const _sa=stage3Act;stage3Act=function(a,b){const D=b.dataset;
+  if(a==='orgcol'){ORG.pickCol=+D.i|0;pbody.querySelectorAll('[data-act="orgcol"]').forEach(x=>x.classList.toggle('on',x===b));return true;}
+  if(a==='orgfound'){const el=document.getElementById('orgName');const n=(el&&el.value||'').replace(/\s+/g,' ').trim().slice(0,24);if(n.length<2){warn('Pick a name of 2-24 characters');return true;}
+    const o=orgLoad();o.name=n;o.col=ORG.pickCol|0;o.founded=Date.now();o.t.ctrl=Math.max(1,o.t.ctrl);orgSave(o);banner('🏛️ '+n.toUpperCase(),'Your org is founded');openOrg();return true;}
+  if(a==='orggo'){orgEnter();return true;}
+  if(a==='orgup'){const o=orgLoad(),k=D.k,B=ORG_B[k],next=o.t[k]+1;if(!B||next>(B.max||5)||(k!=='ctrl'&&next>o.t.ctrl))return true;const c=B.cost[next];if(P.credits<c){warn('Not enough credits');return true;}
+    P.credits-=c;o.t[k]=next;if(k==='hall'&&o.adv.length>next)o.adv=o.adv.slice(0,next);orgSave(o);SFX.coin();toast(B.ic+' '+B.n+' tier '+next);save();if(DUN&&DUN.org){const r=DUN.ret;exitDungeon(true);P.pos.set(r.x,heightAt(r.x,r.z),r.z);orgEnter();}openOrg(k);return true;}
+  if(a==='orgadv'){const o=orgLoad();const i=o.adv.indexOf(D.a);if(i>=0)o.adv.splice(i,1);else if(o.adv.length<o.t.hall)o.adv.push(D.a);else{warn('The Advantage Hall holds '+o.t.hall+' at its tier');return true;}orgSave(o);if(DUN&&DUN.org)orgBless();openOrg('hall');return true;}
+  if(a==='orgdepot'){const o=orgLoad(),day=new Date().toISOString().slice(0,10),id=activeId||P.name;if(o.depot[id]===day){warn('Already collected today');return true;}o.depot[id]=day;orgSave(o);P.stims+=2+o.t.depot;toast('📦 +'+(2+o.t.depot)+' Med-stims');save();openOrg('depot');return true;}
+  if(a==='orgtp'){const n=nodeById(D.id);if(n&&DUN&&DUN.org){exitDungeon(true);P.pos.set(n.x+2,heightAt(n.x+2,n.z+2),n.z+2);banner('🌀 '+n.name.toUpperCase(),'Transit from your city');save();}return true;}
+  if(a==='orgraid'){orgRaidStart();return true;}
+  return _sa.apply(this,arguments);};}
+try{btn('#bOrg',()=>{const o=orgLoad();if(o.name&&!DUN)openOrg();else openOrg();});}catch(e){}
+function orgExports(){return {ORG,ORG_B,ORG_ADV,ORG_GATE,orgLoad,orgSave,orgEnter,orgBless,openOrg,orgRaidStart,orgHas};}
+{const _dt=dunTrack;dunTrack=function(){const d=DUN;if(!d||!d.org)return _dt.apply(this,arguments);const o=orgLoad(),R=ORG.raid;
+  return `<b>🏛️ ${esc(o.name)} City</b> · Controller ${o.t.ctrl}<br>${R?'⚠ Legion raid · wave '+R.wave+'/3'+(R.gen?' · Warlord':''):'Buildings: walk up to one · ⋯ › 🏛️ Org City'}`;};}
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -12859,7 +13001,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>

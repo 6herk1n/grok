@@ -92,7 +92,7 @@ const FAC_OF={warden:'combine',clanblade:'ashborn',coreC:'combine',coreA:'ashbor
 /* ---------- capturable towers ---------- */
 const TOWER_KEY='dustreach_towers_v1';const TW_DEF={ridge:'combine',salt:'ashborn',ember:null};
 function loadTowers(){let t=null;try{t=JSON.parse(localStorage.getItem(TOWER_KEY)||'null');}catch(e){}const o={};
-  TSITES.forEach(s=>{const v=t&&t[s.id];o[s.id]={owner:v&&(v.owner===null||isMember(v.owner))?v.owner:TW_DEF[s.id],hp:100,since:(v&&v.since)||0};});return o;}
+  TSITES.forEach(s=>{const v=t&&t[s.id];o[s.id]={owner:v&&(v.owner===null||isMember(v.owner))?v.owner:(TW_DEF[s.id]||null),hp:100,since:(v&&v.since)||0};});return o;}
 const TW=loadTowers();
 function saveTowers(){lsSet(TOWER_KEY,JSON.stringify(TW));}
 function towersHeld(side){if(!isMember(side))return 0;let n=0;for(const k in TW)if(TW[k].owner===side)n++;return n;}
@@ -107,7 +107,7 @@ function setSiteModel(S){if(S.model)S.base.remove(S.model.g);const own=TW[S.id].
   if(own){S.model=buildTowerMesh(FACTIONS[own].hex,FACTIONS[own].glow);}else{const g=new THREE.Group();[[0.8,1.6,0.3],[-0.7,1.0,-0.5],[0.1,2.4,-0.9]].forEach(([x,h,z])=>part(g,geoBox,M(0x4a4f57),x,h/2,z,0.9,h,0.9));part(g,geoIco,M(0x3a3f47),1.6,0.3,1.2,0.7,0.4,0.6);S.model={g,anim:()=>{}};}
   S.model.g.visible=!S.core;S.base.add(S.model.g);const c=own?FACTIONS[own].hex:0x8a8a8a;S.glyph.material.color.setHex(c);for(let i=0;i<3;i++)S['ban'+i].material=M(c);}
 function siteHostile(S){const me=fac().side;return isMember(me)&&TW[S.id].owner!==me;}
-function activateSite(S){if(S.active||!gateOpen('factions'))return;S.active=true;const own=TW[S.id].owner;const gt=own==='combine'?'warden':own==='ashborn'?'clanblade':'raider';const n=own?3+Math.floor(S.lv/3):3;
+function activateSite(S){if(S.active||!gateOpen('factions'))return;S.active=true;const own=TW[S.id].owner;const gt=own==='combine'?'warden':own==='ashborn'?'clanblade':'raider';const n=own?3+Math.min(5,Math.floor(S.lv/3)):3;
   for(let i=0;i<n;i++){const a=i/n*6.283,r=rand(7,10);const e=makeEnemy(gt,S.x+Math.cos(a)*r,S.z+Math.sin(a)*r,S.lv,true);e.site=S.id;e.pack='site_'+S.id;e.wr=3;S.guards.push(e);}
   if(own){const c=makeEnemy(own==='combine'?'coreC':'coreA',S.x,S.z,S.lv,true);c.site=S.id;c.isCore=true;c.pack='site_'+S.id;c.wr=0;c.rotY=0;c.leash=999;
     c.immune=()=>S.guards.some(g=>!g.dead&&enemies.includes(g));S.core=c;S.model.g.visible=false;}}
@@ -127,7 +127,7 @@ function towerListHtml(){const me=fac().side;return TSITES.map(s=>{const o=TW[s.
 function openTowerInfo(){openPanel('⚑ TOWER WAR',towerListHtml(),'towers');}
 /* timed retake assaults by the other faction */
 let ASSAULT=null,nextAssault=240;
-function startAssault(id){const S=SITES[id];const own=TW[id].owner;if(!own||ASSAULT||!gateOpen('factions'))return null;const atk=own==='combine'?'ashborn':'combine';const et=atk==='combine'?'warden':'clanblade';const n=4+Math.floor(S.lv/4);
+function startAssault(id){const S=SITES[id];const own=TW[id].owner;if(!own||ASSAULT||!gateOpen('factions'))return null;const atk=own==='combine'?'ashborn':'combine';const et=atk==='combine'?'warden':'clanblade';const n=4+Math.min(5,Math.floor(S.lv/4));
   ASSAULT={id,atk,t0:T,until:T+150,list:[]};TW[id].hp=100;
   for(let i=0;i<n;i++){const a=i/n*6.283+rand(-0.3,0.3),r=rand(6,9);const e=makeEnemy(et,S.x+Math.cos(a)*r,S.z+Math.sin(a)*r,S.lv,true);e.siege=id;e.wr=2;e.pack='siege_'+id;ASSAULT.list.push(e);}
   banner('⚠ TOWER UNDER ASSAULT',S.name+': '+FACTIONS[atk].short+' forces are attacking it. Defend it!');SFX.err();log(`<b style="color:#ff7a5a">⚠ ${FACTIONS[atk].name} assault on ${esc(S.name)}</b>`);return ASSAULT;}
