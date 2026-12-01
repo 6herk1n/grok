@@ -676,7 +676,7 @@ async def main():
         await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke cap"); await pg.click("#bDeploy")
         try:
             await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
-            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};o.cap=d.MAXLVL===200&&d.TIERS.length===12;
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};o.cap=d.MAXLVL>=200&&d.TIERS.length>=12;
               o.regions=d.XN.regions.every((R,b)=>{const [x,z]=d.xnAt(b*36+18,1400);return d.BIOMES[d.XNB+b]&&d.regionAt(x,z).name===d.BIOMES[d.XNB+b].name&&d.xnLv(x,z)>=R.lv[0]&&d.xnLv(x,z)<=R.lv[1];});
               o.dungeons=d.XNBD().every(B=>d.DUNGEONS[B.dun.id]&&d.BOSSES[B.boss[1].k]);o.types=d.xrTypes(155).length>=3;const s=d.xnSpot(175);o.spot=d.inXN(s.x,s.z);
               o.team=d.TD_BANDS[d.TD_BANDS.length-1]===190;d.startGame(d.simChar('vanguard',146,2,undefined,'Smoke cap'));const P=d.P;const R=d.XN.regions[4];P.pos.set(R.hx+3,d.heightAt(R.hx+3,R.hz+3),R.hz+3);
@@ -686,6 +686,30 @@ async def main():
         except Exception as e:
             problems.append(f"[level 200] {str(e)[:200]}")
         print("  ok  level 200" if not any(x.startswith("[level 200]") for x in problems) else "  FAIL level 200")
+        await ctx.close()
+
+        # the Umbral Reach (game71): enter a zone, Keyguardian -> Garden Key, spirit, contract, Umbral gear, zone dungeon and back, leave
+        where[0] = "umbral reach"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke reach"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',156,2,undefined,'Smoke reach'));const P=d.P;
+              o.cap=d.MAXLVL===220;o.enter=d.rxEnter('threshold')&&d.DUN&&d.DUN.reach==='threshold';o.camps=d.DUN.rxCamps.length===8&&d.enemies.length>20;
+              const kg=d.DUN.bosses.find(e=>e.rxKind==='keyg');kg.hp=1;d.killEnemy(kg);const R=d.rxi();o.key=!!R.keys.threshold&&!!R.sig.threshold&&R.marks>0;
+              const sp=d.genSpirit(156,'head',2);P.inv.push(sp);const h0=d.statsFor(P).maxHp;o.spirit=d.spiritEquip(sp.id)&&!!R.spirits.head;
+              P.pos.set(0,0,195);d.openReach('task');const tb=document.querySelector('#pbody [data-act="rxtake"]');if(tb)tb.click();o.task=!!R.task;
+              R.marks=100;d.openReach('gear');const gb=document.querySelector('#pbody [data-act="rxbuy"][data-s="weapon"]');if(gb)gb.click();o.gear=P.inv.some(x=>x.umbral);d.closePanel();
+              o.dun=d.enterDungeon('umbravault',{})&&d.DUN&&d.DUN.D.id==='umbravault';return o;})()""")
+            await pg.evaluate("window.__dr.exitDungeon()")
+            await pg.wait_for_function("window.__dr.DUN && window.__dr.DUN.reach==='threshold'", timeout=10000)
+            r2 = await pg.evaluate("(()=>{const d=window.__dr;d.rxLeave();return !d.DUN;})()")
+            r['back'] = True; r['left'] = r2
+            if not all(v is True for v in r.values()):
+                problems.append(f"[umbral reach] {r}")
+        except Exception as e:
+            problems.append(f"[umbral reach] {str(e)[:200]}")
+        print("  ok  umbral reach" if not any(x.startswith("[umbral reach]") for x in problems) else "  FAIL umbral reach")
         await ctx.close()
 
         for (w, h) in PHONE_VIEWS:

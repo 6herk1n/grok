@@ -397,7 +397,7 @@ const PERKS={};
 // Build J: past 30 the base curve keeps climbing plus +2% per level (~110 same-level kills at 31, ~150 at 49).
 // Build M: past 50 the late multiplier grows 0.008/level (was 0.02) so Lv 51-100 stay ~200-250 band kills per level; levels 1-50 are unchanged
 const xpNeed=l=>Math.round(80*Math.pow(l,1.6)*(balOn()?(l>5?1+1.98*Math.pow((Math.min(l,20)-5)/15,1.3):1):(l>=10?1+0.18*(Math.min(l,20)-9):1))*(l>30?1+0.02*(Math.min(l,50)-30)+0.008*Math.max(0,Math.min(l,100)-50):1));// Build DD: the band factor stops growing at 100
-const MAXLVL=200;// Build DD: 100 -> 200 (Build M: 50 -> 100, Build J: 30 -> 50). Raising it further is data: MAXLVL, XREG regions/dungeons, TEAMD bands (TD_BANDS), TIERS already reach 100+
+const MAXLVL=220;// Build DE: 200 -> 220 (the Umbral Reach); Build DD: 100 -> 200 (Build M: 50 -> 100, Build J: 30 -> 50). Raising it further is data: MAXLVL, XREG regions/dungeons, TEAMD bands (TD_BANDS), TIERS already reach 100+
 const SP_START=20,SP_LVL=25;
 const SP_HI=5;// extra skill points per level past 10 (the bigger skill caps need them), and again past 20
 const spGain=l=>SP_LVL+SP_HI*Math.max(0,Math.floor((l-1)/10));// points granted for reaching level l (+5 more per 10-level band past 10)
@@ -414,7 +414,7 @@ const eff=s=>s==='level'?P.level:((S.E&&S.E[s])||0);
 /* ---------- TIERS (Build J): seven tiers across levels 1-100+. Each tier raises the trainable attribute/skill caps and unlocks tier-locked gear, implants and Weaves.
    Breakpoints are data: a further cap raise needs no change here. tierOfLv(level), itemTier(it) (gear: item level, implant: QL/5, disk: Weave level). */
 const TIERS=[null,{t:1,lv:1,n:'Dustborn',a:0,s:0},{t:2,lv:15,n:'Wayfinder',a:4,s:10},{t:3,lv:30,n:'Seamwalker',a:8,s:20},{t:4,lv:45,n:'Ironclad',a:14,s:35},{t:5,lv:60,n:'Stormcaller',a:20,s:50},{t:6,lv:80,n:'Vyrebound',a:28,s:70},{t:7,lv:100,n:'Reachlord',a:36,s:90},
-  {t:8,lv:125,n:'Starbound',a:44,s:110},{t:9,lv:150,n:'Worldwalker',a:52,s:130},{t:10,lv:175,n:'Rimeborn',a:60,s:150},{t:11,lv:200,n:'Paragon',a:70,s:175}];// Build DD: Tiers 8-11 for Lv 101-200
+  {t:8,lv:125,n:'Starbound',a:44,s:110},{t:9,lv:150,n:'Worldwalker',a:52,s:130},{t:10,lv:175,n:'Rimeborn',a:60,s:150},{t:11,lv:200,n:'Paragon',a:70,s:175},{t:12,lv:205,n:'Umbral',a:80,s:200}];// Build DD: Tiers 8-11 for Lv 101-200
 const TIER_MAX=TIERS.length-1;
 function tierOfLv(l){let t=1;for(let i=1;i<=TIER_MAX;i++)if((l||1)>=TIERS[i].lv)t=i;return t;}
 const pTier=()=>tierOfLv(P.level);
