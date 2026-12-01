@@ -791,6 +791,30 @@ async def main():
         print("  ok  org city" if not any(x.startswith("[org city]") for x in problems) else "  FAIL org city")
         await ctx.close()
 
+        # AO professions (game76): Infiltrator False Profession, Oathkeeper heal-on-hit, Siegebreaker Rampage taunt, old-character migration
+        where[0] = "AO professions"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke ao prof"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};o.names=d.PROFS.weaver.name==='Infiltrator'&&d.PROFS.harm.name==='Oathkeeper'&&d.PROF_WT.weaver==='rifle'&&d.PROF_WT.harm==='blade'&&d.PROF_WT.siege==='blade';
+              d.startGame(d.simChar('weaver',30,2,undefined,'Smoke fp'));const P=d.P;o.fpKnown=P.known.includes('falseprof');d.openFp();const b=document.querySelector('#pbody [data-act="fpset"][data-p="mender"]');if(b)b.click();
+              o.fp=P.fp==='mender'&&P.known.includes('mend');const disk=d.genDisk('mend2');P.inv.push(disk);o.learn=d.learnDisk(disk.id)===true&&P.fpk.includes('mend2');
+              P.slots[5]='mend2';P.cds={};o.cast=d.useAbility(5)===true;P.fp='flux';P.cds={};o.blocked=d.useAbility(5)===false;
+              const ws=d.weaveState({prof:'weaver',fpk:['mend2'],known:['mend2'],slots:['mend2',null,null,null,null,null]});o.keep=ws.known.includes('mend2')&&ws.slots[0]==='mend2';
+              d.startGame(d.simChar('harm',40,2,undefined,'Smoke keeper'));const Q=d.P;Q.slots[0]='vigour3';Q.cds={};o.vigour=d.useAbility(0)===true&&d.djLsOn();
+              const c=d.simChar('siege',38,2,undefined,'Smoke enf');d.startGame(c);d.enterDungeon('foundry',{});const R=d.P;const boss=d.enemies.filter(e=>e.boss&&!e.dead).pop();d.simStage(boss,true);
+              R.slots[0]='shellburst3';for(let k=0;k<3&&!d.enemies.some(e=>!e.dead&&e.tauntUntil>d.T);k++){for(const e of d.enemies)if(!e.dead){e.pos.x=R.pos.x+0.5;e.pos.z=R.pos.z+0.5;e.hp=e.maxHp;}R.cds={};R.en=d.S.maxEn;d.useAbility(0);}
+              o.taunt=d.enemies.some(e=>!e.dead&&e.tauntUntil>d.T)||('no taunt: '+JSON.stringify(d.enemies.filter(e=>!e.dead).map(e=>[e.tauntUntil,d.T,e.state])).slice(0,160)+' state '+d.state);d.exitDungeon(true);
+              const h=d.simChar('harm',30,2,undefined,'Smoke old');h.id='old_smoke';h.eq.weapon=d.genItem(30,'weapon',2,{wt:'pistol'});d.startGame(h);d.djMigrate();o.migrate=d.P.eq.weapon.wt==='blade'&&d.P.inv.some(x=>x.wt==='pistol')&&JSON.stringify(d.P.ab)==='{}';
+              return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[AO professions] {r}")
+        except Exception as e:
+            problems.append(f"[AO professions] {str(e)[:200]}")
+        print("  ok  AO professions" if not any(x.startswith("[AO professions]") for x in problems) else "  FAIL AO professions")
+        await ctx.close()
+
         for (w, h) in PHONE_VIEWS:
             where[0] = f"phone {w}x{h}"
             ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,

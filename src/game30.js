@@ -202,7 +202,7 @@ function tierUp_j(t,lv){const d=TIERS[t];if(!d)return;TIERUP.last={t,lv,at:Date.
   def('m_dust','dust','Windrunner Mastery','🌬️',r=>({agi:3*r,evade:5*r}),'+{agi} Agility, +{evade} Evasion');
   def('m_well','well','Deepwell Mastery','🌊',(r,c)=>({en:R(r*(4+L(c)/2)),weave:3*r}),'+{en} max energy, +{weave} Weave Craft');
   def('m_ironclad','ironclad','Bastion Mastery','🏰',r=>({dr:r,wpn:4*r}),'+{dr}% damage reduction, +{wpn} Weapon Handling');
-  def('m_hexcraft','hexcraft','Hexweave Mastery','🔮',r=>({weave:4*r,power:r}),'+{weave} Weave Craft, +{power}% power');
+  def('m_hexcraft','hexcraft','Assassin Mastery','🎯',r=>({wpn:4*r,power:r}),'+{wpn} Weapon Handling, +{power}% power');
   def('m_surgery','surgery','Lifeline Mastery','💗',(r,c)=>({treat:4*r,hp:R(r*(3+L(c)/2))}),'+{treat} Treatment, +{hp} max health');
   def('m_overload','overload','Meltdown Mastery','☢️',r=>({power:2*r,crit:r}),'+{power}% power, +{crit}% crit');
   def('m_ghost','ghost','Phantom Mastery','👻',r=>({crit:r,evade:4*r}),'+{crit}% crit, +{evade} Evasion');

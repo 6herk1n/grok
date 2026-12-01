@@ -56,16 +56,16 @@ const PROFS={
       {id:'bulwark',name:'Bulwark',icon:'🛡️',cost:25,cd:20,range:0,needTarget:false,desc:'Take 50% less damage for 8s.'},
       {id:'breach',name:'Breach Round',icon:'🎯',cost:30,cd:10,range:26,needTarget:true,desc:'A heavy round for 320% damage.'},
       {id:'drill',name:'Drill Protocol',icon:'🎖️',cost:25,cd:5,range:0,buff:{dur:180,mods:L=>({wpn:8+L*2,str:3+L,agi:3+L,body:4+L})},desc:'Self-buff (3 min): + Weapon Handling, Strength, Agility, Body Dev.'}]},
-  weaver:{name:'Vyreweaver',role:'Hex & Control Caster',color:0x6b3fa0,accent:0x2b1840,visor:0x5ff2ff,hpMul:0.85,enMul:1.45,dmgSkill:'weave',
-    attrs:{str:7,agi:9,sta:9,int:12,psy:13,sen:11},innate:{weave:5,pool:3},cost:{str:3,agi:3,sta:3,int:2,psy:2,sen:2,wpn:3,weave:1,treat:2,body:2,pool:1,evade:3},
-    desc:'Bends Vyre into hexes and bindings. Roots, drains and weakens enemies so they hit softer and fall faster.',
-    basic:{id:'basic',name:'Vyre Bolt',icon:'✳️',cost:0,cd:1.3,range:24,mult:1.05,proj:0x5ff2ff},
+  weaver:{name:'Infiltrator',role:'Sniper / False Profession',color:0x3a4a3a,accent:0x161c16,visor:0xff5a3a,hpMul:0.9,enMul:1.15,dmgSkill:'wpn',critB:5,
+    attrs:{str:8,agi:13,sta:9,int:10,psy:8,sen:14},innate:{wpn:5,evade:3},cost:{str:3,agi:1,sta:2,int:2,psy:3,sen:1,wpn:1,weave:2,treat:2,body:2,pool:2,evade:2},
+    desc:'A covert marksman (our take on AO\'s Agent). Long-range rifle shots, Concealment openers, tranquiliser darts and toxins, and a False Profession that lets it learn and cast another profession\'s Weaves.',
+    basic:{id:'basic',name:'Rifle Shot',icon:'🎯',cost:0,cd:1.25,range:30,mult:1.1,proj:0xffe08a},
     abilities:[
-      {id:'arc',name:'Arc Lance',icon:'⚡',cost:18,cd:2.5,range:24,needTarget:true,desc:'Lance of Vyre for 180% damage.'},
-      {id:'stasis',name:'Stasis Bloom',icon:'❄️',cost:30,cd:14,range:24,needTarget:true,desc:'130% damage to everything within 6m of the target and roots them for 4s.'},
-      {id:'leech',name:'Leech Weave',icon:'🌀',cost:12,cd:8,range:24,needTarget:true,desc:'Burns the target for 70% damage every second for 8s and returns energy to you.'},
-      {id:'hex',name:'Frailty Hex',icon:'☠️',cost:20,cd:12,range:24,needTarget:true,desc:'For 12s the target takes 30% more damage and deals 35% less.'},
-      {id:'lattice',name:'Mind Lattice',icon:'🔮',cost:25,cd:5,range:0,buff:{dur:180,mods:L=>({int:3+L,psy:3+L,weave:6+L*2,treat:4+L})},desc:'Self-buff (3 min): + Intelligence, Psychic, Weave Craft, Treatment.'}]},
+      {id:'arc',name:'Marksman Shot',icon:'🎯',cost:18,cd:2.5,range:30,needTarget:true,desc:'A precise rifle round for 180% damage.'},
+      {id:'stasis',name:'Tangle Mine',icon:'🕸️',cost:30,cd:14,range:24,needTarget:true,desc:'130% damage to everything within 6m of the target and roots them for 4s.'},
+      {id:'leech',name:'Toxin Round',icon:'🧪',cost:12,cd:8,range:30,needTarget:true,desc:'Poisons the target for 70% damage every second for 8s and returns energy to you.'},
+      {id:'hex',name:'Assassin\'s Mark',icon:'❌',cost:20,cd:12,range:30,needTarget:true,desc:'For 12s the marked target takes 30% more damage and deals 35% less.'},
+      {id:'lattice',name:'Deadeye Focus',icon:'👁️',cost:25,cd:5,range:0,buff:{dur:180,mods:L=>({agi:3+L,sen:3+L,wpn:6+L*2,crit:2+Math.floor(L/10)})},desc:'Self-buff (3 min): + Agility, Sense, Weapon Handling and crit chance.'}]},
   mender:{name:'Mender',role:'Medic / Support',color:0xd8d8d0,accent:0x2f8a5a,visor:0x6dff8a,hpMul:1.05,enMul:1.2,dmgSkill:'wpn',
     attrs:{str:8,agi:11,sta:10,int:13,psy:10,sen:11},innate:{treat:8,weave:3},cost:{str:3,agi:2,sta:3,int:2,psy:3,sen:2,wpn:2,weave:2,treat:1,body:2,pool:2,evade:2},
     desc:'Field medic with bio-Weaves. Patches up anything, it\'s hard to kill, and it\'s the best at installing implants.',
@@ -120,7 +120,7 @@ Object.assign(PROFS,newProfDefs());
 // tradeskill training costs per profession (Dronewrights are natural tinkerers)
 {const TC={vanguard:[2,3],weaver:[3,2],mender:[2,1],flux:[3,2],runner:[2,2],wright:[1,1],wild:[2,2]};for(const k in PROFS){const c=TC[k]||[2,2];PROFS[k].cost.fab=PROFS[k].cost.fab||c[0];PROFS[k].cost.ia=PROFS[k].cost.ia||c[1];}}
 // Run Speed per profession: cost per point, trainable cap multiplier and innate points (Glintrunner/Wildshifter best, Vanguard/Dronewright worst)
-const RUNPROF={runner:{cost:1,cap:1.5,innate:6},wild:{cost:1,cap:1.5,innate:4},weaver:{cost:2,cap:1,innate:0},mender:{cost:2,cap:1,innate:0},flux:{cost:2,cap:1,innate:0},vanguard:{cost:3,cap:0.7,innate:0},wright:{cost:3,cap:0.7,innate:0},fist:{cost:1,cap:1.4,innate:4},shade:{cost:1,cap:1.4,innate:4},siege:{cost:3,cap:0.7,innate:0}};
+const RUNPROF={runner:{cost:1,cap:1.5,innate:6},wild:{cost:1,cap:1.5,innate:4},weaver:{cost:1,cap:1.3,innate:3},mender:{cost:2,cap:1,innate:0},flux:{cost:2,cap:1,innate:0},vanguard:{cost:3,cap:0.7,innate:0},wright:{cost:3,cap:0.7,innate:0},fist:{cost:1,cap:1.4,innate:4},shade:{cost:1,cap:1.4,innate:4},siege:{cost:3,cap:0.7,innate:0}};
 for(const k in PROFS){const r=RUNPROF[k]||{cost:2,cap:1,innate:0};PROFS[k].cost.run=PROFS[k].cost.run||r.cost;PROFS[k].runCap=r.cap;if(r.innate)PROFS[k].innate.run=(PROFS[k].innate.run||0)+r.innate;}
 const BREEDS={
   settler:{name:'Settler',tag:'Balanced',desc:'Frontier-born humans. No weak attributes, no standout ones.',mods:{},cap:{},cost:{},hp:1,en:1,h:1,w:1,skin:0xa87a58},
@@ -134,7 +134,7 @@ const breedOf=c=>BREEDS[(c&&c.breed)]||BREEDS.settler;
   Data-driven: add entries with any lvl (past 10 too). line = upgrade family (higher tier replaces lower in slots). kind = generic effect handler. */
 function wreq(prof,lvl){{const k=wreqK(prof,lvl);if(k)return k;}
   if(prof==='flux')return [{s:'weave',v:Math.round(10+lvl*6.5)},{s:'int',v:Math.round(10+lvl*1.5)}];
-  if(prof==='weaver')return [{s:'weave',v:Math.round(10+lvl*6.5)},{s:'psy',v:Math.round(10+lvl*1.5)}];
+  if(prof==='weaver')return [{s:'weave',v:Math.round(4+lvl*2.5)},{s:'agi',v:Math.round(10+lvl*1.6)}];
   if(prof==='vanguard')return [{s:'weave',v:Math.round(2+lvl*1.5)},{s:'wpn',v:8+lvl*5}];
   if(prof==='mender')return [{s:'weave',v:6+lvl*3},{s:'treat',v:10+lvl*5}];
   if(prof==='runner')return [{s:'weave',v:Math.round(6+lvl*3.5)},{s:'agi',v:Math.round(10+lvl*1.8)}];
@@ -152,13 +152,13 @@ const NEW_WEAVES=[
   {id:'overclock2',line:'overclock',tier:2,prof:'flux',lvl:8,name:'Overclock Cortex II',icon:'⚙️',cost:45,cd:5,range:0,buff:{dur:240,mods:L=>({weave:18+L*4,int:6+L,psy:6+L})},desc:'Self-buff (4 min): huge Weave Craft boost plus Intelligence and Psychic.'},
   {id:'starfall',line:'starfall',tier:1,prof:'flux',lvl:9,name:'Starfall Barrage',icon:'🌠',cost:85,cd:18,range:26,needTarget:true,kind:'barrage',waves:3,gap:0.6,delay:0.3,mult:1.7,radius:8,color:0xffe95a,desc:'AoE: three waves of falling Vyre on the target area, each hitting everything within 8m for 170%.'},
   {id:'flare3',line:'flare',tier:3,prof:'flux',lvl:10,name:'Flux Lance III',icon:'🔥',cost:30,cd:1.6,range:28,needTarget:true,kind:'nuke',mult:3.4,color:0xffd25a,desc:'Fast nuke for 340% damage.'},
-  // Vyreweaver: control and hexes
-  {id:'arc2',line:'arc',tier:2,prof:'weaver',lvl:3,name:'Arc Lance II',icon:'⚡',cost:26,cd:2.5,range:24,needTarget:true,kind:'nuke',mult:2.5,color:0xa9fbff,desc:'Lance of Vyre for 250% damage.'},
-  {id:'leech2',line:'leech',tier:2,prof:'weaver',lvl:5,name:'Leech Weave II',icon:'🌀',cost:18,cd:8,range:24,needTarget:true,kind:'dot',mult:1.1,dur:8,en:5,color:0xb46bff,desc:'110% damage per second for 8s, returning 5 energy per tick.'},
-  {id:'stasis2',line:'stasis',tier:2,prof:'weaver',lvl:6,name:'Stasis Bloom II',icon:'❄️',cost:40,cd:14,range:24,needTarget:true,kind:'aoeT',mult:1.8,radius:8,root:6,color:0x9fdfff,desc:'AoE: 180% damage within 8m of the target and roots them for 6s.'},
-  {id:'hex2',line:'hex',tier:2,prof:'weaver',lvl:7,name:'Withering Hex',icon:'☠️',cost:28,cd:12,range:24,needTarget:true,kind:'hex',dur:15,amp:1.45,weak:0.5,color:0xb02bff,desc:'For 15s the target takes 45% more damage and deals 50% less.'},
-  {id:'lattice2',line:'lattice',tier:2,prof:'weaver',lvl:8,name:'Mind Lattice II',icon:'🔮',cost:40,cd:5,range:0,buff:{dur:240,mods:L=>({int:6+L,psy:6+L,weave:12+L*3,treat:8+L*2})},desc:'Self-buff (4 min): + Intelligence, Psychic, Weave Craft, Treatment.'},
-  {id:'storm',line:'storm',tier:1,prof:'weaver',lvl:9,name:'Lattice Storm',icon:'🌩️',cost:70,cd:16,range:24,needTarget:true,kind:'aoeT',mult:1.6,radius:7,hexDur:8,amp:1.3,weak:0.65,color:0x8a5bff,desc:'AoE: 160% damage within 7m of the target, and hexes everything hit for 8s.'},
+  // Infiltrator (AO Agent): sniping, mines, toxins, marks
+  {id:'arc2',line:'arc',tier:2,prof:'weaver',lvl:3,name:'Marksman Shot II',icon:'🎯',cost:26,cd:2.5,range:30,needTarget:true,kind:'nuke',mult:2.5,color:0xffe08a,desc:'A precise rifle round for 250% damage.'},
+  {id:'leech2',line:'leech',tier:2,prof:'weaver',lvl:5,name:'Toxin Round II',icon:'🧪',cost:18,cd:8,range:30,needTarget:true,kind:'dot',mult:1.1,dur:8,en:5,color:0x8dff3a,desc:'110% poison damage per second for 8s, returning 5 energy per tick.'},
+  {id:'stasis2',line:'stasis',tier:2,prof:'weaver',lvl:6,name:'Tangle Mine II',icon:'🕸️',cost:40,cd:14,range:24,needTarget:true,kind:'aoeT',mult:1.8,radius:8,root:6,color:0x9f8cff,desc:'AoE: 180% damage within 8m of the target and roots them for 6s.'},
+  {id:'hex2',line:'hex',tier:2,prof:'weaver',lvl:7,name:'Death Mark',icon:'❌',cost:28,cd:12,range:30,needTarget:true,kind:'hex',dur:15,amp:1.45,weak:0.5,color:0xff5a3a,desc:'For 15s the marked target takes 45% more damage and deals 50% less.'},
+  {id:'lattice2',line:'lattice',tier:2,prof:'weaver',lvl:8,name:'Deadeye Focus II',icon:'👁️',cost:40,cd:5,range:0,buff:{dur:240,mods:L=>({agi:6+L,sen:6+L,wpn:12+L*3,crit:4+Math.floor(L/8)})},desc:'Self-buff (4 min): + Agility, Sense, Weapon Handling and crit chance.'},
+  {id:'storm',line:'storm',tier:1,prof:'weaver',lvl:9,name:'Cluster Charge',icon:'💣',cost:70,cd:16,range:26,needTarget:true,kind:'aoeT',mult:1.6,radius:7,hexDur:8,amp:1.3,weak:0.65,color:0xff8a2a,desc:'AoE: a planted charge blasts everything within 7m of the target for 160% damage and leaves them shaken for 8s.'},
   // Vanguard
   {id:'breach2',line:'breach',tier:2,prof:'vanguard',lvl:3,name:'Breach Round II',icon:'🎯',cost:40,cd:10,range:26,needTarget:true,kind:'nuke',mult:4.5,color:0xff7a3a,sfx:'boom',desc:'A heavy round for 450% damage.'},
   {id:'suppress',line:'suppress',tier:1,prof:'vanguard',lvl:4,name:'Suppressing Fire',icon:'🔫',cost:30,cd:8,range:14,needTarget:false,kind:'cone',mult:1.8,angle:1.05,root:2,color:0xffe08a,desc:'AoE: sweeps a 14m cone ahead for 180% damage and pins targets for 2s.'},
@@ -206,8 +206,8 @@ const NEW_WEAVES=[
   // ---- Level 11-20 (Duskcrown): every profession gets two new ranks/abilities, learned from Weave Disks (world drops, missions, Farwatch) ----
   {id:'sunder3',line:'sunder',tier:3,prof:'flux',lvl:13,name:'Sunder Spike III',icon:'☄️',cost:78,cd:7,range:28,needTarget:true,kind:'nuke',mult:8.4,color:0xff3a1a,sfx:'boom',desc:'Colossal nuke for 840% damage.'},
   {id:'starfall2',line:'starfall',tier:2,prof:'flux',lvl:17,name:'Starfall Cascade',icon:'🌠',cost:110,cd:18,range:28,needTarget:true,kind:'barrage',waves:4,gap:0.55,delay:0.3,mult:2.1,radius:9,color:0xfff07a,desc:'AoE: four waves of falling Vyre on the target area, each hitting everything within 9m for 210%.'},
-  {id:'arc3',line:'arc',tier:3,prof:'weaver',lvl:12,name:'Arc Lance III',icon:'⚡',cost:34,cd:2.5,range:26,needTarget:true,kind:'nuke',mult:3.4,color:0xc8fdff,desc:'Lance of Vyre for 340% damage.'},
-  {id:'storm2',line:'storm',tier:2,prof:'weaver',lvl:16,name:'Lattice Tempest',icon:'🌩️',cost:90,cd:16,range:26,needTarget:true,kind:'aoeT',mult:2.3,radius:8,hexDur:10,amp:1.4,weak:0.6,color:0x9a6bff,desc:'AoE: 230% damage within 8m of the target, and hexes everything hit for 10s (+40% damage taken, -40% damage dealt).'},
+  {id:'arc3',line:'arc',tier:3,prof:'weaver',lvl:12,name:'Marksman Shot III',icon:'🎯',cost:34,cd:2.5,range:30,needTarget:true,kind:'nuke',mult:3.4,color:0xffe08a,desc:'A precise rifle round for 340% damage.'},
+  {id:'storm2',line:'storm',tier:2,prof:'weaver',lvl:16,name:'Cluster Charge II',icon:'💣',cost:90,cd:16,range:26,needTarget:true,kind:'aoeT',mult:2.3,radius:8,hexDur:10,amp:1.4,weak:0.6,color:0xff8a2a,desc:'AoE: 230% damage within 8m of the target, and leaves everything hit shaken for 10s (+40% damage taken, -40% damage dealt).'},
   {id:'breach3',line:'breach',tier:3,prof:'vanguard',lvl:12,name:'Breach Round III',icon:'🎯',cost:52,cd:10,range:28,needTarget:true,kind:'nuke',mult:6.2,color:0xff6a2a,sfx:'boom',desc:'A siege round for 620% damage.'},
   {id:'orbital2',line:'orbital',tier:2,prof:'vanguard',lvl:17,name:'Orbital Lance',icon:'🛰️',cost:80,cd:16,range:32,needTarget:true,kind:'barrage',waves:2,delay:1.0,gap:0.7,mult:3.6,radius:8,color:0xff4a2a,desc:'AoE: two Combine strikes on the target area, each hitting everything within 8m for 360%.'},
   {id:'mend3',line:'mend',tier:3,prof:'mender',lvl:12,name:'Mend III',icon:'✚',cost:40,cd:5,range:0,needTarget:false,kind:'heal',pct:0.6,desc:'Heal yourself for 60% of max health (more with Treatment).'},
@@ -222,8 +222,8 @@ const NEW_WEAVES=[
   // ---- Level 21-30 (Rimefall, Build C): two more ranks/abilities per profession, plus a third Vyre Battery ----
   {id:'sunder4',line:'sunder',tier:4,prof:'flux',lvl:21,name:'Sunder Spike IV',icon:'☄️',cost:96,cd:7,range:28,needTarget:true,kind:'nuke',mult:10.6,color:0xff2a10,sfx:'boom',desc:'Cataclysmic nuke for 1060% damage.'},
   {id:'starfall3',line:'starfall',tier:3,prof:'flux',lvl:26,name:'Starfall Deluge',icon:'🌠',cost:132,cd:18,range:28,needTarget:true,kind:'barrage',waves:5,gap:0.5,delay:0.3,mult:2.5,radius:10,color:0xfff07a,desc:'AoE: five waves of falling Vyre on the target area, each hitting everything within 10m for 250%.'},
-  {id:'arc4',line:'arc',tier:4,prof:'weaver',lvl:21,name:'Arc Lance IV',icon:'⚡',cost:42,cd:2.5,range:26,needTarget:true,kind:'nuke',mult:4.3,color:0xe0feff,desc:'Searing lance of Vyre for 430% damage.'},
-  {id:'storm3',line:'storm',tier:3,prof:'weaver',lvl:25,name:'Lattice Maelstrom',icon:'🌩️',cost:110,cd:16,range:26,needTarget:true,kind:'aoeT',mult:2.9,radius:9,hexDur:12,amp:1.45,weak:0.6,color:0x8a5bff,desc:'AoE: 290% damage within 9m of the target, and hexes everything hit for 12s (+45% damage taken, -40% damage dealt).'},
+  {id:'arc4',line:'arc',tier:4,prof:'weaver',lvl:21,name:'Marksman Shot IV',icon:'🎯',cost:42,cd:2.5,range:30,needTarget:true,kind:'nuke',mult:4.3,color:0xffe08a,desc:'A precise rifle round for 430% damage.'},
+  {id:'storm3',line:'storm',tier:3,prof:'weaver',lvl:25,name:'Cluster Charge III',icon:'💣',cost:110,cd:16,range:26,needTarget:true,kind:'aoeT',mult:2.9,radius:9,hexDur:12,amp:1.45,weak:0.6,color:0xff8a2a,desc:'AoE: 290% damage within 9m of the target, and leaves everything hit shaken for 12s (+45% damage taken, -40% damage dealt).'},
   {id:'breach4',line:'breach',tier:4,prof:'vanguard',lvl:22,name:'Breach Round IV',icon:'🎯',cost:64,cd:10,range:28,needTarget:true,kind:'nuke',mult:7.8,color:0xff5a1a,sfx:'boom',desc:'A fortress-breaker round for 780% damage.'},
   {id:'orbital3',line:'orbital',tier:3,prof:'vanguard',lvl:27,name:'Orbital Barrage',icon:'🛰️',cost:98,cd:16,range:32,needTarget:true,kind:'barrage',waves:3,delay:1.0,gap:0.6,mult:4.2,radius:9,color:0xff4a2a,desc:'AoE: three Combine strikes on the target area, each hitting everything within 9m for 420%.'},
   {id:'mend4',line:'mend',tier:4,prof:'mender',lvl:21,name:'Mend IV',icon:'✚',cost:48,cd:5,range:0,needTarget:false,kind:'heal',pct:0.75,desc:'Heal yourself for 75% of max health (more with Treatment).'},
@@ -246,7 +246,7 @@ for(const pk in PROFS)PROFS[pk].abilities.forEach(a=>{a.prof=pk;a.line=a.id;a.ti
 newProfWeaves().forEach(w=>{if(WEAVES[w.id]||NEW_WEAVES.some(x=>x.id===w.id))throw new Error('weave id clash '+w.id);NEW_WEAVES.push(w);});
 NEW_WEAVES.forEach(w=>{w.req=w.reqx||wreq(w.prof,w.lvl);WEAVES[w.id]=w;});
 /* Build J: Lv 31-50 ranks, generated from each profession's two Rimefall lines (data: [line, [names...], [levels...]]) */
-(function(){const XW=[['sunder',['Sunder Spike V','Sunder Spike VI'],[31,41]],['starfall',['Starfall Torrent','Starfall Apocalypse'],[36,46]],['arc',['Arc Lance V','Arc Lance VI'],[31,41]],['storm',['Lattice Cataclysm','Lattice Singularity'],[35,45]],
+(function(){const XW=[['sunder',['Sunder Spike V','Sunder Spike VI'],[31,41]],['starfall',['Starfall Torrent','Starfall Apocalypse'],[36,46]],['arc',['Marksman Shot V','Marksman Shot VI'],[31,41]],['storm',['Cluster Charge IV','Cluster Charge V'],[35,45]],
   ['breach',['Breach Round V','Breach Round VI'],[32,42]],['orbital',['Orbital Bombardment','Orbital Annihilation'],[37,47]],['mend',['Mend V','Mend VI'],[31,41]],['purge',['Purge Surge','Purge Deluge'],[36,46]],
   ['tangle',['Tangle Tempest','Tangle Maelstrom'],[32,42]],['rattle',['Rattle Squall','Rattle Hurricane'],[37,47]],['thornvolley',['Thorn Volley V','Thorn Volley VI'],[31,41]],['stampede',['Ember Stampede','Obsidian Stampede'],[36,46]],
   ['overcharge',['Overcharge V','Overcharge VI'],[32,42]],['patchdrone',['Patch Host','Patch Armada'],[37,47]],['battery',['Vyre Battery IV','Vyre Battery V'],[34,44]]];
@@ -293,18 +293,18 @@ const PRE=['Dusty','Scavenged','Worn','Tuned','Salvaged','Patched','Reach-made',
 const SUF=['of the Reach','of Kessra','of the Dunes','of Glass','of Embers','of the Long Night','Mk II','Mk III'];
 /* Weapon types: sk = skill required to wield; aff = professions that get full damage (others -20%); dm = damage mult; cd = attack-speed mult; rng = basic attack range */
 const WTYPES={
-  rifle:{n:'Rifle',ic:'🔫',sk:'wpn',aff:['vanguard','wild','siege'],dm:1.0,cd:1.0,rng:24,proj:0xffe08a,pre:['Hollowpoint','Longshot','Scrapyard','Combine-issue','Sunscorch'],names:['Carbine','Rail Rifle','Repeater','Longarm','Marksman Rifle'],mesh:{l:0.78,w:0.12,c:0x2a2a2a}},
+  rifle:{n:'Rifle',ic:'🔫',sk:'wpn',aff:['vanguard','wild','weaver'],dm:1.0,cd:1.0,rng:24,proj:0xffe08a,pre:['Hollowpoint','Longshot','Scrapyard','Combine-issue','Sunscorch'],names:['Carbine','Rail Rifle','Repeater','Longarm','Marksman Rifle'],mesh:{l:0.78,w:0.12,c:0x2a2a2a}},
   shotgun:{n:'Scattergun',ic:'💥',sk:'wpn',aff:['vanguard'],dm:1.45,cd:1.3,rng:13,proj:0xffb347,pre:['Pump-action','Riot-grade','Scrapyard','Ashborn','Sawn'],names:['Scattergun','Breacher','Riot Scattergun','Slug Scattergun','Trench Breacher'],mesh:{l:0.58,w:0.2,c:0x4a3524}},
-  pistol:{n:'Pistol',ic:'🔹',sk:'wpn',aff:['mender','runner','wright','harm','exact'],dm:0.8,cd:0.78,rng:20,proj:0x6dff8a,pre:['Field','Medic\'s','Combine-issue','Quickdraw','Scrapyard'],names:['Pulse Pistol','Suture Pistol','Sidearm','Needle Pistol','Holdout Pistol'],mesh:{l:0.34,w:0.11,c:0x3a4a4a}},
-  blade:{n:'Blade',ic:'🗡️',sk:'wpn',aff:['vanguard','mender','runner','shade'],dm:1.4,cd:0.95,rng:3.6,melee:true,pre:['Glassed','Honed','Ashborn','Sunscorch','Drifter\'s'],names:['Machete','Vibro-Blade','Glass Sabre','Cleaver','Dune Knife'],mesh:{l:1.0,w:0.07,c:0xd8e0e8,glow:0}},
+  pistol:{n:'Pistol',ic:'🔹',sk:'wpn',aff:['mender','runner','wright','exact','weaver'],dm:0.8,cd:0.78,rng:20,proj:0x6dff8a,pre:['Field','Medic\'s','Combine-issue','Quickdraw','Scrapyard'],names:['Pulse Pistol','Suture Pistol','Sidearm','Needle Pistol','Holdout Pistol'],mesh:{l:0.34,w:0.11,c:0x3a4a4a}},
+  blade:{n:'Blade',ic:'🗡️',sk:'wpn',aff:['vanguard','mender','runner','shade','harm','siege'],dm:1.4,cd:0.95,rng:3.6,melee:true,pre:['Glassed','Honed','Ashborn','Sunscorch','Drifter\'s'],names:['Machete','Vibro-Blade','Glass Sabre','Cleaver','Dune Knife'],mesh:{l:1.0,w:0.07,c:0xd8e0e8,glow:0}},
   smg:{n:'Twin Pistols',ic:'🔫',sk:'wpn',aff:['runner'],dm:0.62,cd:0.6,rng:20,proj:0x59c8ff,pre:['Quickdraw','Smuggler\'s','Twinned','Scrapyard','Ricochet'],names:['Twin Pistols','Pistol Pair','Duelling Pistols','Machine Pistols'],mesh:{l:0.36,w:0.13,c:0x2a4a50}},
   bow:{n:'Bow',ic:'🏹',sk:'wpn',aff:['wild'],dm:1.05,cd:1.0,rng:25,proj:0x9adf5a,pre:['Sinew-strung','Dunewood','Glass-tipped','Hunter\'s','Windcut'],names:['Longbow','Recurve','Hunting Bow','Shortbow','Horn Bow'],mesh:{l:0.95,w:0.06,c:0x6b4a2a}},
-  rod:{n:'Focus Rod',ic:'🪄',sk:'weave',aff:['weaver','flux','wright','binder','mind','harm','exact'],dm:1.0,cd:1.0,rng:24,proj:0x5ff2ff,pre:['Resonant','Lattice-tuned','Vyre-forged','Mirage','Prismatic'],names:['Focus Rod','Lattice Wand','Prism Rod','Vyre Wand','Channel Rod'],mesh:{l:0.95,w:0.08,c:0x5ff2ff,glow:1}},
+  rod:{n:'Focus Rod',ic:'🪄',sk:'weave',aff:['flux','wright','binder','mind','exact'],dm:1.0,cd:1.0,rng:24,proj:0x5ff2ff,pre:['Resonant','Lattice-tuned','Vyre-forged','Mirage','Prismatic'],names:['Focus Rod','Lattice Wand','Prism Rod','Vyre Wand','Channel Rod'],mesh:{l:0.95,w:0.08,c:0x5ff2ff,glow:1}},
   emitter:{n:'Flux Emitter',ic:'🔆',sk:'weave',aff:['flux'],dm:1.15,cd:1.1,rng:21,proj:0xffb347,pre:['Overcharged','Vyre-forged','Searing','Prototype','Unstable'],names:['Flux Emitter','Arc Emitter','Cinder Emitter','Lance Emitter','Flux Coil'],mesh:{l:0.5,w:0.19,c:0xff8a2a,glow:1}},
   fist:{n:'Strikers',ic:'👊',sk:'wpn',aff:['fist'],dm:0.78,cd:0.62,rng:3.4,melee:true,pre:['Iron-bound','Duneworn','Kinetic','Ashborn','Stillwater'],names:['Strikers','Knucklebands','Palm Coils','Kinetic Bands','Grip Spurs'],mesh:{l:0.22,w:0.2,c:0x8a5a3a}},
   cannon:{n:'Hand Cannon',ic:'🧨',sk:'wpn',aff:['siege'],dm:1.55,cd:1.35,rng:20,proj:0xffa040,pre:['Siege-grade','Thunder','Scrapyard','Rampart','Combine-issue'],names:['Hand Cannon','Autocannon','Rotary Gun','Mortar Tube','Railgun'],mesh:{l:0.9,w:0.24,c:0x3a3a30}}
 };
-const PROF_WT={vanguard:'rifle',weaver:'rod',mender:'pistol',flux:'emitter',runner:'smg',wright:'pistol',wild:'bow',binder:'rod',mind:'rod',harm:'pistol',exact:'pistol',fist:'fist',shade:'blade',siege:'cannon'};
+const PROF_WT={vanguard:'rifle',weaver:'rifle',mender:'pistol',flux:'emitter',runner:'smg',wright:'pistol',wild:'bow',binder:'rod',mind:'rod',harm:'blade',exact:'pistol',fist:'fist',shade:'blade',siege:'blade'};
 const wtAff=pk=>Object.keys(WTYPES).filter(k=>WTYPES[k].aff.includes(pk));
 /* Armour: 5 slots (body keeps the old key 'armor' so old saves load), 3 families with different stat leanings */
 const ASLOTS=['head','armor','hands','legs','feet'];
@@ -313,11 +313,11 @@ const SLOTN={weapon:'Weapon',head:'Head',armor:'Body',hands:'Hands',legs:'Legs',
 const SLOTW={head:0.4,armor:1,hands:0.25,legs:0.5,feet:0.25};
 const SLOTICON={weapon:'🔫',head:'⛑️',armor:'🦺',hands:'🧤',legs:'👖',feet:'🥾'};
 const AFAM={
-  light:{n:'Light',m:0.65,attr:'psy',aff:['weaver','flux','wild','binder','mind','exact'],lean:['int','psy','weave','pool','en','sen'],col:0x6b3fa0,
+  light:{n:'Light',m:0.65,attr:'psy',aff:['flux','wild','binder','mind','exact'],lean:['int','psy','weave','pool','en','sen'],col:0x6b3fa0,
     pre:['Silk','Weaver\'s','Lattice','Gossamer','Drift'],names:{head:['Hood','Cowl','Circlet'],armor:['Robe','Duster','Vestment'],hands:['Wraps','Grips','Mitts'],legs:['Trousers','Leggings'],feet:['Slippers','Sandals']}},
-  medium:{n:'Medium',m:1.0,attr:'agi',aff:['mender','vanguard','runner','wright','wild','harm','fist','shade','siege'],lean:['agi','sen','wpn','treat','crit','hp'],col:0x7a5a3a,
+  medium:{n:'Medium',m:1.0,attr:'agi',aff:['mender','vanguard','runner','wright','wild','weaver','fist','shade','siege'],lean:['agi','sen','wpn','treat','crit','hp'],col:0x7a5a3a,
     pre:['Ranger','Scout','Sandrunner','Scaled','Leather'],names:{head:['Visor','Cap','Goggles'],armor:['Harness','Jacket','Brigandine'],hands:['Gloves','Bracers'],legs:['Chaps','Kilt','Breeches'],feet:['Boots','Striders']}},
-  heavy:{n:'Heavy',m:1.35,attr:'str',aff:['vanguard','siege'],lean:['sta','str','body','hp','power','wpn'],col:0x6d7378,
+  heavy:{n:'Heavy',m:1.35,attr:'str',aff:['vanguard','siege','harm'],lean:['sta','str','body','hp','power','wpn'],col:0x6d7378,
     pre:['Bastion','Plated','Ironclad','Breaker','Bulwark'],names:{head:['Helm','Greathelm','Faceguard'],armor:['Plate Vest','Carapace','Combat Shell'],hands:['Gauntlets','Fists'],legs:['Greaves','Legplates'],feet:['Treads','Sabatons']}}
 };
 function gearName(it){const r=it.r||0;const parts=[];if(Math.random()<0.55)parts.push(pick(PRE));
@@ -332,7 +332,7 @@ function nameFits(it){if(!it||it.kind!=='gear'||it.uniq||it.fac)return true;cons
   const F=AFAM[it.fam];if(!F||!F.names[it.slot]||!F.names[it.slot].some(b=>_wb(b).test(n))||!F.pre.some(p=>_wb(p).test(n)))return false;
   for(const fk in AFAM)for(const sl in AFAM[fk].names)if((fk!==it.fam||sl!==it.slot)&&AFAM[fk].names[sl].some(b=>_wb(b).test(n)))return false;
   for(const k in WTYPES)if(WTYPES[k].names.some(b=>_wb(b).test(n)))return false;return true;}
-const PROF_FAM={vanguard:'heavy',weaver:'light',mender:'medium',flux:'light',runner:'medium',wright:'medium',wild:'medium',binder:'light',mind:'light',harm:'medium',exact:'light',fist:'medium',shade:'medium',siege:'heavy'};
+const PROF_FAM={vanguard:'heavy',weaver:'medium',mender:'medium',flux:'light',runner:'medium',wright:'medium',wild:'medium',binder:'light',mind:'light',harm:'heavy',exact:'light',fist:'medium',shade:'medium',siege:'heavy'};
 const IMPSLOTS=['head','eyes','chest','arms','hands','legs','feet'];
 const IMPDEF={head:{n:'Cortex',ic:'🧠',req:'int',pool:['int','psy','weave','pool']},eyes:{n:'Ocular',ic:'👁️',req:'sen',pool:['sen','int','wpn','treat']},
   chest:{n:'Thoracic',ic:'🫀',req:'sta',pool:['sta','body','psy','pool']},arms:{n:'Brachial',ic:'💪',req:'str',pool:['str','sta','wpn','body']},

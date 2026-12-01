@@ -1,7 +1,7 @@
 /* ================= BUILD K: NEW PROFESSIONS (7 -> 14) =================
-   Riftbinder (construct summoner, pet), Dreamshaper (mez/fear/energy drain, control), Anthemist (team buffs + light heals, support),
+   Riftbinder (construct summoner, pet), Dreamshaper (mez/fear/energy drain, control), Oathkeeper (was Anthemist; Build DJ: AO Keeper, melee + auras, support),
    Exactor (siphons enemy strength and hands it to you and your team, support), Ironpalm (unarmed martial artist, dps),
-   Veilblade (stealth assassin, dps), Siegebreaker (heavy weapons, AoE, reflect shield, tank).
+   Veilblade (stealth assassin, dps), Siegebreaker (Build DJ: AO Enforcer, melee brute tank: Rampage taunt, Behemoth Hide, Challenger).
    The gadget-fixer archetype (snares + heal-over-time) is already covered by the Glintrunner (Snarewire, Patchloop), so it is not duplicated.
    Data is built by hoisted functions (profKData) so game2 can merge it into PROFS / WEAVES while it builds the library.
    All names are original to Dustreach. */
@@ -15,7 +15,8 @@ function profKData(){if(profKData.c)return profKData.c;
     case 'strike':return 'Melee strike for '+pc(w.mult)+' damage'+(w.stun?', stunning for '+w.stun+'s (not bosses)':'')+(w.heal?', healing you for '+pc(w.heal)+' of max health':'')+'.'+(w.opener?' From Shroud it is your opener.':'');
     case 'lunge':return 'Dash up to '+w.range+'m to the target and strike for '+pc(w.mult)+' damage'+(w.stun?', stunning it for '+w.stun+'s (not bosses)':'')+'.';
     case 'flurry':return w.hits+' lightning-fast strikes for '+pc(w.mult)+' damage each.';
-    case 'aoeSelf':return 'AoE: '+pc(w.mult)+' damage to every enemy within '+w.radius+'m'+(w.heal?', and heals you for '+pc(w.heal)+' of max health':'')+(w.root?'; roots them for '+w.root+'s':'')+'.';
+    case 'aoeSelf':return 'AoE: '+pc(w.mult)+' damage to every enemy within '+w.radius+'m'+(w.heal?', and heals you for '+pc(w.heal)+' of max health':'')+(w.root?'; roots them for '+w.root+'s':'')+(w.taunt?'; every enemy hit turns on you for '+w.taunt+'s':'')+'.';
+    case 'dr':return 'Toughen up for '+w.dur+'s: take '+pc(w.amt)+' less damage.';
     case 'aoeT':return 'AoE: '+pc(w.mult)+' damage to everything within '+w.radius+'m of the target'+(w.root?', rooting them for '+w.root+'s':'')+'.';
     case 'barrage':return 'AoE: '+w.waves+' waves of fire on the target area ('+w.radius+'m) for '+pc(w.mult)+' damage each.';
     case 'field':return 'AoE: sets the ground at the target ablaze for '+pc(w.mult)+' damage per second in a '+w.radius+'m field for '+w.dur+'s.';
@@ -56,13 +57,13 @@ function profKData(){if(profKData.c)return profKData.c;
    ['mind','mindleech',{name:'Mind Leech',icon:'🫧',cost:10,cd:6,range:22,needTarget:true,kind:'drain',mult:1.2,en:0.08,slow:1.2,color:0xd08aff},[[14,'Mind Leech II'],[31,'Mind Leech III'],[47,'Soul Siphon']],{mult:'x1.35',en:0.03,slow:0.4,cost:'x1.1'}],
    ['mind','psyspike',{name:'Psyche Spike',icon:'🔮',cost:14,cd:3,range:24,needTarget:true,kind:'nuke',mult:1.7,color:0xff6ad8,dmgN:'spike of raw thought'},[[4,'Psyche Spike II'],[17,'Psyche Spike III'],[26,'Psyche Lance'],[39,'Psyche Rupture'],[50,'Psyche Shatter']],{mult:'x1.3',cost:'x1.16'}],
    ['mind','hush',{lvl:6,name:'Hush Field',icon:'🌫️',cost:40,cd:20,range:24,needTarget:true,kind:'mezAoe',radius:6,dur:8,color:0xffb8f0},[[19,'Hush Field II'],[33,'Grand Hush'],[45,'Stillwave']],{radius:1,dur:1.5,cost:'x1.12'}],
-   // ---------- Anthemist ----------
-   ['harm','rally',{name:'Rally Anthem',icon:'📣',cost:25,cd:10,range:0,needTarget:false,kind:'teambuff',dur:120,tmods:{power:[5,0.4],crit:[2,0.06]},ally:0.15},[[7,'Rally Anthem II'],[18,'Battle Anthem'],[32,'Anthem of Valor'],[46,'Anthem of the Reach']],{ally:0.07,cost:'x1.12'}],
-   ['harm','ward',{name:'Warding Chord',icon:'🛡️',cost:25,cd:10,range:0,needTarget:false,kind:'teambuff',dur:120,tmods:{dr:[4,0.06],hp:[10,4]},allyDr:0.12},[[10,'Warding Chord II'],[24,'Bastion Chord'],[38,'Aegis Chord']],{allyDr:0.05,cost:'x1.12'}],
-   ['harm','refrain',{name:'Soothing Refrain',icon:'🎶',cost:22,cd:8,range:0,needTarget:false,kind:'teamheal',pct:0.15,hot:0.02},[[5,'Soothing Refrain II'],[15,'Mending Refrain'],[29,'Restoring Refrain'],[43,'Lifesong Refrain']],{pct:0.05,hot:0.005,cost:'x1.14'}],
-   ['harm','discord',{name:'Discord Note',icon:'🎵',cost:14,cd:3,range:24,needTarget:true,kind:'nuke',mult:1.5,color:0xffe08a,dmgN:'jarring note'},[[12,'Discord Note II'],[35,'Shattering Note']],{mult:'x1.6',cost:'x1.3'}],
-   ['harm','cadence',{lvl:20,name:'Quickstep Cadence',icon:'🥁',cost:30,cd:10,range:0,needTarget:false,kind:'teambuff',dur:120,tmods:{run:[20,0.3],agi:[6,0.3]},ally:0.1},[[41,'Wildfire Cadence']],{ally:0.1}],
-   ['harm','crescendo',{lvl:26,name:'Crescendo',icon:'🎺',cost:45,cd:14,range:0,needTarget:false,kind:'aoeSelf',radius:8,mult:2.4,heal:0.1,color:0xffd76a},[[49,'Final Crescendo']],{mult:'x1.5',heal:0.05,radius:1}],
+   // ---------- Oathkeeper (Build DJ, AO Keeper): greatsword, team auras, heal-on-hit; ids kept from the Anthemist so old saves keep their Weaves ----------
+   ['harm','rally',{name:'Aura of Wrath',icon:'⚔️',cost:25,cd:10,range:0,needTarget:false,kind:'teambuff',dur:120,tmods:{power:[5,0.4],crit:[2,0.06]},ally:0.15},[[7,'Aura of Wrath II'],[18,'Wrathful Aura'],[32,'Aura of Fury'],[46,'Aura of the Crusade']],{ally:0.07,cost:'x1.12'}],
+   ['harm','ward',{name:'Aura of the Bulwark',icon:'🛡️',cost:25,cd:10,range:0,needTarget:false,kind:'teambuff',dur:120,tmods:{dr:[4,0.06],hp:[10,4]},allyDr:0.12},[[10,'Aura of the Bulwark II'],[24,'Bastion Aura'],[38,'Aegis Aura']],{allyDr:0.05,cost:'x1.12'}],
+   ['harm','refrain',{name:'Hallowed Mending',icon:'🙏',cost:22,cd:8,range:0,needTarget:false,kind:'teamheal',pct:0.15,hot:0.02},[[5,'Hallowed Mending II'],[15,'Sacred Mending'],[29,'Blessed Restoration'],[43,'Oath of Renewal']],{pct:0.05,hot:0.005,cost:'x1.14'}],
+   ['harm','discord',{name:'Righteous Strike',icon:'🗡️',cost:14,cd:3,range:4,needTarget:true,kind:'strike',mult:1.5,heal:0.02,color:0xffe08a},[[12,'Righteous Strike II'],[35,'Righteous Smite']],{mult:'x1.6',cost:'x1.3'}],
+   ['harm','cadence',{lvl:20,name:'Aura of Swiftness',icon:'🪽',cost:30,cd:10,range:0,needTarget:false,kind:'teambuff',dur:120,tmods:{run:[20,0.3],agi:[6,0.3]},ally:0.1},[[41,'Aura of the Wind']],{ally:0.1}],
+   ['harm','crescendo',{lvl:26,name:'Hallowed Sweep',icon:'✨',cost:45,cd:14,range:0,needTarget:false,kind:'aoeSelf',radius:8,mult:2.4,heal:0.1,color:0xffd76a},[[49,'Judgement Sweep']],{mult:'x1.5',heal:0.05,radius:1}],
    // ---------- Exactor ----------
    ['exact','tithe',{name:'Tithe',icon:'🪙',cost:16,cd:10,range:24,needTarget:true,kind:'steal',mult:0.9,dur:15,weak:0.2,amp:1,tmods:{power:[4,0.4]},ally:0.08,color:0xff7a5a},[[8,'Tithe II'],[19,'Heavy Tithe'],[33,'Grand Tithe'],[47,'Crown\'s Tithe']],{mult:'x1.3',weak:0.04,ally:0.03,cost:'x1.12'}],
    ['exact','skim',{name:'Skim Plating',icon:'🧲',cost:18,cd:12,range:24,needTarget:true,kind:'steal',mult:0.7,dur:15,weak:0.05,amp:1.2,tmods:{dr:[3,0.08]},color:0xffb070},[[11,'Skim Plating II'],[25,'Strip Plating'],[40,'Flay Plating']],{mult:'x1.3',amp:0.06,cost:'x1.12'}],
@@ -83,13 +84,13 @@ function profKData(){if(profKData.c)return profKData.c;
    ['shade','killedge',{name:'Killing Edge',icon:'🔪',cost:20,cd:5,range:0,needTarget:false,kind:'teambuff',dur:180,tmods:{crit:[4,0.12],agi:[3,0.8]}},[[17,'Killing Edge II'],[35,'Killing Edge III']],{}],
    ['shade','vanish',{lvl:6,name:'Vanish',icon:'💨',cost:25,cd:45,range:0,needTarget:false,kind:'stealth',vanish:true,dur:8,opener:2.0},[[30,'Smoke Vanish',{opener:2.6,dur:10}]],{}],
    ['shade','glassfan',{lvl:10,name:'Glass Fan',icon:'✴️',cost:28,cd:9,range:0,needTarget:false,kind:'aoeSelf',radius:6,mult:1.5,color:0xc8f0ff},[[23,'Glass Fan II'],[41,'Glass Storm']],{mult:'x1.45',radius:1,cost:'x1.15'}],
-   // ---------- Siegebreaker ----------
-   ['siege','slug',{name:'Slug Round',icon:'🧨',cost:20,cd:6,range:22,needTarget:true,kind:'nuke',mult:2.6,color:0xffa040,dmgN:'heavy cannon slug'},[[3,'Slug Round II'],[13,'Tungsten Slug'],[25,'Siege Slug'],[37,'Rampart Breaker']],{mult:'x1.3',cost:'x1.15'}],
-   ['siege','shellburst',{name:'Shellburst',icon:'💥',cost:22,cd:7,range:22,needTarget:true,kind:'aoeT',radius:5,mult:1.6,color:0xff8a2a},[[5,'Shellburst II'],[15,'High-Explosive Shell'],[27,'Cluster Shell'],[39,'Thermobaric Shell'],[49,'Earthshaker Shell']],{mult:'x1.3',radius:0.5,cost:'x1.14'}],
-   ['siege','reflector',{name:'Reflector Shield',icon:'🔰',cost:25,cd:22,range:0,needTarget:false,kind:'reflect',dur:8,dr:0.35,pct:0.4},[[12,'Reflector Shield II'],[29,'Mirror Bulwark'],[43,'Retribution Shield']],{dr:0.05,pct:0.15,dur:1,cost:'x1.12'}],
-   ['siege','ironstance',{name:'Iron Stance',icon:'🦾',cost:20,cd:5,range:0,needTarget:false,kind:'teambuff',dur:180,tmods:{body:[4,1.5],str:[3,1],dr:[2,0.05]}},[[18,'Iron Stance II'],[44,'Iron Stance III']],{}],
-   ['siege','hailfire',{lvl:8,name:'Hailfire',icon:'☄️',cost:35,cd:12,range:24,needTarget:true,kind:'barrage',radius:5,mult:0.9,delay:0.6,waves:3,gap:0.45,color:0xffa040},[[21,'Hailfire II'],[35,'Hailstorm Barrage'],[47,'Siege Apocalypse']],{mult:'x1.35',radius:0.5,cost:'x1.12'}],
-   ['siege','napalm',{lvl:10,name:'Napalm Strip',icon:'🔥',cost:40,cd:14,range:22,needTarget:true,kind:'field',mult:0.6,radius:6,dur:8,color:0xff6a1a},[[31,'Napalm Strip II']],{mult:'x2.1',radius:1}]
+   // ---------- Siegebreaker (Build DJ, AO Enforcer): two-handed melee brute tank; ids kept so old saves keep their Weaves ----------
+   ['siege','slug',{name:'Crushing Blow',icon:'🔨',cost:20,cd:6,range:4,needTarget:true,kind:'strike',mult:2.6,color:0xffa040},[[3,'Crushing Blow II'],[13,'Skullcrusher'],[25,'Bonebreaker'],[37,'Titan Blow']],{mult:'x1.3',cost:'x1.15'}],
+   ['siege','shellburst',{name:'Rampage',icon:'💢',cost:22,cd:7,range:0,needTarget:false,kind:'aoeSelf',radius:5,mult:1.6,taunt:6,color:0xff8a2a},[[5,'Rampage II'],[15,'Brutal Rampage'],[27,'Savage Rampage'],[39,'Unstoppable Rampage'],[49,'Rampage of the Behemoth']],{mult:'x1.3',radius:0.5,cost:'x1.14'}],
+   ['siege','reflector',{name:'Behemoth Hide',icon:'🦏',cost:25,cd:22,range:0,needTarget:false,kind:'dr',dur:8,amt:0.35},[[12,'Behemoth Hide II'],[29,'Ironhide'],[43,'Unbreakable Hide']],{amt:0.05,dur:1,cost:'x1.12'}],
+   ['siege','ironstance',{name:'Challenger',icon:'💪',cost:20,cd:5,range:0,needTarget:false,kind:'teambuff',dur:180,tmods:{body:[4,1.5],str:[3,1],dr:[2,0.05]}},[[18,'Challenger II'],[44,'Champion\'s Challenge']],{}],
+   ['siege','hailfire',{lvl:8,name:'Earthshaker',icon:'🌋',cost:35,cd:12,range:12,needTarget:true,kind:'barrage',radius:5,mult:0.9,delay:0.6,waves:3,gap:0.45,color:0xffa040},[[21,'Earthshaker II'],[35,'Worldbreaker Slam'],[47,'Cataclysm Slam']],{mult:'x1.35',radius:0.5,cost:'x1.12'}],
+   ['siege','napalm',{lvl:10,name:'Quake Ground',icon:'🪨',cost:40,cd:14,range:12,needTarget:true,kind:'field',mult:0.6,radius:6,dur:8,color:0xc8a060},[[31,'Quake Ground II']],{mult:'x2.1',radius:1}]
   ];
   const weaves=[],starters={};const romanFix=n=>n;
   for(const [prof,line,base,ranks,grow] of LINES){const b=Object.assign({},base);delete b.petDesc;const lv0=base.lvl||1;
@@ -107,10 +108,10 @@ function profKData(){if(profKData.c)return profKData.c;
       attrs:{str:6,agi:9,sta:9,int:12,psy:14,sen:11},innate:{weave:5,pool:3},cost:{str:3,agi:3,sta:3,int:2,psy:1,sen:2,wpn:3,weave:1,treat:2,body:2,pool:1,evade:3},
       desc:'A mind-bender who lulls foes into dazed sleep, scatters them in terror and drinks their focus to refill her own. Controls fights instead of winning them outright.',
       basic:{id:'basic',name:'Thought Needle',icon:'🪡',cost:0,cd:0.95,range:22,mult:0.8,proj:0xff9ae8}}),
-    harm:prof('harm',{name:'Anthemist',role:'Team Support / Buffer',color:0xc8962e,accent:0x4a3010,visor:0xfff0a0,hpMul:1.0,enMul:1.3,dmgSkill:'weave',look:{scarf:0xfff0a0,padGlow:0xffd76a},
-      attrs:{str:8,agi:9,sta:11,int:10,psy:13,sen:11},innate:{weave:4,treat:3},cost:{str:3,agi:2,sta:2,int:2,psy:1,sen:2,wpn:2,weave:1,treat:1,body:2,pool:2,evade:2},
-      desc:'A frontier singer whose Vyre-tuned anthems make a whole team hit harder, shrug off blows and recover between fights. Light heals, strong buffs.',
-      basic:{id:'basic',name:'Tone Dart',icon:'🎵',cost:0,cd:0.9,range:22,mult:0.8,proj:0xffe08a}}),
+    harm:prof('harm',{name:'Oathkeeper',role:'Holy Warrior / Auras',color:0xd8c890,accent:0x4a3010,visor:0xfff0a0,hpMul:1.2,enMul:1.0,dmgSkill:'wpn',look:{heavy:true,bulk:1.05,scarf:0xfff0a0,padGlow:0xffd76a},
+      attrs:{str:13,agi:9,sta:13,int:8,psy:10,sen:9},innate:{wpn:5,body:4},cost:{str:1,agi:2,sta:1,int:3,psy:2,sen:3,wpn:1,weave:2,treat:2,body:1,pool:2,evade:2},
+      desc:'A sworn warrior of the Reach (our take on AO\'s Keeper). A great blade, heavy armour and team auras that make everyone hit harder and take less, Righteous strikes that heal as they land, and Hallowed Mending for the whole team.',
+      basic:{id:'basic',name:'Oathblade',icon:'🗡️',cost:0,cd:1.0,range:3.8,mult:0.95,melee:true}}),
     exact:prof('exact',{name:'Exactor',role:'Debuffer / Siphoner',color:0x8a2a2a,accent:0x221010,visor:0xffb070,hpMul:0.95,enMul:1.3,dmgSkill:'weave',look:{robe:true,forec:0x3a1010,scarf:0xb08a3a},
       attrs:{str:8,agi:9,sta:10,int:13,psy:11,sen:10},innate:{weave:5,pool:2},cost:{str:3,agi:3,sta:2,int:1,psy:2,sen:2,wpn:2,weave:1,treat:2,body:2,pool:1,evade:3},
       desc:'A collector of debts no one agreed to. Siphons the strength out of enemies (less damage dealt, more taken) and pays it straight to you and your team.',
@@ -123,17 +124,17 @@ function profKData(){if(profKData.c)return profKData.c;
       attrs:{str:9,agi:14,sta:9,int:8,psy:8,sen:13},innate:{wpn:5,evade:4},cost:{str:2,agi:1,sta:2,int:3,psy:3,sen:1,wpn:1,weave:2,treat:2,body:2,pool:2,evade:1},
       desc:'An unseen blade. Shrouds out of sight, opens with a crushing critical Ambush, bleeds the target and Vanishes when the fight turns. High crit, low armour.',
       basic:{id:'basic',name:'Glass Knife',icon:'🔪',cost:0,cd:0.8,range:3.6,mult:0.9,melee:true}}),
-    siege:prof('siege',{name:'Siegebreaker',role:'Heavy Weapons / Tank',color:0x6a6a4e,accent:0x2a2a1e,visor:0xff9a2a,hpMul:1.3,enMul:0.8,dmgSkill:'wpn',look:{heavy:true,bulk:1.12},
+    siege:prof('siege',{name:'Siegebreaker',role:'Melee Brute / Tank',color:0x6a6a4e,accent:0x2a2a1e,visor:0xff9a2a,hpMul:1.3,enMul:0.8,dmgSkill:'wpn',look:{heavy:true,bulk:1.12},
       attrs:{str:13,agi:8,sta:14,int:7,psy:7,sen:9},innate:{wpn:5,body:6},cost:{str:1,agi:2,sta:1,int:3,psy:3,sen:3,wpn:1,weave:3,treat:2,body:1,pool:3,evade:2},
-      desc:'A walking artillery piece in heavy plate. Hand cannons, area shells, Hailfire barrages and a Reflector Shield that throws damage back at attackers.',
-      basic:{id:'basic',name:'Cannon Shot',icon:'🧨',cost:0,cd:1.3,range:20,mult:1.25,proj:0xffa040}})};
+      desc:'A walking wall with a two-handed cleaver (our take on AO\'s Enforcer). Rampage pulls every nearby enemy onto you, Crushing Blows and Earthshaker slams hit hard, Behemoth Hide and Challenger keep you standing, and Rage shrugs off roots and stuns.',
+      basic:{id:'basic',name:'Cleaver Swing',icon:'🪓',cost:0,cd:1.3,range:3.8,mult:1.25,melee:true}})};
   profKData.c={profs,weaves};return profKData.c;}
 function newProfDefs(){return profKData().profs;}
 function newProfWeaves(){return profKData().weaves;}
-function wreqK(prof,lvl){const m={binder:['int',1.6],mind:['psy',1.6],harm:['psy',1.5],exact:['int',1.6],fist:['agi',1.6],shade:['agi',1.6],siege:['str',1.6]}[prof];if(!m)return null;
+function wreqK(prof,lvl){const m={binder:['int',1.6],mind:['psy',1.6],harm:['str',1.6],exact:['int',1.6],fist:['agi',1.6],shade:['agi',1.6],siege:['str',1.6]}[prof];if(!m)return null;
   return [{s:'weave',v:Math.round(4+lvl*(m[0]==='int'||m[0]==='psy'?3.5:2.5))},{s:m[0],v:Math.round(10+lvl*m[1])}];}
 const PROFS_K=['binder','mind','harm','exact','fist','shade','siege'];
-const isPetProf=p=>p==='wright'||p==='binder';
+const isPetProf=p=>p==='wright'||p==='binder'||p==='mind';
 
 /* ---------- Riftbinder constructs (pets): reuse the bot AI (follow / attack / assist / stay) ---------- */
 Object.assign(PETDEF,{
@@ -195,12 +196,12 @@ KIND.steal=(t,a)=>{shoot(t,0,a.color||0xff7a5a,()=>{if(t.dead)return;if(a.mult)d
 KIND.stealAoe=(t,a)=>{shoot(t,0,a.color||0xff5a3a,()=>{ringFx(t.pos.x,t.pos.z,a.color||0xff5a3a,a.radius,0.7);SFX.boom();let n=0;
   for(const e of enemies.slice())if(!e.dead&&dist2D(e.pos,t.pos)<a.radius+e.hitR){dmgEnemy(e,a.mult);if(!e.dead){stealOn(e,a);n++;}}
   if(n){const f=Math.min(4,n);addBuff(a.line,a.name,a.icon,a.dur,tmodsAt(a.tmods,P.level,f));teamBoost(a,a.line,Math.min(2,0.5+f*0.25));}else toast('Nothing to siphon');});SFX.zap();};
-/* ---------- Anthemist: team buffs and heals ---------- */
+/* ---------- Oathkeeper auras / team buffs and heals ---------- */
 KIND.teambuff=(t,a)=>{addBuff(a.line,a.name,a.icon,a.dur,tmodsAt(a.tmods,P.level,1));const n=teamBoost(a,a.line,1);ringFx(P.pos.x,P.pos.z,a.ally||a.allyDr?0xffd76a:0xc86bff,a.ally||a.allyDr?8:3.5,0.9);if(n)floatText(tmpV.set(P.pos.x,P.pos.y+2.8,P.pos.z),'Team +'+n,'info');};
 KIND.teamheal=(t,a)=>{const tr=1+eff('treat')/200;healPlayer(S.maxHp*a.pct*tr);if(a.hot)P.hot={until:T+6,next:T+1,pct:a.hot};
   for(const al of allies){if(al.dead||dist2D(al.pos,P.pos)>22)continue;allyHeal(al,al.maxHp*a.pct*1.2*tr);if(a.hot)al.hot={until:T+6,next:T+1,pct:a.hot};ringFx(al.pos.x,al.pos.z,0x6dff8a,1.4,0.4);}
   ringFx(P.pos.x,P.pos.z,0xfff0a0,6,0.8);SFX.heal();};
-/* ---------- Siegebreaker: reflector shield ---------- */
+/* ---------- reflector shield (Build DJ: the Vanguard's Mirror Shield, AO Soldier) ---------- */
 KIND.reflect=(t,a)=>{P.reflUntil=T+a.dur;P.reflPct=a.pct;P.bulwarkUntil=T+a.dur;P.drAmt=a.dr;ringFx(P.pos.x,P.pos.z,0xffc85a,3,0.8);SFX.heal();floatText(tmpV.set(P.pos.x,P.pos.y+2.4,P.pos.z),'Reflector','info');shieldFx(true);};
 function shieldFx(on){if(!PM)return;if(on){if(!PK.shield){PK.shield=new THREE.Mesh(new THREE.SphereGeometry(1.25,16,10),new THREE.MeshBasicMaterial({color:0xffc85a,transparent:true,opacity:0.22,depthWrite:false,blending:THREE.AdditiveBlending}));PK.shield.position.y=1.1;}
   if(PK.shield.parent!==PM.g)PM.g.add(PK.shield);PK.shield.visible=true;}else if(PK.shield){PK.shield.visible=false;}}
@@ -248,11 +249,11 @@ Object.assign(TEAM_ROLES,{support:{n:'Support',ic:'✦'}});
 Object.assign(PERK_LINES,{
   riftlore:{n:'Riftlore',ic:'🗿',prof:'binder',d:'Riftbinder: deeper binds and sturdier constructs.'},
   reverie:{n:'Reverie',ic:'💤',prof:'mind',d:'Dreamshaper: longer lulls and a deeper well of focus.'},
-  cadence:{n:'Cadence',ic:'🎶',prof:'harm',d:'Anthemist: stronger anthems and steadier footing.'},
+  cadence:{n:'Oath of Light',ic:'☀️',prof:'harm',d:'Oathkeeper: a hallowed arm and an unbroken stand.'},
   ledger:{n:'Iron Ledger',ic:'⚖️',prof:'exact',d:'Exactor: sharper siphons and collateral to spare.'},
   innerway:{n:'Inner Way',ic:'☯️',prof:'fist',d:'Ironpalm: hard knuckles and flowing footwork.'},
   umbra:{n:'Umbral Arts',ic:'🌑',prof:'shade',d:'Veilblade: keen edges and soft steps.'},
-  artillery:{n:'Artillery Doctrine',ic:'💣',prof:'siege',d:'Siegebreaker: heavier rounds and blast plating.'}});
+  artillery:{n:'Brute Force',ic:'💢',prof:'siege',d:'Siegebreaker: raw strength and an iron hide.'}});
 (function(){const L=c=>(c&&c.level)||1,R=Math.round;
   const def=(id,line,tier,name,icon,ranks,mods,txt,ab)=>{PERKS[id]={id,line,tier,name,icon,ranks,mods,txt,ab:ab?'pk_'+id:null};
     if(ab){ab.id='pk_'+id;ab.name=name;ab.icon=icon;ab.perk=id;ab.prof='perk';ab.line='pk_'+id;ab.tier=1;ab.req=[];PERK_AB[ab.id]=ab;}};
@@ -263,9 +264,9 @@ Object.assign(PERK_LINES,{
   def('lucid','reverie',1,'Lucid Focus','🧠',5,r=>({psy:2*r,weave:2*r}),'+{psy} Psychic, +{weave} Weave Craft');
   def('dreamthief','reverie',2,'Dreamthief','🫧',3,(r,c)=>({en:R(r*(4+L(c)/2)),pool:2*r}),'+{en} max energy, +{pool} Vyre Pool');
   def('massslumber','reverie',3,'Mass Slumber','🌙',1,()=>({}),'Active: mesmerise every enemy within 8m of the target for 7s.',{kind:'mezAoe',radius:8,dur:7,color:0xffb8f0,cost:35,cd:60,range:24,needTarget:true,desc:'Perk: 8m area mez for 7s.'});
-  def('resonant','cadence',1,'Resonant Voice','🎙️',5,r=>({psy:r,treat:2*r,weave:r}),'+{psy} Psychic, +{treat} Treatment, +{weave} Weave Craft');
-  def('steadybeat','cadence',2,'Steady Beat','🥁',3,(r,c)=>({hp:R(r*(5+L(c))),dr:r}),'+{hp} max health, +{dr}% damage reduction');
-  def('encore','cadence',3,'Encore','👏',1,()=>({}),'Active: heal you and every ally within 22m for 30% of max health, plus 3% per second for 6s.',{kind:'teamheal',pct:0.3,hot:0.03,cost:30,cd:60,range:0,needTarget:false,desc:'Perk: 30% team heal + HoT.'});
+  def('resonant','cadence',1,'Hallowed Arm','🗡️',5,r=>({str:r,wpn:2*r,psy:r}),'+{str} Strength, +{wpn} Weapon Handling, +{psy} Psychic');
+  def('steadybeat','cadence',2,'Steadfast','🛡️',3,(r,c)=>({hp:R(r*(5+L(c))),dr:r}),'+{hp} max health, +{dr}% damage reduction');
+  def('encore','cadence',3,'Lay On Hands','🙌',1,()=>({}),'Active: heal you and every ally within 22m for 30% of max health, plus 3% per second for 6s.',{kind:'teamheal',pct:0.3,hot:0.03,cost:30,cd:60,range:0,needTarget:false,desc:'Perk: 30% team heal + HoT.'});
   def('sharpaccounts','ledger',1,'Sharp Accounts','🧾',5,r=>({int:r,power:r,weave:r}),'+{int} Intelligence, +{power}% power, +{weave} Weave Craft');
   def('collateral','ledger',2,'Collateral','🏦',3,(r,c)=>({hp:R(r*(5+L(c))),dr:r}),'+{hp} max health, +{dr}% damage reduction');
   def('foreclosure','ledger',3,'Foreclosure','🏚️',1,()=>({}),'Active: siphon every enemy within 7m of the target (120% damage, -25% enemy damage for 12s); you gain power per foe.',{kind:'stealAoe',radius:7,mult:1.2,dur:12,weak:0.25,tmods:{power:[3,0.2]},ally:0.08,color:0xff5a3a,cost:35,cd:50,range:24,needTarget:true,desc:'Perk: area siphon, power per foe.'});
@@ -275,14 +276,14 @@ Object.assign(PERK_LINES,{
   def('keenedge','umbra',1,'Keen Edge','🗡️',5,r=>({crit:r,agi:r}),'+{crit}% crit, +{agi} Agility');
   def('softsteps','umbra',2,'Soft Steps','🐾',3,r=>({evade:4*r,sen:2*r}),'+{evade} Evasion, +{sen} Sense');
   def('shadowdance','umbra',3,'Shadow Dance','🌘',1,()=>({}),'Active: vanish mid-fight for 6s; your next attack deals 2.2x damage and always crits.',{kind:'stealth',vanish:true,dur:6,opener:2.2,cost:20,cd:60,range:0,needTarget:false,desc:'Perk: in-combat vanish, 2.2x opener.'});
-  def('heavyrounds','artillery',1,'Heavy Rounds','🔩',5,r=>({power:r,str:r,wpn:r}),'+{power}% power, +{str} Strength, +{wpn} Weapon Handling');
-  def('blastplating','artillery',2,'Blast Plating','🧱',3,(r,c)=>({dr:r,hp:R(r*(6+L(c)))}),'+{dr}% damage reduction, +{hp} max health');
-  def('mortarrain','artillery',3,'Mortar Rain','🎆',1,()=>({}),'Active: four waves of mortar fire on the target for 85% area damage each.',{kind:'barrage',radius:5,mult:0.85,delay:0.6,waves:4,gap:0.4,color:0xff8a2a,cost:35,cd:45,range:24,needTarget:true,desc:'Perk: 4 waves of 85% area damage.'});
+  def('heavyrounds','artillery',1,'Brute Strength','💪',5,r=>({power:r,str:r,wpn:r}),'+{power}% power, +{str} Strength, +{wpn} Weapon Handling');
+  def('blastplating','artillery',2,'Iron Hide','🧱',3,(r,c)=>({dr:r,hp:R(r*(6+L(c)))}),'+{dr}% damage reduction, +{hp} max health');
+  def('mortarrain','artillery',3,'Ground Quake','🌋',1,()=>({}),'Active: smash the ground for 300% damage to every enemy within 7m; they all turn on you for 6s.',{kind:'aoeSelf',radius:7,mult:3.0,taunt:6,color:0xc8a060,cost:35,cd:45,range:0,needTarget:false,desc:'Perk: 300% area damage + taunt.'});
   mdef('m_riftlore','riftlore','Riftbond Mastery','🌀',r=>({weave:4*r,int:2*r}),'+{weave} Weave Craft, +{int} Intelligence');
   mdef('m_reverie','reverie','Dreamweave Mastery','🌌',r=>({psy:3*r,power:r}),'+{psy} Psychic, +{power}% power');
-  mdef('m_cadence','cadence','Anthem Mastery','🎼',(r,c)=>({treat:3*r,hp:R(r*(3+L(c)/2))}),'+{treat} Treatment, +{hp} max health');
+  mdef('m_cadence','cadence','Oathbound Mastery','☀️',(r,c)=>({treat:3*r,hp:R(r*(3+L(c)/2))}),'+{treat} Treatment, +{hp} max health');
   mdef('m_ledger','ledger','Usury Mastery','💰',r=>({power:2*r,int:r}),'+{power}% power, +{int} Intelligence');
   mdef('m_innerway','innerway','Stillstorm Mastery','⛈️',r=>({agi:3*r,crit:r}),'+{agi} Agility, +{crit}% crit');
   mdef('m_umbra','umbra','Nightblade Mastery','🌑',r=>({crit:r,evade:4*r}),'+{crit}% crit, +{evade} Evasion');
-  mdef('m_artillery','artillery','Bombardier Mastery','🎯',r=>({dr:r,power:r}),'+{dr}% damage reduction, +{power}% power');})();
+  mdef('m_artillery','artillery','Juggernaut Mastery','🦏',r=>({dr:r,power:r}),'+{dr}% damage reduction, +{power}% power');})();
 function profKExports(){return {ROLE,openPanel,dist2D,hitFoe,renderCards,PROF_TAG,PROF_WT,PROF_FAM,sealProfs,reqLabel,PROFS_K,profKData,isPetProf,PK,ccImmune,mezApply,fearApply,isMezzed,isFeared,stealthed,breakStealth,stealthOpener,openerTake,profKHurt,tbMul,tbDr,tmodsAt,updProfK,profKChips,teamTactics,PETDEF,buildBot,KIND,wreqK};}

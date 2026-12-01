@@ -14,8 +14,8 @@ const Z_VER=1;
 const Z_OLD_INN={vanguard:5,runner:4,wild:4,fist:5,shade:5,siege:5};
 const Z_AFF={
   fist:'melee',shade:'melee',
-  siege:'ranged',runner:'ranged',exact:'ranged',vanguard:'ranged',
-  wild:'both',mender:'both',weaver:'both',flux:'both',wright:'both',binder:'both',mind:'both',harm:'both'
+  siege:'melee',harm:'melee',runner:'ranged',exact:'ranged',vanguard:'ranged',weaver:'ranged',
+  wild:'both',mender:'both',flux:'both',wright:'both',binder:'both',mind:'both'
 };
 const Z_TIP={
   melee:'Melee-strong: Melee is cheap and trains further; Ranged costs more and caps lower.',
@@ -25,18 +25,18 @@ const Z_TIP={
 const Z_WHY={
   fist:'Unarmed kit: Palm Jab and strikers only.',
   shade:'Assassin kit: Glass Knife and blades only.',
-  siege:'Heavy weapons: Cannon Shot, hand cannons, Hailfire.',
+  siege:'Brute kit: Cleaver Swing, blades, Crushing Blow and Rampage.',
   runner:'Skirmisher kit: Twin Pistols and Rattle Burst.',
   exact:'Writ Pistol is the basic attack; pistols in the gear list.',
   vanguard:'Gunner kit: Rifle Shot, Scatter Burst, Breach Round (blades are available, but the kit is guns).',
   wild:'Hunting Bow and rifles out of morph; beast Morphs fight in melee — a real route choice.',
   mender:'Pistol and blade both in the gear list; the medic kit does not force one.',
-  weaver:'Weave-primary (hexes). A physical weapon is a side route you can choose.',
+  weaver:'Marksman kit: Rifle Shot, rifles (pistols as a sidearm), Snipe and Marksman Shot.',
   flux:'Weave-primary (Flux Emitter). A physical weapon is a side route you can choose.',
   wright:'Weave-primary (bots). Rivet Pistol is a sidearm, not the main damage.',
   binder:'Weave-primary (constructs). A physical weapon is a side route you can choose.',
   mind:'Weave-primary (mind-bending). A physical weapon is a side route you can choose.',
-  harm:'Weave-primary (anthems). A physical weapon is a side route you can choose.'
+  harm:'Warrior kit: Oathblade, blades, Righteous Strike and Hallowed Sweep.'
 };
 function zAff(prof){return Z_AFF[prof]||'both';}
 function zPri(prof){const a=zAff(prof);return a==='both'?'ranged':a;}

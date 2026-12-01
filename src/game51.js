@@ -18,14 +18,14 @@ const WV2_LINES=[
  ['vanguard','holdline','teambuff','🚩','radiant','team',10,0,[18,44,72,96],['Hold the Line','Unbroken Line'],(L,i)=>({dur:120,tmods:{dr:[3+i,0.05],hp:[8+i*4,3]},allyDr:r2(0.06+i*0.02)})],
  ['vanguard','concuss','aoeT','💫','shock','erupt',16,0.35,[24,52,84],['Concussion Shell','Thunderclap Shell'],(L,i)=>({radius:Math.min(12,7+i*1.5),root:3+i,fam:'cc'})],
  ['vanguard','bastion','buff','🧱','kinetic','self',5,0,[8,40,78],['Bastion Frame','Citadel Frame'],(L,i)=>({buff:{dur:180,mods:LL=>({body:Math.round((6+LL*1.2)*(1+i*0.25)),dr:2+i*2,hp:Math.round((10+LL*3)*(1+i*0.2))})}})],
- // ---- weaver (Psychic + Weave Craft) ----
- ['weaver','voidneedle','nuke','🪡','void','beam',3,0.9,[8,24,42,60,78,96],['Void Needle','Abyssal Needle'],null],
- ['weaver','rimegrip','aoeT','❄️','frost','erupt',16,0.4,[12,36,64,90],['Rime Grip','Glacier Grip'],(L,i)=>({radius:Math.min(12,7+i*1.5),root:5+i,fam:'cc'})],
- ['weaver','hollow','hex','🕳️','void','hex',12,0,[15,40,68,94],['Hollowing Curse','Unmaking Curse'],(L,i)=>({dur:15,amp:r2(1.25+i*0.07),weak:r2(0.2+i*0.08)})],
- ['weaver','mindrot','dot','🧠','void','dot',10,0.85,[10,28,48,70,92],['Mind Rot','Mind Blight'],()=>({dur:10})],
- ['weaver','ripple','aoeSelf','〰️','shock','nova',14,0.8,[20,45,72,98],['Vyre Ripple','Vyre Upheaval'],(L,i)=>({radius:Math.min(12,8+i)})],
- ['weaver','glassward','buff','🔷','frost','self',5,0,[14,50,86],['Glass Ward','Prism Ward'],(L,i)=>({buff:{dur:180,mods:LL=>({evade:Math.round((5+LL*1.2)*(1+i*0.25)),body:Math.round((4+LL*0.8)*(1+i*0.25)),dr:2+i*2})}})],
- ['weaver','lullglyph','mez','🌀','void','dot',18,0,[16,44,76],['Lull Glyph','Slumber Glyph'],(L,i)=>({dur:8+i*3})],
+ // ---- weaver = Infiltrator (Agility + Weave Craft; Build DJ, AO Agent) ----
+ ['weaver','voidneedle','nuke','🔭','kinetic','beam',12,0.9,[8,24,42,60,78,96],['Snipe','Executioner\'s Snipe'],null],
+ ['weaver','rimegrip','aoeT','🧨','shock','erupt',16,0.4,[12,36,64,90],['Snare Grenade','Snare Barrage'],(L,i)=>({radius:Math.min(12,7+i*1.5),root:5+i,fam:'cc'})],
+ ['weaver','hollow','hex','🎯','kinetic','hex',12,0,[15,40,68,94],['Soften Up','Crippling Exposure'],(L,i)=>({dur:15,amp:r2(1.25+i*0.07),weak:r2(0.2+i*0.08)})],
+ ['weaver','mindrot','dot','🩸','acid','dot',10,0.85,[10,28,48,70,92],['Hollowpoint Round','Venom-tip Round'],()=>({dur:10})],
+ ['weaver','ripple','aoeSelf','💥','kinetic','nova',14,0.8,[20,45,72,98],['Point-Blank Burst','Close-Quarters Storm'],(L,i)=>({radius:Math.min(12,8+i)})],
+ ['weaver','glassward','buff','🫥','void','self',5,0,[14,50,86],['Camouflage Weave','Ghost Camouflage'],(L,i)=>({buff:{dur:180,mods:LL=>({evade:Math.round((5+LL*1.2)*(1+i*0.25)),agi:Math.round((4+LL*0.8)*(1+i*0.25)),dr:2+i*2})}})],
+ ['weaver','lullglyph','mez','💉','void','dot',18,0,[16,44,76],['Tranquiliser Dart','Slumber Dart'],(L,i)=>({dur:8+i*3})],
  // ---- mender (Treatment + Weave Craft) ----
  ['mender','quickstitch','heal','🩹','life','heal',3,0,[4,18,36,58,80,98],['Quickstitch','Lifestitch'],(L,i)=>({pct:r2(0.12+i*0.03)})],
  ['mender','breathcircle','teamheal','🫧','life','heal',9,0,[12,32,56,84],['Circle of Breath','Circle of Dawn'],(L,i)=>({pct:r2(0.14+i*0.04),hot:r2(0.01+i*0.004)})],
@@ -104,8 +104,8 @@ const WV2_IDS=[];
     const nd=old.filter(w=>SIM_KIND[w.kind]==='dmg'&&w.kind!=='taunt').length;if(nd>=3||prof==='wright'||prof==='mender')return old;
     return old.concat(all.filter(w=>w.w2).sort((a,b)=>dV(b)-dV(a)).slice(0,3-nd));};}
   // visual upgrade for existing nuke/AoE lines (no number changes)
-  const EX={sunder:['fire','bolt'],flare:['fire','bolt'],nova:['fire','erupt'],scorch:['fire','pool'],starfall:['radiant','rain'],arc:['shock','beam'],storm:['void','erupt'],stasis:['frost','erupt'],
-    leech:['void','dot'],hex:['void','hex'],breach:['kinetic','bolt'],orbital:['fire','rain'],scatter:['kinetic','nova'],suppress:['kinetic','cone'],purge:['radiant','nova'],spike:['radiant','bolt'],
+  const EX={sunder:['fire','bolt'],flare:['fire','bolt'],nova:['fire','erupt'],scorch:['fire','pool'],starfall:['radiant','rain'],arc:['kinetic','bolt'],storm:['fire','erupt'],stasis:['shock','erupt'],
+    leech:['acid','dot'],hex:['kinetic','hex'],breach:['kinetic','bolt'],orbital:['fire','rain'],scatter:['kinetic','nova'],suppress:['kinetic','cone'],purge:['radiant','nova'],spike:['radiant','bolt'],
     tangle:['shock','erupt'],snarewire:['shock','bolt'],shockdart:['shock','bolt'],thornvolley:['acid','bolt'],bramble:['life','bolt'],stampede:['kinetic','cone'],sporecloud:['acid','pool'],rattle:['kinetic','bolt']};
   for(const w of Object.values(WEAVES))if(!w.fx&&EX[w.line])w.fx={el:EX[w.line][0],st:EX[w.line][1]};
   for(const pk in PROFS)for(const a of PROFS[pk].abilities||[])if(!a.fx&&WEAVES[a.id]&&WEAVES[a.id].fx)a.fx=WEAVES[a.id].fx;})();

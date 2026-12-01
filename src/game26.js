@@ -11,7 +11,7 @@ var PERK_LINES={
   dust:{n:'Dustrunner',ic:'👟',d:'Speed, evasion and a sharp eye.'},
   well:{n:'Deep Well',ic:'💧',d:'Vyre energy and focus.'},
   ironclad:{n:'Ironclad Doctrine',ic:'🧱',prof:'vanguard',d:'Vanguard: armour discipline and heavy firepower.'},
-  hexcraft:{n:'Hexcraft',ic:'🧵',prof:'weaver',d:'Vyreweaver: sharper hexes and stronger weaves.'},
+  hexcraft:{n:'Assassin\'s Craft',ic:'🎯',prof:'weaver',d:'Infiltrator: a steadier aim and deadlier shots.'},
   surgery:{n:'Field Surgery',ic:'🩹',prof:'mender',d:'Mender: faster, bigger heals.'},
   overload:{n:'Overload',ic:'🔥',prof:'flux',d:'Fluxwright: raw damage and arc crits.'},
   ghost:{n:'Ghoststep',ic:'🌫️',prof:'runner',d:'Glintrunner: evasion and precision.'},
@@ -35,9 +35,9 @@ var PERK_AB={};
   def('plated','ironclad',1,'Plated Discipline','🧱',5,(r,c)=>({dr:r,hp:R(r*(6+L(c)))}),'+{dr}% damage reduction, +{hp} max health');
   def('heavyhands','ironclad',2,'Heavy Hands','💪',3,r=>({wpn:3*r,str:2*r,power:r}),'+{wpn} Weapon Handling, +{str} Strength, +{power}% power');
   def('shrapnel','ironclad',3,'Shrapnel Storm','💣',1,()=>({}),'Active: blast every enemy within 7m for 220% damage.',{kind:'aoeSelf',radius:7,mult:2.2,color:0xffb347,cost:30,cd:40,range:0,needTarget:false,desc:'Perk: 220% damage to all enemies within 7m.'});
-  def('threadwork','hexcraft',1,'Threadwork','🧵',5,r=>({weave:3*r,int:r}),'+{weave} Weave Craft, +{int} Intelligence');
-  def('lingering','hexcraft',2,'Lingering Malice','🕸️',3,r=>({power:2*r,psy:2*r}),'+{power}% power, +{psy} Psychic');
-  def('unravel','hexcraft',3,'Unravel','🌀',1,()=>({}),'Active: a 340% damage bolt that roots the target for 3s.',{kind:'nuke',mult:3.4,root:3,color:0xb46bff,cost:30,cd:35,range:24,needTarget:true,desc:'Perk: 340% damage + 3s root.'});
+  def('threadwork','hexcraft',1,'Steady Aim','🔭',5,r=>({wpn:3*r,sen:r}),'+{wpn} Weapon Handling, +{sen} Sense');
+  def('lingering','hexcraft',2,'Killer Instinct','🗡️',3,r=>({power:2*r,agi:2*r}),'+{power}% power, +{agi} Agility');
+  def('unravel','hexcraft',3,'Pinning Shot','📌',1,()=>({}),'Active: a 340% damage rifle round that pins the target in place for 3s.',{kind:'nuke',mult:3.4,root:3,color:0xffe08a,cost:30,cd:35,range:30,needTarget:true,desc:'Perk: 340% damage + 3s root.'});
   def('steady','surgery',1,'Steady Hands','🩹',5,r=>({treat:3*r,sen:r}),'+{treat} Treatment, +{sen} Sense');
   def('triage','surgery',2,'Triage Instinct','❤️',3,(r,c)=>({hp:R(r*(5+L(c))),en:R(r*(3+L(c)/2))}),'+{hp} max health, +{en} max energy');
   def('pulse','surgery',3,'Mending Pulse','💚',1,()=>({}),'Active: heal 35% of max health (scales with Treatment).',{kind:'heal',pct:0.35,cost:25,cd:50,range:0,needTarget:false,desc:'Perk: big self-heal.'});

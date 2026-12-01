@@ -120,7 +120,7 @@ function buildSunEater(){const G=cq();const g=new THREE.Group();const R={g,det:[
   RAIDS.sunless={id:'sunless',raid:true,name:'The Sunless Throne',sub:'Beyond the Sunless Gate: the abyss where the light was eaten',lvl:[100,100],minLvl:100,cap:100,rec:100,gate:null,
     door:null,accent:0xb46aff,team:{size:4},noMerc:true,minMember:95,unseal:{lvl:100,td:'sunossuary'},
     req:[{role:'tank',why:'Kharox\'s Gravemaul and the Sun-Eater\'s Devour must land on a tank'},{role:'healer',why:'Saint Morwen\'s Withering Hymn must be cleansed by a healer'},
-      {any:[{role:'control'},{role:'support'}],why:'Only Control (Vyreweaver / Dreamshaper) or Support (Anthemist / Exactor) can interrupt Vhaela\'s Unmaking'}],
+      {any:[{role:'control'},{role:'support'}],why:'Only Control (Dreamshaper / Infiltrator) or Support (Oathkeeper / Exactor) can interrupt Vhaela\'s Unmaking'}],
     lockout:{runs:1,period:'gweek'},tokens:{kharox:6,morwen:6,vhaela:6,ozmarath:16},
     desc:'Under the Riftscar the Sunless Gate opens on a stair into the abyss. Three guardians hold the way, and at the top of the Stair of Ash, Ozmarath, the Sun-Eater, sits on the throne it built from the last light. Bring a full team of four.',
     pal:{floor:0x241c2a,floor2:0x1c1622,wall:0x2e2438,trim:0x120c18,glow:[0xb46aff,0xffb03a],fog:0x0e0814,hemi:[0xd0c0e0,0x120c18,0.7],plight:0xffb03a},
@@ -214,7 +214,7 @@ MECH_EXT.buster=(e,b,m,i)=>{if(T<b.next[i]||T<(e.stunUntil||0))return;b.next[i]=
   b.busts=(b.busts||0)+1;toast('⚠ '+m.name+' on '+(tgt.e===P?'YOU':tgt.name)+(tgt.role==='tank'?' (tank braces)':': get a TANK on the boss!'));floatText(entChest(e,tmpV),m.name+'!','info');tone(130,0.6,'sawtooth',0.06,90);};
 // Withering Hymn: a damage-over-time curse that a living healer cleanses
 MECH_EXT.wither=(e,b,m,i)=>{if(T<b.next[i]||T<(e.stunUntil||0))return;b.next[i]=T+m.every;const L=sunTeamList();if(!L.length)return;
-  const pool=L.slice().sort((x,y)=>(x.role==='tank')-(y.role==='tank')||Math.random()-0.5).slice(0,m.n);const cl=L.find(x=>m.by.includes(x.role));
+  const pool=L.slice().sort((x,y)=>(x.role==='tank')-(y.role==='tank')||Math.random()-0.5).slice(0,m.n);const cl=L.find(x=>(m.by.includes(x.role)||(m.by.includes('control')&&x.prof==='weaver')));
   DUN.sun.wither=(DUN.sun.wither||[]).concat(pool.map(x=>({x,until:T+m.dur,tick:T+1,pct:m.pct,cleanseAt:cl?T+m.cleanse:null,by:cl?cl.name:null,src:e})));b.withers=(b.withers||0)+1;
   toast('☠ '+m.name+' on '+pool.map(x=>x.e===P?'YOU':x.name).join(' + ')+(cl?' · '+cl.name+' will cleanse it':' · no healer: it runs its full course!'));for(const x of pool)ringFx(x.e.pos.x,x.e.pos.z,0x6a8a2a,1.6,0.8);};
 MECH_EXT.pulse=(e,b,m,i)=>{if(T<b.next[i]||T<(e.stunUntil||0))return;b.next[i]=T+m.every;for(const x of sunTeamList())sunHit(x,x.max()*m.pct,e);ringFx(e.pos.x,e.pos.z,0xffb03a,18,0.8);nz(0.4,0.1,300);toast('💢 '+m.name+': the whole team takes damage');b.pulses=(b.pulses||0)+1;};
@@ -223,7 +223,7 @@ MECH_EXT.unmaking=(e,b,m,i)=>{const d=DUN;
   if(b.ch){const c=b.ch;if(c.by&&T>=c.intAt){const ti=d.tele.indexOf(c.t);if(ti>=0){d.group.remove(c.t.g);c.t.g.children.forEach(q=>q.material.dispose());d.tele.splice(ti,1);}b.ch=null;e.rootUntil=0;e.stunUntil=T+m.stun;b.ints=(b.ints||0)+1;
       banner('UNMAKING INTERRUPTED',c.by+' breaks the weave · Vhaela is stunned for '+m.stun+'s');ringFx(e.pos.x,e.pos.z,0x7ad8ff,6,0.8);SFX.boom();}
     else if(T>=c.t.at){b.ch=null;b.lands=(b.lands||0)+1;}return;}
-  if(T<b.next[i]||T<(e.stunUntil||0))return;b.next[i]=T+m.every;const r=b.room;const L=sunTeamList();const it=L.find(x=>m.by.includes(x.role)&&Math.hypot(x.e.pos.x-e.pos.x,x.e.pos.z-e.pos.z)<34);
+  if(T<b.next[i]||T<(e.stunUntil||0))return;b.next[i]=T+m.every;const r=b.room;const L=sunTeamList();const it=L.find(x=>(m.by.includes(x.role)||(m.by.includes('control')&&x.prof==='weaver'))&&Math.hypot(x.e.pos.x-e.pos.x,x.e.pos.z-e.pos.z)<34);
   telegraph(e,r?0:e.pos.x,r?r.cz:e.pos.z,r?Math.max(r.w,r.d)*0.62:24,m.cast,0,m.name);const t=d.tele[d.tele.length-1];t.dmgFn=tg=>(tg===P?S.maxHp:tg.maxHp)*m.pct;t.noDodge=true;t.pure=true;
   e.rootUntil=T+m.cast;b.ch={t,by:it?(it.e===P?'You':it.name):null,intAt:T+m.react};
   banner('THE UNMAKING',it?(it.e===P?'You are':it.name+' is')+' moving to interrupt it…':'No Control or Support to interrupt: brace for it!');tone(110,1.2,'sawtooth',0.05,60);};

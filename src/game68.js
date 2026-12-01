@@ -5,14 +5,14 @@
      the length of the hit, then the unused part is taken back, so death checks inside the hit see the real result.
    - Damage shield (kind 'dshield'): for `w.dur` s every enemy that hits you takes `w.dsk` × your basic hit back (flat, never crits,
      no opener). Ironpalm, Veilblade and the tanks get the strongest ones; tanks and Menders the biggest absorbs (`SH_POT`).
-   Both show a buff chip and the shield bubble (game31 `shieldFx`, also used by the Siegebreaker reflector). They're support Weaves
+   Both show a buff chip and the shield bubble (game31 `shieldFx`, also used by the Vanguard's Mirror Shield). They're support Weaves
    (`simSkip`), so the reference balance bars are unchanged. State is transient (`P.abs`, `P.dsUntil`, `P.dsK`): nothing new is saved.
    Exports `shExports`. */
 const SH_POT={vanguard:[1.3,1.1],weaver:[0.9,0.8],mender:[1.15,0.8],flux:[0.8,0.85],runner:[0.85,0.9],wright:[1.0,0.85],wild:[1.0,1.0],
   binder:[1.0,0.8],mind:[0.9,0.8],harm:[0.95,0.85],exact:[0.9,0.9],fist:[1.1,1.3],shade:[0.85,1.15],siege:[1.3,1.0]};
 // [prof, absorb line, icon, [names], damage-shield line, icon, [names]]
 const SH_NAMES=[['vanguard','kinbarrier','🛡️',['Kinetic Barrier','Bulwark Field'],'spikeplate','📌',['Spiked Plating','Razorplate Mantle']],
-  ['weaver','vyreveil','🔮',['Vyre Veil','Vyre Aegis'],'staticmantle','🌩️',['Static Mantle','Tempest Mantle']],
+  ['weaver','vyreveil','🫥',['Reflex Screen','Ghost Screen'],'staticmantle','📌',['Trapwire Coat','Razorwire Coat']],
   ['mender','mendshell','🥚',['Mending Shell','Sanctified Shell'],'gracethorn','🌹',['Thorned Grace','Briar of Mercy']],
   ['flux','heatsink','♨️',['Heat Sink','Thermal Bastion'],'cinderaura','🔥',['Cinder Aura','Pyre Aura']],
   ['runner','slipshield','💨',['Slipshield','Ghostshield'],'shocklattice','⚡',['Shock Lattice','Arc Lattice']],
@@ -20,11 +20,11 @@ const SH_NAMES=[['vanguard','kinbarrier','🛡️',['Kinetic Barrier','Bulwark F
   ['wild','barkskin','🌳',['Barkskin','Ironbark Hide'],'briarhide','🌵',['Briar Hide','Thornwall Hide']],
   ['binder','runeshell','🔷',['Rune Shell','Covenant Shell'],'bindbarbs','🪝',['Binding Barbs','Shackle Barbs']],
   ['mind','thoughtshield','💭',['Thought Shield','Dream Bulwark'],'backlash','🧠',['Psychic Backlash','Mind Recoil']],
-  ['harm','harmshell','🎶',['Harmonic Shell','Chorus Shell'],'discord','📯',['Discord Aura','Dissonant Aura']],
+  ['harm','harmshell','✨',['Hallowed Shield','Sanctified Shield'],'discord','⚔️',['Aura of Reprisal','Aura of Vengeance']],
   ['exact','tollbar','⚖️',['Toll Barrier','Tithe Barrier'],'debtspike','🧾',['Debt Spikes','Usury Spikes']],
   ['fist','ironbreath','🫁',['Iron Breath','Mountain Breath'],'retpalm','🤚',['Retaliating Palm','Thousand Palms Guard']],
   ['shade','shadmantle','🌑',['Shadow Mantle','Nightfall Mantle'],'shadthorn','🗡️',['Shade Thorns','Umbral Thorns']],
-  ['siege','rampart','🧱',['Rampart Plates','Citadel Plates'],'blastplate','💣',['Blast Plating','Detonator Plating']]];
+  ['siege','rampart','🪨',['Essence of Stone','Essence of the Behemoth'],'blastplate','🦔',['Spiked Hide','Razorhide']]];
 const SH_ABS_LV=[5,22,40,58,76,94],SH_DS_LV=[12,34,56,78,98];
 const SH_ROM=['','II','III','IV','V','VI','VII'];
 const SH_IDS=[];

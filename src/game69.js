@@ -15,8 +15,8 @@ const PROC_SLOT={1:20,2:30},PR_CH={1:0.10,2:0.08,hurt:0.14},PR_ICD={1:9,2:13};
 const PROC_ROWS=[
  ['vanguard',1,'shrapround','Shrapnel Round','💥','hit',20,'burst',{k:1.2,dt:'proj'}],['vanguard',1,'adrenal','Adrenal Surge','💉','hit',45,'buff',{power:8,dur:8}],['vanguard',1,'fortstance','Fortified Stance','🧱','hurt',70,'buff',{dr:10,dur:6}],
  ['vanguard',2,'suppress','Suppressing Fire','🎯','hit',30,'weak',{w:0.8,dur:6}],['vanguard',2,'reactplate','Reactive Plating','🛡️','hurt',55,'absorb',{pct:0.08}],['vanguard',2,'lockload','Lock and Load','🔄','hit',80,'cdr',{s:3}],
- ['weaver',1,'voidlash','Void Lash','🕳️','hit',20,'burst',{k:1.3,dt:'rad'}],['weaver',1,'hexground','Hexed Ground','🔯','hit',45,'amp',{a:1.12,dur:6}],['weaver',1,'latdrain','Lattice Drain','🔋','hit',70,'energy',{pct:0.06}],
- ['weaver',2,'glassecho','Glass Echo','🔷','hurt',30,'absorb',{pct:0.07}],['weaver',2,'mindsnare','Mind Snare','🌀','hit',55,'stun',{dur:1.5}],['weaver',2,'spellsurge','Spell Surge','✨','hit',80,'cdr',{s:3}],
+ ['weaver',1,'voidlash','Laser Aim','🔴','hit',20,'burst',{k:1.3,dt:'proj'}],['weaver',1,'hexground','Exposed Flank','🎯','hit',45,'amp',{a:1.12,dur:6}],['weaver',1,'latdrain','Steady Breath','🫁','hit',70,'energy',{pct:0.06}],
+ ['weaver',2,'glassecho','Smoke Screen','🌫️','hurt',30,'absorb',{pct:0.07}],['weaver',2,'mindsnare','Nerve Shot','💉','hit',55,'stun',{dur:1.5}],['weaver',2,'spellsurge','Quick Reload','🔄','hit',80,'cdr',{s:3}],
  ['mender',1,'triage','Field Triage','🩹','hurt',20,'heal',{pct:0.06}],['mender',1,'toxneedle','Toxin Needle','💉','hit',45,'dot',{k:1.5,dur:6,dt:'poison'}],['mender',1,'steadyhand','Steady Hands','🎯','hit',70,'buff',{crit:5,dur:8}],
  ['mender',2,'secondwind','Second Wind','🌬️','hurt',30,'heal',{pct:0.10}],['mender',2,'clarity','Clarity','💠','hit',55,'energy',{pct:0.08}],['mender',2,'immshell','Immuno Shell','🥚','hurt',80,'absorb',{pct:0.08}],
  ['flux',1,'thermfeed','Thermal Feedback','🔥','hit',20,'burst',{k:1.5,dt:'fire'}],['flux',1,'overcharge','Overcharge','⚡','hit',45,'buff',{power:10,dur:8}],['flux',1,'arcfork','Arc Fork','🌩️','hit',70,'burst',{k:1.1,dt:'energy'}],
@@ -31,16 +31,16 @@ const PROC_ROWS=[
  ['binder',2,'wardrune','Warding Rune','🔰','hurt',30,'absorb',{pct:0.08}],['binder',2,'pactsiphon','Pact Siphon','🔋','hit',55,'energy',{pct:0.08}],['binder',2,'rifttether','Rift Tether','🪢','hit',80,'stun',{dur:1.5}],
  ['mind',1,'nightspike','Nightmare Spike','🌑','hit',20,'burst',{k:1.3,dt:'rad'}],['mind',1,'dread','Dread','😱','hit',45,'weak',{w:0.8,dur:6}],['mind',1,'lucidflow','Lucid Flow','💭','hit',70,'energy',{pct:0.06}],
  ['mind',2,'dreamshell','Dream Shell','🫧','hurt',30,'absorb',{pct:0.08}],['mind',2,'stupor','Stupor','💤','hit',55,'stun',{dur:1.5}],['mind',2,'recall','Recall','🔄','hit',80,'cdr',{s:3}],
- ['harm',1,'crescendo','Crescendo','🎺','hit',20,'buff',{power:8,dur:8}],['harm',1,'sharpnote','Sharp Note','🎵','hit',45,'burst',{k:1.1,dt:'energy'}],['harm',1,'rally','Rally','📯','hurt',70,'heal',{pct:0.05}],
- ['harm',2,'refrain','Refrain','🔁','hit',30,'cdr',{s:3}],['harm',2,'dissonance','Dissonance','🎻','hit',55,'weak',{w:0.8,dur:6}],['harm',2,'sustain','Sustain','🎶','hit',80,'energy',{pct:0.08}],
+ ['harm',1,'crescendo','Righteous Fury','🔥','hit',20,'buff',{power:8,dur:8}],['harm',1,'sharpnote','Hallowed Edge','✨','hit',45,'burst',{k:1.1,dt:'energy'}],['harm',1,'rally','Vow of Mending','🙏','hurt',70,'heal',{pct:0.05}],
+ ['harm',2,'refrain','Zeal','⚡','hit',30,'cdr',{s:3}],['harm',2,'dissonance','Humble the Wicked','⚖️','hit',55,'weak',{w:0.8,dur:6}],['harm',2,'sustain','Devotion','🕯️','hit',80,'energy',{pct:0.08}],
  ['exact',1,'levy','Levy','🧾','hit',20,'burst',{k:1.2,dt:'chem'}],['exact',1,'garnish','Garnish','💰','hit',45,'energy',{pct:0.06}],['exact',1,'audit','Audit','📋','hit',70,'amp',{a:1.12,dur:6}],
  ['exact',2,'collateral','Collateral','🏦','hurt',30,'absorb',{pct:0.08}],['exact',2,'seizure','Seizure','✋','hit',55,'stun',{dur:1.5}],['exact',2,'penalty','Penalty','⚖️','hit',80,'weak',{w:0.8,dur:6}],
  ['fist',1,'flowstrike','Flowing Strike','👊','hit',20,'burst',{k:1.4,dt:'melee'}],['fist',1,'ironfocus','Iron Focus','🧘','hit',45,'buff',{aspd:15,dur:8}],['fist',1,'pressure','Pressure Point','👉','hit',70,'stun',{dur:1.2}],
  ['fist',2,'innercalm','Inner Calm','☯️','hurt',30,'heal',{pct:0.06}],['fist',2,'stoneskin','Stone Skin','🪨','hurt',55,'buff',{dr:10,dur:6}],['fist',2,'kisurge','Ki Surge','🌟','hit',80,'energy',{pct:0.08}],
  ['shade',1,'hiddenblade','Hidden Blade','🗡️','hit',20,'burst',{k:1.5,dt:'melee'}],['shade',1,'venomedge','Venom Edge','🐍','hit',45,'dot',{k:1.8,dur:6,dt:'poison'}],['shade',1,'bloodlust','Bloodlust','🩸','hit',70,'buff',{crit:8,dur:8}],
  ['shade',2,'shadowstep','Shadow Step','👤','hurt',30,'buff',{evade:1,dur:6}],['shade',2,'siphonlife','Siphon Life','🫀','hit',55,'heal',{pct:0.05}],['shade',2,'fade','Fade','🌫️','hit',80,'cdr',{s:3}],
- ['siege',1,'blastwave','Blast Wave','💣','hit',20,'burst',{k:1.3,dt:'fire'}],['siege',1,'armshred','Armour Shred','🪓','hit',45,'amp',{a:1.12,dur:6}],['siege',1,'siegemode','Siege Mode','🏰','hit',70,'buff',{power:8,dur:8}],
- ['siege',2,'reactarmour','Reactive Armour','🛡️','hurt',30,'absorb',{pct:0.10}],['siege',2,'concshell','Concussive Shell','💫','hit',55,'stun',{dur:1.2}],['siege',2,'bulreflex','Bulwark Reflex','🧱','hurt',80,'buff',{dr:10,dur:6}]];
+ ['siege',1,'blastwave','Brutal Swing','🪓','hit',20,'burst',{k:1.3,dt:'melee'}],['siege',1,'armshred','Armour Shred','🔨','hit',45,'amp',{a:1.12,dur:6}],['siege',1,'siegemode','Bloodrage','😡','hit',70,'buff',{power:8,dur:8}],
+ ['siege',2,'reactarmour','Reactive Armour','🛡️','hurt',30,'absorb',{pct:0.10}],['siege',2,'concshell','Bash','💫','hit',55,'stun',{dur:1.2}],['siege',2,'bulreflex','Bulwark Reflex','🧱','hurt',80,'buff',{dr:10,dur:6}]];
 const PROCS={};PROC_ROWS.forEach(([prof,slot,key,n,ic,trig,lv,fx,p])=>{PROCS[key]={key,prof,slot,n,ic,trig,lv,fx,p};});
 const PR_ST={cd:{1:0,2:0}};
 function procsOf(prof,slot){return PROC_ROWS.filter(r=>r[0]===prof&&r[1]===slot).map(r=>PROCS[r[2]]);}

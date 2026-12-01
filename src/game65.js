@@ -55,8 +55,8 @@ Object.assign(TRICKLE,{aimed:{sen:.6,agi:.4},burst:{agi:.5,str:.3,sta:.2},fauto:
   sneak:{agi:.4,sen:.4,int:.2},nres:{psy:.6,int:.2,sen:.2},parry:{agi:.5,str:.5},conceal:{agi:.3,sen:.7},percep:{int:.3,sen:.7},trapd:{agi:.6,int:.4},
   bne:{agi:.4,int:.3,sen:.3},mapnav:{int:.4,sen:.4,agi:.2},vehic:{agi:.5,int:.2,sen:.3},faid:{agi:.3,int:.3,sen:.4}});
 // training cost: 1 for the specials of your profession's own weapon, 2 for those of another weapon you can use well, 3 otherwise
-{const SK1={conceal:['shade','runner'],percep:['shade','runner','wild','exact'],trapd:['runner','shade','wright'],bne:['runner','shade','wright'],
-    mapnav:['runner','wild'],vehic:['runner','siege','vanguard'],faid:['mender','fist','wild'],sneak:['shade','runner']};
+{const SK1={conceal:['shade','runner','weaver'],percep:['shade','runner','wild','exact','weaver'],trapd:['runner','shade','wright'],bne:['runner','shade','wright','weaver'],
+    mapnav:['runner','wild'],vehic:['runner','siege','vanguard'],faid:['mender','fist','wild','harm'],sneak:['shade','runner','weaver']};
   for(const k in PROFS){const pr=PROFS[k];const own=WSPEC[PROF_WT[k]]||[],aff=[].concat(...wtAff(k).map(w=>WSPEC[w]||[]));
     for(const s in SPEC)pr.cost[s]=own.includes(s)?1:aff.includes(s)?2:3;
     const a=typeof zAff==='function'?zAff(k):'both';

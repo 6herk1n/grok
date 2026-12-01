@@ -81,7 +81,7 @@ function raidResetIn(id){if(RAIDS[id].lockout.period==='gweek')return gweekLeftM
 function raidResetTxt(id){const R=RAIDS[id];if(R.lockout.period==='gweek')return gweekTxt();return (R.lockout.period==='day'?'daily at 00:00':'every Monday 00:00')+' (in '+fmtLeft(raidResetIn(id))+')';}
 function raidUse(id){const r=raidRec(id);r.used++;return r.used;}
 /* ---------- team ---------- */
-const MERC=[{prof:'vanguard',role:'tank',name:'Brask (contract)'},{prof:'mender',role:'healer',name:'Ilsa (contract)'},{prof:'flux',role:'dps',name:'Corr (contract)'},{prof:'runner',role:'dps',name:'Tamsin (contract)'},{prof:'wild',role:'dps',name:'Odo (contract)'},{prof:'weaver',role:'control',name:'Mirel (contract)'},{prof:'wright',role:'pet',name:'Gant (contract)'}];
+const MERC=[{prof:'vanguard',role:'tank',name:'Brask (contract)'},{prof:'mender',role:'healer',name:'Ilsa (contract)'},{prof:'flux',role:'dps',name:'Corr (contract)'},{prof:'runner',role:'dps',name:'Tamsin (contract)'},{prof:'wild',role:'dps',name:'Odo (contract)'},{prof:'mind',role:'control',name:'Mirel (contract)'},{prof:'wright',role:'pet',name:'Gant (contract)'}];
 const raidHiCap=R=>R.vet?R.vet.cap:R.cap;
 // Veteran level for a team: its top level when over the normal cap and within the Veteran cap, else 0
 function raidVetLv(id,party){const R=RAIDS[id];if(!R||!R.vet)return 0;const lv=partyTopLevel(party);return lv>R.cap&&lv>=(R.vet.minTop||R.cap+1)&&lv<=R.vet.cap?lv:0;}

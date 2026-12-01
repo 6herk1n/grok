@@ -299,7 +299,7 @@ const XM_ROMAN=n=>{const t=[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s=''
 TD_BANDS.push(60,70,80,90);
 Object.assign(TEAMD,{
   oxidevault:{key:'oxidevault',band:6,name:'Oxide Vault: Overdrive',sub:'Team dungeon · every turbine in the vault at full pressure',content:60,minLvl:57,lvl:3,minTeam:3,
-    req:[{role:'tank',why:'The Colossus\'s Piston Crush must land on a tank'},{any:[{role:'healer'},{role:'support'}],why:'Steam Scald ticks the whole team down: bring a healer or a support (Anthemist / Exactor)'},
+    req:[{role:'tank',why:'The Colossus\'s Piston Crush must land on a tank'},{any:[{role:'healer'},{role:'support'}],why:'Steam Scald ticks the whole team down: bring a healer or a support (Oathkeeper / Exactor)'},
       {role:'pet',why:'Only a Dronewright\'s or a Riftbinder\'s construct can hold the Pressure Valve while the team fights'}],
     mech:{buster:{name:'Piston Crush',every:11,first:6,mult:3.6},pulse:{name:'Steam Scald',every:13,first:8,pct:0.24},adds:{name:'Vault gear-priests',at:[0.7,0.35],n:3},seal:{name:'Pressure Valve',at:0.5,prof:'wright',profs:['wright','binder'],chan:5}}},
   briarsepulchre:{key:'briarsepulchre',band:7,name:'Briar Sepulchre: Red Harvest',sub:'Team dungeon · the whole garden in bloom',content:70,minLvl:67,lvl:3,minTeam:3,
@@ -307,11 +307,11 @@ Object.assign(TEAMD,{
       {any:[{prof:'runner'},{prof:'shade'},{prof:'fist'}],why:'Only a fast striker (Glintrunner, Veilblade or Ironpalm) can cut the Heartroot before it reseeds'}],
     mech:{buster:{name:'Gorging Maw',every:11,first:6,mult:3.7},pulse:{name:'Thornrot',every:13,first:8,pct:0.25},adds:{name:'Briar spawn',at:[0.7,0.35],n:3},seal:{name:'Heartroot',at:0.5,prof:'runner',profs:['runner','shade','fist'],chan:5}}},
   galecrown:{key:'galecrown',band:8,name:'Galecrown: Eye of the Storm',sub:'Team dungeon · the Storm Engine fully charged',content:80,minLvl:77,lvl:3,minTeam:4,
-    req:[{any:[{prof:'vanguard'},{prof:'siege'}],why:'Only heavy armour (Vanguard or Siegebreaker) survives the Engine\'s Lightning Brand'},{any:[{prof:'mender'},{prof:'harm'}],why:'Static Storm needs a Mender\'s or an Anthemist\'s team heals'},
-      {role:'control',why:'Charged adds must be held: bring a Vyreweaver or a Dreamshaper'}],
+    req:[{any:[{prof:'vanguard'},{prof:'siege'},{prof:'harm'}],why:'Only heavy armour (Vanguard, Siegebreaker or Oathkeeper) survives the Engine\'s Lightning Brand'},{any:[{prof:'mender'},{prof:'harm'}],why:'Static Storm needs a Mender\'s or an Oathkeeper\'s team heals'},
+      {any:[{role:'control'},{prof:'weaver'}],why:'Charged adds must be held: bring a Dreamshaper or an Infiltrator'}],
     mech:{buster:{name:'Lightning Brand',every:11,first:6,mult:3.8},pulse:{name:'Static Storm',every:13,first:8,pct:0.26},adds:{name:'Charged stormwards',at:[0.7,0.35],n:3},seal:{name:'Grounding Coil',at:0.5,prof:'weaver',profs:['weaver','mind'],chan:5}}},
   sunossuary:{key:'sunossuary',band:9,name:'Ossuary of Suns: Eclipse',sub:'Team dungeon · the hollow sun at noon',content:90,minLvl:87,lvl:3,minTeam:4,
-    req:[{role:'tank',why:'Solmaw\'s Sunbrand would burn anyone but a tank'},{any:[{role:'healer'},{role:'support'}],why:'Noon Glare scorches the whole team and Eclipse drains everyone\'s energy: bring a healer or a support (an Anthemist or Exactor keeps the team casting; both is best)'},
+    req:[{role:'tank',why:'Solmaw\'s Sunbrand would burn anyone but a tank'},{any:[{role:'healer'},{role:'support'}],why:'Noon Glare scorches the whole team and Eclipse drains everyone\'s energy: bring a healer or a support (an Oathkeeper or Exactor keeps the team going; both is best)'},
       {any:[{prof:'flux'},{prof:'wild'},{prof:'siege'}],why:'Only raw power (Fluxwright, Wildshifter or Siegebreaker) can shatter the Sun Seal'}],
     mech:{buster:{name:'Sunbrand',every:11,first:6,mult:3.9},pulse:{name:'Noon Glare',every:13,first:8,pct:0.27},adds:{name:'Bone choir',at:[0.7,0.35],n:3},seal:{name:'Sun Seal',at:0.5,prof:'flux',profs:['flux','wild','siege'],chan:5}}}});
 /* ---------- the future Lv 100 raid: a hook only (opened by a later build) ---------- */

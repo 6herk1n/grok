@@ -34,14 +34,14 @@ const WV3_LINES=[
  ['mind','calmflow','hot','💧','life','heal',14,0,[12,46,80],['Calm Flow','Serene Flow'],(L,i)=>({pct:r2(0.035+i*0.01),dur:10})],
  ['mind','fraygrip','aoeT','🕸️','frost','erupt',16,0.35,[18,52,86],['Fraying Grip','Unravelling Grip'],(L,i)=>({radius:Math.min(12,7+i*1.5),root:5+i,fam:'cc'})],
  ['mind','frailty','hex','🥀','void','hex',12,0,[16,50,84],['Frailty','Utter Frailty'],(L,i)=>({dur:15,amp:r2(1.2+i*0.07),weak:r2(0.2+i*0.08)})],
- // ---- harm (Psychic + Weave Craft): war-chanter support ----
- ['harm','shrill','nuke','🎵','shock','beam',3,0.85,[6,22,40,58,76,94],['Shrill Note','Glasscrack Note'],null],
- ['harm','dirge','dot','⚰️','void','dot',10,0.85,[10,30,52,78],['Dirge','Grave Dirge'],()=>({dur:10})],
- ['harm','tremor','aoeT','🥁','shock','erupt',14,0.8,[14,40,68,96],['Tremor Chord','Earthsong Chord'],(L,i)=>({radius:Math.min(12,7+i*1.5)})],
- ['harm','lullsong','mez','🎶','void','dot',18,0,[16,46,80],['Lullsong','Deep Lullsong'],(L,i)=>({dur:8+i*3,fam:'cc'})],
- ['harm','canticle','teambuff','🕯️','radiant','team',10,0,[12,36,62,90],['Canticle of Shelter','Canticle of Bastions'],(L,i)=>({dur:120,tmods:{dr:[2+i,0.04],hp:[8+i*4,3]},allyDr:r2(0.05+i*0.02)})],
- ['harm','resonance','buff','🔔','shock','self',5,0,[8,44,82],['Resonant Guard','Resonant Fortress'],W3buff('body','evade',1)],
- ['harm','sournote','hex','🎼','void','hex',14,0,[18,54,88],['Sour Note','Ruinous Note'],(L,i)=>({dur:14,amp:r2(1.15+i*0.08),weak:r2(0.2+i*0.08)})],
+ // ---- harm = Oathkeeper (Strength + Weave Craft; Build DJ, AO Keeper) ----
+ ['harm','shrill','nuke','⚡','radiant','melee',3,0.85,[6,22,40,58,76,94],['Smite','Divine Smite'],null],
+ ['harm','dirge','dot','🔥','radiant','dot',10,0.85,[10,30,52,78],['Searing Brand','Holy Fire Brand'],()=>({dur:10})],
+ ['harm','tremor','aoeT','⚖️','radiant','erupt',14,0.8,[14,40,68,96],['Judgement','Final Judgement'],(L,i)=>({radius:Math.min(12,7+i*1.5)})],
+ ['harm','lullsong','mez','🕊️','radiant','dot',18,0,[16,46,80],['Pacify','Absolute Peace'],(L,i)=>({dur:8+i*3,fam:'cc'})],
+ ['harm','canticle','teambuff','🕯️','radiant','team',10,0,[12,36,62,90],['Aura of Shelter','Aura of Sanctuary'],(L,i)=>({dur:120,tmods:{dr:[2+i,0.04],hp:[8+i*4,3]},allyDr:r2(0.05+i*0.02)})],
+ ['harm','resonance','buff','⛓️','radiant','self',5,0,[8,44,82],['Oath of Iron','Oath of Adamant'],W3buff('body','evade',1)],
+ ['harm','sournote','hex','📛','radiant','hex',14,0,[18,54,88],['Condemn','Damnation'],(L,i)=>({dur:14,amp:r2(1.15+i*0.08),weak:r2(0.2+i*0.08)})],
  // ---- exact (Intelligence + Weave Craft): debt-collector debuffer ----
  ['exact','auditbolt','nuke','📜','kinetic','bolt',3.5,0.85,[6,22,40,58,76,94],['Audit Bolt','Final Audit'],null],
  ['exact','foreclose','aoeT','🏚️','kinetic','erupt',14,0.8,[12,36,62,90],['Foreclosure','Total Foreclosure'],(L,i)=>({radius:Math.min(12,7+i*1.5)})],
@@ -66,14 +66,14 @@ const WV3_LINES=[
  ['shade','shadowskin','buff','🌑','void','self',5,0,[8,42,80],['Shadowskin','Nightskin'],W3buff('evade','body',1)],
  ['shade','preybrand','hex','🎯','void','hex',14,0,[18,52,86],['Hunter\'s Brand','Reaper\'s Brand'],(L,i)=>({dur:14,amp:r2(1.2+i*0.08),weak:0})],
  ['shade','duskmend','heal','🌘','life','heal',10,0,[10,46,82],['Duskmend','Nightmend'],(L,i)=>({pct:r2(0.2+i*0.06)})],
- // ---- siege (Strength + Weave Craft): heavy artillery ----
- ['siege','railspike','nuke','🔩','kinetic','beam',4,0.85,[6,22,40,58,76,94],['Rail Spike','Rail Lance'],null,'n'],
- ['siege','quakeshell','aoeT','🌋','shock','erupt',16,0.35,[14,46,80],['Quake Shell','Groundbreaker Shell'],(L,i)=>({radius:Math.min(12,7+i*1.5),root:3+i,fam:'cc'})],
- ['siege','thermite','field','🔥','fire','pool',16,0.7,[18,44,70,96],['Thermite Pool','Thermite Lake'],(L,i)=>({radius:Math.min(10,6+i),dur:8})],
- ['siege','skyhammer','aoeT','☄️','fire','meteor',24,0.85,[30,65,100],['Skyhammer Strike','Skyhammer Ruin'],(L,i)=>({radius:Math.min(12,8+i*2)})],
- ['siege','plating','buff','🛡️','kinetic','self',5,0,[8,44,80],['Reactive Plating','Fortress Plating'],W3buff('body',null,1)],
- ['siege','hullbreach','hex','🪓','kinetic','hex',14,0,[16,50,84],['Hull Breach','Hull Rupture'],(L,i)=>({dur:14,amp:r2(1.2+i*0.08),weak:0})],
- ['siege','weldpatch','heal','🔧','life','heal',10,0,[10,40,72],['Weld Patch','Arc Weld Patch'],(L,i)=>({pct:r2(0.2+i*0.06)})]
+ // ---- siege = Siegebreaker (Strength + Weave Craft; Build DJ, AO Enforcer melee brute) ----
+ ['siege','railspike','nuke','🔨','kinetic','bolt',4,0.85,[6,22,40,58,76,94],['Hammer Throw','Titan\'s Throw'],null,'n'],
+ ['siege','quakeshell','aoeT','🦶','kinetic','erupt',16,0.35,[14,46,80],['Shockwave Stomp','Seismic Stomp'],(L,i)=>({radius:Math.min(12,7+i*1.5),root:3+i,fam:'cc'})],
+ ['siege','thermite','field','🪨','kinetic','pool',16,0.7,[18,44,70,96],['Fissure','Great Fissure'],(L,i)=>({radius:Math.min(10,6+i),dur:8})],
+ ['siege','skyhammer','aoeT','☄️','kinetic','meteor',24,0.85,[30,65,100],['Leaping Smash','Meteor Leap'],(L,i)=>({radius:Math.min(12,8+i*2)})],
+ ['siege','plating','buff','😤','fire','self',5,0,[8,44,80],['Rage','Berserker Rage'],W3buff('str','wpn',1)],
+ ['siege','hullbreach','hex','🪓','kinetic','hex',14,0,[16,50,84],['Sunder Armour','Shatter Armour'],(L,i)=>({dur:14,amp:r2(1.2+i*0.08),weak:0})],
+ ['siege','weldpatch','heal','😬','life','heal',10,0,[10,40,72],['Grit Teeth','Iron Will'],(L,i)=>({pct:r2(0.2+i*0.06)})]
 ];
 const WV3_IDS=[];
 (function(){const clash=[];const names=new Set(Object.values(WEAVES).map(w=>w.name));
@@ -108,9 +108,9 @@ const WV3_IDS=[];
   {const _sb=simBar;simBar=function(ws,prof){const out=_sb(ws,prof);if(prof!=='binder')return out;const wd=ws.find(w=>DUR3[w.line]);if(!wd||out.includes(wd.id))return out;
     const i=out.indexOf('patch');if(i>=0)out[i]=wd.id;else if(out.length<NSLOTS)out.push(wd.id);return out;};}
   // visual tags for the existing lines of these seven professions (no number changes)
-  const EX={riftshard:['void','bolt'],psyspike:['void','beam'],mindleech:['void','bolt'],dread:['void','bolt'],hush:['void','erupt'],discord:['shock','beam'],crescendo:['shock','nova'],
+  const EX={riftshard:['void','bolt'],psyspike:['void','beam'],mindleech:['void','bolt'],dread:['void','bolt'],hush:['void','erupt'],discord:['radiant','melee'],crescendo:['radiant','nova'],
     tithe:['acid','bolt'],skim:['acid','bolt'],levy:['acid','dot'],writ:['kinetic','bolt'],grandlevy:['acid','erupt'],palmstrike:['kinetic','melee'],whirlkick:['kinetic','nova'],
-    hundredhands:['radiant','melee'],ambush:['void','melee'],rend:['acid','dot'],glassfan:['frost','nova'],slug:['kinetic','bolt'],shellburst:['fire','erupt'],hailfire:['fire','rain'],napalm:['fire','pool']};
+    hundredhands:['radiant','melee'],ambush:['void','melee'],rend:['acid','dot'],glassfan:['frost','nova'],slug:['kinetic','melee'],shellburst:['kinetic','nova'],hailfire:['kinetic','erupt'],napalm:['kinetic','pool']};
   for(const w of Object.values(WEAVES))if(!w.fx&&EX[w.line]&&W3PList().includes(w.prof))w.fx={el:EX[w.line][0],st:EX[w.line][1]};
   for(const pk in PROFS)for(const a of PROFS[pk].abilities||[])if(!a.fx&&WEAVES[a.id]&&WEAVES[a.id].fx)a.fx=WEAVES[a.id].fx;})();
 function W3PList(){return ['binder','mind','harm','exact','fist','shade','siege'];}

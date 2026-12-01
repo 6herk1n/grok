@@ -107,7 +107,8 @@ var PET_K=0.6;
 /* per-profession damage coefficient (player hits, their bots, and the same profession as a companion). From the sim dummy sweep (geo-mean Lv 20-100) so each
    profession lands on its role's target share of the dps-role median: dps 1.0, pet 0.95, control 0.85, tank 0.75, support 0.7, healer 0.6 (tanks/healers/supports
    bring survival and team value; the solo floor keeps every role able to clear solo dungeons). */
-var PROF_DMGK={vanguard:[0.78,0.74,0.84],siege:[0.56,0.51,0.72],mender:[1.55,2.06,3.44],weaver:[0.65,0.62,0.54],mind:[1.61,1.74,1.16],harm:[1.52,1.4,2.06],exact:[0.87,0.77,0.53],flux:[0.74,0.52,0.41],runner:[1.62,1.81,1.37],wild:[1.11,1.03,0.92],fist:[1.03,0.9,1.04],shade:[0.67,0.73,0.68],wright:[1.27,1.62,2.45],binder:[1.41,1.18,1.19]};// [Lv 10, Lv 40, Lv 85] anchors, linear between, flat outside
+/* Build DJ (2026-12-01): weaver (Infiltrator, now dps), harm (Oathkeeper, melee), mind (+Aide pet), shade (+drains) and siege (melee) re-set from a 14-profession boss sweep Lv 7-98 */
+var PROF_DMGK={vanguard:[0.78,0.74,0.84],siege:[0.56,0.45,0.5],mender:[1.55,2.06,3.44],weaver:[0.65,0.48,0.4],mind:[1.45,1.5,1.0],harm:[0.85,0.72,0.75],exact:[0.87,0.77,0.53],flux:[0.74,0.52,0.41],runner:[1.62,1.81,1.37],wild:[1.11,1.03,0.92],fist:[1.03,0.9,1.04],shade:[0.65,0.64,0.5],wright:[1.27,1.62,2.45],binder:[1.41,1.18,1.19]};// [Lv 10, Lv 40, Lv 85] anchors, linear between, flat outside
 function profDmgK(p,lv){if(!balOn())return 1;const k=PROF_DMGK&&PROF_DMGK[p];if(!k)return 1;lv=lv||P.level;return lv<=10?k[0]:lv<=40?k[0]+(k[1]-k[0])*(lv-10)/30:lv<=85?k[1]+(k[2]-k[1])*(lv-40)/45:k[2];}
 /* 2026-11-23 (Claude): "vault" (Vault Theta-9) was missing from both SOLO tables, so its solo bosses ran untuned at x1 - the outlier in a
    14-profession sim sweep (Lv 10, Rare gear: Ascent V 10/14 kills, 4x max HP taken). 0.8 HP / 0.6 dmg puts it beside the Mine and Stillvault
