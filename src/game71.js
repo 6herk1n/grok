@@ -276,7 +276,7 @@ function rxBuild(d,Z){const G=d.group,L=RX_LAY,P0=Z.pal;const grid=rxGrid(Z);d.h
   d.plight=new THREE.PointLight(P0.acc,0.9,26,1.6);G.add(d.plight);rxGardenDome(d,Z);}
 function rxGardenDome(d,Z){if(d.rxDome)d.rxDome.visible=!rxi().keys[Z.id];}
 /* ---------- entering / leaving ---------- */
-const RX_GATE={x:24,z:-26};// the Umbral Gate in Halden's Rest
+const RX_GATE={x:-6,z:24};// the Umbral Gate in Halden's Rest
 function rxCanEnter(Z){return P.level<Z.lv[0]?Z.name+" opens at level "+Z.lv[0]:"";}
 function rxEnter(zid,at){const Z=RXZ[zid];if(!Z)return false;const why=rxCanEnter(Z);if(why){warn(why);return false;}
   let ret=null;if(DUN&&DUN.reach){ret=DUN.ret;exitDungeon(true);}else if(DUN){warn('Leave this instance first');return false;}
@@ -295,7 +295,7 @@ function rxEnter(zid,at){const Z=RXZ[zid];if(!Z)return false;const why=rxCanEnte
 function rxLeave(){if(!DUN||!DUN.reach)return;rxi().at=null;exitDungeon();}
 {const _ex=exitDungeon;exitDungeon=function(silent){const d=DUN;const wasReach=d&&d.reach;const back=!wasReach&&d&&d.D&&d.D.reach&&RX.back;
   if(wasReach){for(const c of d.rxCamps||[])c.mobs=[];try{d.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.material&&o.material.userData&&o.material.userData.rx)o.material.dispose();});}catch(e){}if(RXF.on&&!silent){}if(!silent&&!RX.moving)rxi().at=null;}
-  const r=_ex.apply(this,arguments);if(back&&!silent){const b=RX.back;RX.back=null;setTimeout(()=>{if(!DUN)rxEnter(b.z,{x:b.x,z:b.zz});},30);}else if(!wasReach&&!back)RX.back=null;return r;};}
+  const r=_ex.apply(this,arguments);if(!DUN&&(Math.abs(P.pos.x)>HALF||Math.abs(P.pos.z)>HALF))P.pos.set(RX_GATE.x,heightAt(RX_GATE.x,RX_GATE.z+4),RX_GATE.z+4);if(back&&!silent){const b=RX.back;RX.back=null;setTimeout(()=>{if(!DUN)rxEnter(b.z,{x:b.x,z:b.zz});},30);}else if(!wasReach&&!back)RX.back=null;return r;};}
 // a zone dungeon is entered from its door inside the realm; leaving it brings you back to the door
 {const _en=enterDungeon;enterDungeon=function(id,o){const D=DUNGEONS[id];if(D&&D.reach&&DUN&&DUN.reach){const door=RX_LAY.door;const zid=DUN.reach;
     const ck=dunEntryCheck(id,teamActive()?teamSnaps():null);if(!ck.ok&&!ck.story){warn(ck.msg||'You can\'t enter');return false;}
@@ -411,7 +411,7 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyY'&&state==='play'&&!e.r
 {const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{const R=rxi(),a=R.at;if(a&&RXZ[a.z]&&P.level>=RXZ[a.z].lv[0]&&!SIMST&&!SIMP)setTimeout(()=>{if(!DUN&&state==='play')rxEnter(a.z,{x:a.x,z:a.z2});},400);}catch(e){}return r;};}
 // minimap markers for the zone's services and bosses
 {const _dm=typeof dunMini2==='function'?dunMini2:null;}
-function reachExports(){return {RX_ZONES,RXZ,RX_LAY,RX,RXF,RX_AL,RX_PERKS,SPIRIT_SLOTS,rxi,rxEnter,rxLeave,rxDo,rxTick,rxOnKill,genSpirit,spiritEquip,spiritUnequip,umbralItem,openReach,rxOffers,rxTaskTurnIn,rxMarks,inReach,RX_GATE,rxPerkPts};}
+function reachExports(){return {RX_ZONES,RXZ,RX_LAY,RX,RXF,RX_AL,RX_PERKS,SPIRIT_SLOTS,rxi,rxEnter,rxLeave,rxDo,rxTick,rxOnKill,genSpirit,spiritEquip,spiritUnequip,umbralItem,openReach,rxOffers,rxTaskTurnIn,rxMarks,inReach,RX_GATE,rxPerkPts,simTeamEnter,get roster(){return roster;}};}
 // Weave ranks for Lv 201-220: the lines Build M/DD extended get two more ranks (208 / 218)
 (function rxWeaves(){const pc=v=>Math.round(v*100)+'%';const tops={};for(const w of Object.values(WEAVES)){if(!w.xn)continue;const t=tops[w.line];if(!t||w.tier>t.tier)tops[w.line]=w;}
   for(const line in tops){let prev=tops[line];const first=Object.values(WEAVES).filter(w=>w.line===line&&!w.excl).sort((a,b)=>a.tier-b.tier)[0]||prev;const root=first.name.replace(/\s+[IVXL]+$/,'');
@@ -425,3 +425,6 @@ Object.assign(XM_TFX,{12:{c:'#b46aff',h:0xb46aff,f:[330,440,554,659,880,1108,131
 // tracker line inside a zone: allegiance, marks, Garden Key, contract
 {const _dt=dunTrack;dunTrack=function(){const d=DUN;if(!d||!d.reach)return _dt.apply(this,arguments);const Z=RXZ[d.reach],R=rxi(),t=R.task;
   return `<b>🌑 ${esc(Z.name)}</b> · Lv ${Z.lv[0]}-${Z.lv[1]}<br>◐ ${R.marks} · Garden Key ${R.keys[Z.id]?'🗝️':'—'}${t?' · 📜 '+t.have+'/'+t.n+' '+esc(ETYPES[t.t].name):''}`;};}
+// balance-sim hook: enter a team dungeon with a given party (sets TEAM_ENTERING like enterTeamDungeon); dev only
+function simTeamEnter(id,party){const td=TEAMD[id];if(!td)return false;const modeObj={hp:1.5+0.45*party.length,dmg:1.25,lvl:td.lvl,size:[td.minTeam,TEAM_COMP+1],team:true,tkey:id};
+  const _tc=teamDunCheck;teamDunCheck=()=>({ok:true,lv:td.content,counted:[]});TEAM_ENTERING=id;try{return enterDungeon(id,{party,modeObj});}finally{TEAM_ENTERING=null;teamDunCheck=_tc;}}

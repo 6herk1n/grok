@@ -374,3 +374,6 @@ function capNExports(){return {eHpK:l=>eHpK(l),XN,XNB,XNBD,xnLv,xnBand,xnAt,xnDe
 // solo boss tuning (game35 SOLO_BK health / SOLO_BD damage), from the Lv 101-200 boss sims (target ~30 s like the Lv 51-100 dungeons)
 Object.assign(SOLO_BK,{ashkeep:0.214,sunkenlock:0.248,heartwood:0.205,crownvault:0.25,prismdeep:0.236,bellcathedral:0.246,embervault:0.208,hollowspire:0.23,craterdeep:0.277,rimfortress:0.21});
 Object.assign(SOLO_BD,{ashkeep:2.2,sunkenlock:2.3,heartwood:2.8,crownvault:1.9,prismdeep:2.2,bellcathedral:2.2,embervault:2.3,hollowspire:1.9,craterdeep:2.6,rimfortress:1.5});
+// team-gate tuning (game35 TEAM_BK / TEAM_BD) for the Lv 100-190 team dungeons, from team sims (lead + tank, healer, striker, controller; ~2-2.5 min like 80/90)
+Object.assign(TEAM_BK,{riftvestibule:0.16,ashkeep:0.27,sunkenlock:0.22,heartwood:0.19,crownvault:0.33,prismdeep:0.37,bellcathedral:0.37,embervault:0.31,hollowspire:0.26,craterdeep:0.32});
+Object.assign(TEAM_BD,{riftvestibule:0.7,ashkeep:0.75,sunkenlock:0.75,heartwood:0.7,crownvault:0.7,prismdeep:0.75,bellcathedral:0.75,embervault:0.75,hollowspire:0.75,craterdeep:0.75});

@@ -712,6 +712,25 @@ async def main():
         print("  ok  umbral reach" if not any(x.startswith("[umbral reach]") for x in problems) else "  FAIL umbral reach")
         await ctx.close()
 
+        # The Maw (game72): its gate in the Pyre of Ends opens the raid panel; entering from the zone and leaving brings you back to the gate
+        where[0] = "the maw"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke maw"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',220,2,undefined,'Smoke maw'));o.zone=d.rxEnter('pyre');o.gate=d.DUN.rxObjs.some(q=>q.k==='rxraid');
+              d.rxDo({k:'rxraid'});o.panel=/The Maw/.test(document.querySelector('#pbody').innerText);d.closePanel();o.enter=d.simRaidEnter('maw',[])&&d.DUN&&d.DUN.D.id==='maw';
+              o.boss=d.enemies.some(e=>e.boss&&e.T.name==='The Hunger Below');return o;})()""")
+            await pg.evaluate("window.__dr.exitDungeon()")
+            await pg.wait_for_function("window.__dr.DUN && window.__dr.DUN.reach==='pyre'", timeout=10000)
+            r['back'] = True
+            if not all(v is True for v in r.values()):
+                problems.append(f"[the maw] {r}")
+        except Exception as e:
+            problems.append(f"[the maw] {str(e)[:200]}")
+        print("  ok  the maw" if not any(x.startswith("[the maw]") for x in problems) else "  FAIL the maw")
+        await ctx.close()
+
         for (w, h) in PHONE_VIEWS:
             where[0] = f"phone {w}x{h}"
             ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,
