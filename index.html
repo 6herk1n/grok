@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261201T092317-b18432c4">
+<meta name="dr-build" content="20261201T102627-9addd364">
 <script>
 (function(){
-var BUILD='20261201T092317-b18432c4';window.DR_BUILD=BUILD;
+var BUILD='20261201T102627-9addd364';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -518,7 +518,7 @@ function vnoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;con
   return lerp(lerp(hash(xi,zi),hash(xi+1,zi),u),lerp(hash(xi,zi+1),hash(xi+1,zi+1),u),v);}
 function fbm(x,z){let s=0,a=1,f=1,n=0;for(let i=0;i<4;i++){s+=vnoise(x*f,z*f)*a;n+=a;a*=0.5;f*=2.03;}return s/n;}
 function smooth(e0,e1,x){const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);}
-const WORLD=2400,HALF=WORLD/2,SEG=600,CELL=WORLD/SEG,N1=SEG+1,CORE_HALF=260;// world grew 520 -> 880 -> 1280 -> 1760 -> 2400 m square (4 m cells kept); the old worlds sit unchanged in the middle: Duskcrown Highlands (Lv 11-20) ring them, the Rimefall Expanse (Lv 21-30) rings that
+const WORLD=3200,HALF=WORLD/2,SEG=800,CELL=WORLD/SEG,N1=SEG+1,CORE_HALF=260,XM_EDGE=1200;// world grew 520 -> 880 -> 1280 -> 1760 -> 2400 -> 3200 m square (4 m cells kept; Build DD added the Lv 101-200 shell, XM_EDGE = the old 2400 m world's edge); the old worlds sit unchanged in the middle: Duskcrown Highlands (Lv 11-20) ring them, the Rimefall Expanse (Lv 21-30) rings that
 const TOWN=31;
 // small desert outposts (safe zones with a Conduit node, Save Point and teleporter pad)
 const OUTPOSTS=[{id:'cinderwell',name:'Cinderwell Post',x:0,z:-80,r:11},{id:'glassreach',name:'Glassreach Camp',x:172,z:-10,r:11},{id:'farwatch',name:'Farwatch Station',x:-407,z:235,r:13,hub:true},{id:'hoarlight',name:'Hoarlight Hold',x:606,z:-350,r:14,hub:true,pal:[0xc9d6e2,0x8ea2b6,0xe2ebf2,0x3f6890]},
@@ -550,11 +550,29 @@ const XM={d0:905,d1:945,start:-60,span:72,hubOff:8,hubD:965,doorOff:50,doorD:106
     {id:'scar',hub:'lastlight',hn:'Lastlight Bastion',pal:[0x3a2e4a,0x221a2e,0x8a7aa8,0xb46aff]}]};
 function xmDeg(x,z){return ((Math.atan2(z,x)*180/Math.PI-XM.start)%360+360)%360;}// 0..360 counter-clockwise from the start of sector 0
 function xmBand(x,z){return Math.min(4,Math.floor(xmDeg(x,z)/XM.span));}
-function xmLv(x,z){const d=xmDeg(x,z),b=Math.min(4,Math.floor(d/XM.span));return 51+10*b+Math.min(9,Math.floor((d-XM.span*b)/XM.span*10));}
+function xmLv(x,z){if(Math.max(Math.abs(x),Math.abs(z))>=XN.d0+20)return xnLv(x,z);const d=xmDeg(x,z),b=Math.min(4,Math.floor(d/XM.span));return 51+10*b+Math.min(9,Math.floor((d-XM.span*b)/XM.span*10));}// Build DD: in the Lv 101-200 shell this is that shell's level
 function xmAt(deg,D){const a=(deg+XM.start)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=Math.max(Math.abs(c),Math.abs(s));return [Math.round(c/m*D),Math.round(s/m*D)];}// a point on the square ring max(|x|,|z|)=D
 XM.regions.forEach((R,b)=>{R.b=b;R.lv=[51+10*b,60+10*b];const h=xmAt(b*XM.span+XM.hubOff,XM.hubD),d=xmAt(b*XM.span+XM.doorOff,XM.doorD);R.hx=h[0];R.hz=h[1];R.door={x:d[0],z:d[1]};
   OUTPOSTS.push({id:R.hub,name:R.hn,x:R.hx,z:R.hz,r:14,hub:true,pal:R.pal});});
 XM.gate=(function(){const p=xmAt(4*XM.span+64,1090);return {x:p[0],z:p[1]};})();// Build M raid hook: the sealed gate of the future Lv 100 raid (Riftscar, 91-100)
+/* ---------- Build DD (level cap 200): a second outer shell beyond the old world edge (max(|x|,|z|) ~1225-1520) split into ten 36-degree sectors,
+   one region per 10-level band (101-110 ... 191-200). Sector 0 starts at the far end of the Riftscar (XM sector 4) and the bands run counter-clockwise like
+   Build M's; inside a sector the level rises with the angle. Enemies, camps, dungeons, hubs and contracts for these regions live in game70. ---------- */
+const XN={d0:1225,d1:1265,start:XM.start+324,span:36,hubOff:5,hubD:1290,doorOff:24,doorD:1400,
+  regions:[{id:'ashfall',hub:'emberline',hn:'Emberline Post',pal:[0x6a625e,0x3e3836,0xb0a8a2,0xff8a3a]},{id:'glassmire',hub:'tidelock',hn:'Tidelock',pal:[0x3e6a6a,0x22403e,0x9ad0c8,0x3affd8]},
+    {id:'ironwood',hub:'rootiron',hn:'Rootiron Station',pal:[0x5a5048,0x34302c,0xa89a8a,0xd8b060]},{id:'frostcrown',hub:'whitecrown',hn:'Whitecrown Hold',pal:[0xb8c8d8,0x7a8ea2,0xeef4fa,0x8ae8ff]},
+    {id:'shardlight',hub:'prismwatch',hn:'Prismwatch',pal:[0x4a4a6a,0x2a2a44,0xb8b8e8,0xff7af0]},{id:'drowned',hub:'bellwater',hn:'Bellwater Rest',pal:[0x3a5a5a,0x203a3a,0x8ab0a8,0x9affc8]},
+    {id:'emberwaste',hub:'cinderkeep',hn:'Cinderkeep',pal:[0x4a2a22,0x2a1612,0x9a6a5a,0xff4a1a]},{id:'spires',hub:'galespire',hn:'Galespire',pal:[0xa89a7a,0x6a5e4a,0xe0d4b8,0xffe08a]},
+    {id:'starfall',hub:'craterwatch',hn:'Craterwatch',pal:[0x2e2e3e,0x16161e,0x8a8aa8,0x9a8aff]},{id:'worldrim',hub:'rimgate',hn:'Rimgate Bastion',pal:[0x24303e,0x101820,0x8aa0c0,0x5affb0]}]};
+function xnDeg(x,z){return ((Math.atan2(z,x)*180/Math.PI-XN.start)%360+360)%360;}
+function xnBand(x,z){return Math.min(9,Math.floor(xnDeg(x,z)/XN.span));}
+function xnLv(x,z){const d=xnDeg(x,z),b=Math.min(9,Math.floor(d/XN.span));return 101+10*b+Math.min(9,Math.floor((d-XN.span*b)/XN.span*10));}
+function xnAt(deg,D){const a=(deg+XN.start)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=Math.max(Math.abs(c),Math.abs(s));return [Math.round(c/m*D),Math.round(s/m*D)];}
+const inXN=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>=XN.d0+20;
+XN.regions.forEach((R,b)=>{R.b=b;R.lv=[101+10*b,110+10*b];const h=xnAt(b*XN.span+XN.hubOff,XN.hubD),d=xnAt(b*XN.span+XN.doorOff,XN.doorD);R.hx=h[0];R.hz=h[1];R.door={x:d[0],z:d[1]};
+  OUTPOSTS.push({id:R.hub,name:R.hn,x:R.hx,z:R.hz,r:14,hub:true,pal:R.pal});});
+const XN_CRATERS=(function(){const R=mulberry32(4441),out=[];for(let i=0;i<9;i++){const [x,z]=xnAt(8*XN.span+3+R()*30,XN.d0+70+R()*200);out.push([x,z,24+R()*30]);}return out;})();// Starfall Desolation impact craters
+XN.portal=(function(){const p=xnAt(9*XN.span+31,1420);return {x:p[0],z:p[1]};})();// the Lv 200 expansion portal (the Worldrim, 191-200)
 /* ---------- faction zones (Build G): land held by one faction. Its Sentinels attack members of the other side on sight. ---------- */
 const FZONES=[
   {id:'ironward',side:'combine',name:'Ironward Reach',out:'Ironward Bastion',ring:'dusk',deg:70,r:520,R:74,lv:[14,17],gl:'Warden Sentinel',ren:'Scrap Renegade'},
@@ -581,15 +599,30 @@ const BIOMES=[
   {id:'thorn',name:'Thornspire Wilds',sub:'A forest of rose-crystal thorns that sing in the wind',lv:[61,70],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:61,fog:0x8a5a7a,hemi:0xffd0ec,c1:0x5a3c4c,c2:0x40303c,xm:1},
   {id:'storm',name:'Stormveil Plateau',sub:'High slate mesas under a never-ending lightning front',lv:[71,80],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:71,fog:0x5c667a,hemi:0xd8e4ff,c1:0x4c5260,c2:0x3a3e4a,xm:2},
   {id:'hollow',name:'Hollowsun Reach',sub:'Bleached dunes of bone and sun-glass around colossal skeletons',lv:[81,90],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:81,fog:0xe8d4aa,hemi:0xfff0d0,c1:0xd4c6a6,c2:0xbcac8a,xm:3},
-  {id:'scar',name:'The Riftscar',sub:'Shattered black glass over a wound in the world, where the Vyre runs raw',lv:[91,100],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:91,fog:0x3e2e4e,hemi:0xcab4ff,c1:0x2c2236,c2:0x1e1828,xm:4}];
-const NB=BIOMES.length,GB=7,RB=8,FB=9,SB=10,XB=11;// biome count (16), XB = first Build M outer region; the Duskcrown, Rimefall, Mirelight Fen and Sundered Heights indices
+  {id:'scar',name:'The Riftscar',sub:'Shattered black glass over a wound in the world, where the Vyre runs raw',lv:[91,100],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:91,fog:0x3e2e4e,hemi:0xcab4ff,c1:0x2c2236,c2:0x1e1828,xm:4},
+  // Build DD: the ten Lv 101-200 regions of the second outer shell
+  {id:'ashfall',name:'Ashfall Steppe',sub:'Grey ash plains under a slow rain of embers, dotted with burnt-out Combine forts',lv:[101,110],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:101,fog:0x8a807a,hemi:0xffd8c0,c1:0x5e5854,c2:0x4a4440,xn:0},
+  {id:'glassmire',name:'Glasswater Mire',sub:'A shallow sea of teal glass and brackish pools that hum when the wind crosses them',lv:[111,120],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:111,fog:0x5e8a86,hemi:0xd0fff6,c1:0x3e6a66,c2:0x2e504c,xn:1},
+  {id:'ironwood',name:'Ironwood Expanse',sub:'A petrified forest of iron-barked trunks and rusted canopies',lv:[121,130],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:121,fog:0x7a6e5e,hemi:0xf0e0c8,c1:0x5a5048,c2:0x46403a,xn:2},
+  {id:'frostcrown',name:'Frostveil Crown',sub:'Glacier spires and frozen falls on the roof of the world',lv:[131,140],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:131,fog:0xc4d4e4,hemi:0xeef8ff,c1:0xc8d6e4,c2:0xa8bcd0,xn:3},
+  {id:'shardlight',name:'Shardlight Basin',sub:'A crater floor of humming magenta crystal that bends the light',lv:[141,150],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:141,fog:0x6a5a8a,hemi:0xf0d0ff,c1:0x4a4a6a,c2:0x3a3a58,xn:4},
+  {id:'drowned',name:'The Drowned Choirs',sub:'Sunken bell-towers in a green flood, still ringing underwater',lv:[151,160],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:151,fog:0x4e7a72,hemi:0xd0fff0,c1:0x3a5a54,c2:0x2a4640,xn:5},
+  {id:'emberwaste',name:'Embervault Wastes',sub:'Cracked basalt over rivers of slow fire',lv:[161,170],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:161,fog:0x5e3226,hemi:0xffb890,c1:0x3a2420,c2:0x2a1a16,xn:6},
+  {id:'spires',name:'The Hollow Spires',sub:'Wind-carved bone towers that howl across a pale stone desert',lv:[171,180],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:171,fog:0xc8b898,hemi:0xfff4d8,c1:0xb0a084,c2:0x988a70,xn:7},
+  {id:'starfall',name:'Starfall Desolation',sub:'Meteor craters and fallen star-iron under a violet sky',lv:[181,190],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:181,fog:0x3a3650,hemi:0xd8d0ff,c1:0x2e2e3e,c2:0x24242e,xn:8},
+  {id:'worldrim',name:'The Worldrim',sub:'The cliffs at the edge of the world, where the aurora touches the ground',lv:[191,200],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:191,fog:0x2a3a4a,hemi:0xc8f0ff,c1:0x24303e,c2:0x1a222c,xn:9}];
+const NB=BIOMES.length,GB=7,RB=8,FB=9,SB=10,XB=11,XNB=16;// biome count (26), XB = first Build M outer region, XNB = first Build DD region; the Duskcrown, Rimefall, Mirelight Fen and Sundered Heights indices
 const BWS=new Float32Array(NB);
 function biomeW(x,z,out){out=out||BWS;const D=Math.max(Math.abs(x),Math.abs(z));for(let k=XB;k<NB;k++)out[k]=0;
-  if(D>XM.d1+24){for(let k=0;k<XB;k++)out[k]=0;xmW(x,z,out,1);return out;}// deep in the outer shell: only the new regions
+  if(D>XN.d1+24){for(let k=0;k<XNB;k++)out[k]=0;xnW(x,z,out,1);return out;}// Build DD: deep in the second shell: only its regions
+  if(D>XM.d1+24){for(let k=0;k<XB;k++)out[k]=0;xmW(x,z,out,1);const nq=D<XN.d0-24?0:smooth(XN.d0,XN.d1,D+(fbm(x*0.007+911,z*0.007+433)-0.5)*48);if(nq>0){for(let k=0;k<XNB;k++)out[k]*=1-nq;xnW(x,z,out,nq);}return out;}// deep in the outer shell: only the new regions
   biomeW0(x,z,out);const nq=D<XM.d0-24?0:smooth(XM.d0,XM.d1,D+(fbm(x*0.007+611,z*0.007+233)-0.5)*48);if(nq>0){for(let k=0;k<XB;k++)out[k]*=1-nq;xmW(x,z,out,nq);}return out;}
 const XM_TW=new Float32Array(5);
 function xmW(x,z,out,q){const d=xmDeg(x,z)+(fbm(x*0.006+71,z*0.006+29)-0.5)*10;let sum=0;const tw=XM_TW;
   for(let b=0;b<5;b++){let dd=Math.abs(d-(b*XM.span+XM.span/2));dd=Math.min(dd,360-dd);tw[b]=smooth(XM.span/2+3,XM.span/2-3,dd);sum+=tw[b];}for(let b=0;b<5;b++)out[XB+b]=q*tw[b]/(sum||1);}
+const XN_TW=new Float32Array(10);
+function xnW(x,z,out,q){const d=xnDeg(x,z)+(fbm(x*0.005+171,z*0.005+129)-0.5)*8;let sum=0;const tw=XN_TW;
+  for(let b=0;b<10;b++){let dd=Math.abs(d-(b*XN.span+XN.span/2));dd=Math.min(dd,360-dd);tw[b]=smooth(XN.span/2+2.5,XN.span/2-2.5,dd);sum+=tw[b];}for(let b=0;b<10;b++)out[XNB+b]=q*tw[b]/(sum||1);}
 function biomeW0(x,z,out){const r=Math.hypot(x,z);const o=smooth(222,285,r+(fbm(x*0.01+3,z*0.01+9)-0.5)*44);out[0]=1-o;out[GB]=0;out[RB]=0;out[FB]=0;out[SB]=0;
   if(o<=0){for(let i=1;i<GB;i++)out[i]=0;return out;}
   const a=Math.atan2(z,x)+(fbm(x*0.006+7,z*0.006+3)-0.5)*0.9;let sum=0;
@@ -619,10 +652,22 @@ const BH=[coreH,
   (x,z)=>{const n=1-Math.abs(2*fbm(x*0.012+810,z*0.012+44)-1);return 2+n*n*16+(fbm(x*0.06+8,z*0.06+1)-0.5)*3;},// thorn: sharp ridged hills
   (x,z)=>{const n=fbm(x*0.006+905,z*0.006+212);return 4+smooth(0.42,0.46,n)*12+smooth(0.58,0.61,n)*10+(fbm(x*0.05+4,z*0.05+4)-0.5)*2;},// storm: stepped slate mesas
   (x,z)=>{const n=fbm(x*0.01+1010,z*0.01+330);return 2+Math.abs(Math.sin(x*0.03+z*0.012+n*5))*5+n*6;},// hollow: long bleached dune swells
-  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.009+1111,z*0.009+77)-1);let h=3+smooth(0.4,0.6,n)*15;const f=Math.abs(Math.sin(x*0.011+z*0.017+fbm(x*0.005,z*0.005)*6));h-=smooth(0.09,0.0,f)*9;return h+(fbm(x*0.08+1,z*0.08+3)-0.5)*2;}];// scar: black glass shelves split by deep rifts
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.009+1111,z*0.009+77)-1);let h=3+smooth(0.4,0.6,n)*15;const f=Math.abs(Math.sin(x*0.011+z*0.017+fbm(x*0.005,z*0.005)*6));h-=smooth(0.09,0.0,f)*9;return h+(fbm(x*0.08+1,z*0.08+3)-0.5)*2;},// scar: black glass shelves split by deep rifts
+  // Build DD: the Lv 101-200 regions
+  (x,z)=>{const n=fbm(x*0.007+1210,z*0.007+51);return 2+n*9+smooth(0.6,0.66,n)*6+(fbm(x*0.05+11,z*0.05+3)-0.5)*2.2;},// ashfall: broad ash swells with low scarps
+  (x,z)=>{const n=fbm(x*0.012+1310,z*0.012+77);const h=0.8+n*5+(fbm(x*0.07+2,z*0.07+8)-0.5)*1.2;const p=smooth(0.56,0.62,fbm(x*0.016+33,z*0.016+71));return h+(-1.9-h)*p;},// glassmire: glass flats and drowned pools
+  (x,z)=>{const n=fbm(x*0.01+1410,z*0.01+19);return 3+n*12+smooth(0.5,0.56,n)*4+(fbm(x*0.06+6,z*0.06+2)-0.5)*3;},// ironwood: rolling forest ground
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.007+1510,z*0.007+91)-1);let h=6+n*n*24;const cr=Math.abs(Math.sin(x*0.016-z*0.007+fbm(x*0.008+3,z*0.008)*5));h-=smooth(0.12,0.0,cr)*5;return h+(fbm(x*0.05+3,z*0.05+9)-0.5)*2.4;},// frostcrown: glacier ridges and crevasses
+  (x,z)=>{const n=fbm(x*0.009+1610,z*0.009+23);const r=Math.abs(Math.sin(x*0.02+z*0.02+n*6));return 2+n*7-smooth(0.25,0.0,r)*2.5+(fbm(x*0.06+1,z*0.06+5)-0.5)*1.8;},// shardlight: crystal basin floor with shallow grooves
+  (x,z)=>{const n=fbm(x*0.011+1710,z*0.011+61);const h=0.6+n*7;const p=smooth(0.52,0.6,fbm(x*0.013+91,z*0.013+13));return h+(-2.2-h)*p+(fbm(x*0.08+4,z*0.08+2)-0.5)*1.2;},// drowned: flooded ruins, wide water
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.008+1810,z*0.008+37)-1);let h=3+smooth(0.35,0.6,n)*12;const f=Math.abs(Math.sin(x*0.012-z*0.015+fbm(x*0.006,z*0.006)*5));h-=smooth(0.1,0.0,f)*6;return h+(fbm(x*0.07+5,z*0.07)-0.5)*2.2;},// emberwaste: basalt shelves cut by fire channels
+  (x,z)=>{const n=fbm(x*0.006+1910,z*0.006+83);return 2+Math.abs(Math.sin(x*0.025+n*4))*4+n*8+(fbm(x*0.05+2,z*0.05+7)-0.5)*2;},// spires: wind-scoured stone desert
+  (x,z)=>{let h=2+fbm(x*0.008+2010,z*0.008+29)*8;for(const [cx,cz,r] of XN_CRATERS){const d=Math.hypot(x-cx,z-cz);if(d<r*1.35)h+=d<r?-6*(1-(d/r)*(d/r)):5*Math.sin((d-r)/(r*0.35)*Math.PI);}return h+(fbm(x*0.06+1,z*0.06+1)-0.5)*1.8;},// starfall: crater field
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.007+2110,z*0.007+57)-1);return 4+smooth(0.3,0.7,n)*20+(fbm(x*0.05+9,z*0.05+3)-0.5)*3;}];// worldrim: high cliffs and ledges
 // flattened pads for the Farwatch hub and the Choir dungeon door
 const FLATS=[{x:-407,z:235,r:30,i:22},{x:GLOAM.door.x,z:GLOAM.door.z,r:18,i:9},{x:606,z:-350,r:32,i:24},{x:RIME.door.x,z:RIME.door.z,r:18,i:9},{x:-668,z:668,r:32,i:24},{x:668,z:668,r:32,i:24},{x:XR.fenDoor.x,z:XR.fenDoor.z,r:18,i:9},{x:XR.sunDoor.x,z:XR.sunDoor.z,r:18,i:9}]
 XM.regions.forEach(R=>{FLATS.push({x:R.hx,z:R.hz,r:32,i:24},{x:R.door.x,z:R.door.z,r:18,i:9});});FLATS.push({x:XM.gate.x,z:XM.gate.z,r:20,i:10});
+XN.regions.forEach(R=>{FLATS.push({x:R.hx,z:R.hz,r:32,i:24},{x:R.door.x,z:R.door.z,r:18,i:9});});FLATS.push({x:XN.portal.x,z:XN.portal.z,r:22,i:11});
 function rawH0(x,z){const w=biomeW(x,z);let h=0;for(let i=0;i<NB;i++)if(w[i]>0.001)h+=w[i]*BH[i](x,z);
   const D=Math.max(Math.abs(x),Math.abs(z));if(D>HALF-78)h+=smooth(HALF-78,HALF-22,D)*46*(0.55+0.45*fbm(x*0.03,z*0.03));// Build M: noise only near the edge
   return h;}
@@ -1593,8 +1638,8 @@ const PERKS={};
 // Build C: the multiplier stops growing at Lv 20 (x2.98), so 21-30 keeps climbing only with the base curve: ~85 same-level kills at Lv 21, ~100 at Lv 29.
 // Build J: past 30 the base curve keeps climbing plus +2% per level (~110 same-level kills at 31, ~150 at 49).
 // Build M: past 50 the late multiplier grows 0.008/level (was 0.02) so Lv 51-100 stay ~200-250 band kills per level; levels 1-50 are unchanged
-const xpNeed=l=>Math.round(80*Math.pow(l,1.6)*(balOn()?(l>5?1+1.98*Math.pow((Math.min(l,20)-5)/15,1.3):1):(l>=10?1+0.18*(Math.min(l,20)-9):1))*(l>30?1+0.02*(Math.min(l,50)-30)+0.008*Math.max(0,l-50):1));
-const MAXLVL=100;// Build M: 50 -> 100 (Build J: 30 -> 50). Raising it further is data: MAXLVL, XREG regions/dungeons, TEAMD bands (TD_BANDS), TIERS already reach 100+
+const xpNeed=l=>Math.round(80*Math.pow(l,1.6)*(balOn()?(l>5?1+1.98*Math.pow((Math.min(l,20)-5)/15,1.3):1):(l>=10?1+0.18*(Math.min(l,20)-9):1))*(l>30?1+0.02*(Math.min(l,50)-30)+0.008*Math.max(0,Math.min(l,100)-50):1));// Build DD: the band factor stops growing at 100
+const MAXLVL=200;// Build DD: 100 -> 200 (Build M: 50 -> 100, Build J: 30 -> 50). Raising it further is data: MAXLVL, XREG regions/dungeons, TEAMD bands (TD_BANDS), TIERS already reach 100+
 const SP_START=20,SP_LVL=25;
 const SP_HI=5;// extra skill points per level past 10 (the bigger skill caps need them), and again past 20
 const spGain=l=>SP_LVL+SP_HI*Math.max(0,Math.floor((l-1)/10));// points granted for reaching level l (+5 more per 10-level band past 10)
@@ -1610,7 +1655,8 @@ const eff=s=>s==='level'?P.level:((S.E&&S.E[s])||0);
 // breed scales the trainable attribute cap (Dunebred Strength 1.5x, Intelligence 0.6x, ...)
 /* ---------- TIERS (Build J): seven tiers across levels 1-100+. Each tier raises the trainable attribute/skill caps and unlocks tier-locked gear, implants and Weaves.
    Breakpoints are data: a further cap raise needs no change here. tierOfLv(level), itemTier(it) (gear: item level, implant: QL/5, disk: Weave level). */
-const TIERS=[null,{t:1,lv:1,n:'Dustborn',a:0,s:0},{t:2,lv:15,n:'Wayfinder',a:4,s:10},{t:3,lv:30,n:'Seamwalker',a:8,s:20},{t:4,lv:45,n:'Ironclad',a:14,s:35},{t:5,lv:60,n:'Stormcaller',a:20,s:50},{t:6,lv:80,n:'Vyrebound',a:28,s:70},{t:7,lv:100,n:'Reachlord',a:36,s:90}];
+const TIERS=[null,{t:1,lv:1,n:'Dustborn',a:0,s:0},{t:2,lv:15,n:'Wayfinder',a:4,s:10},{t:3,lv:30,n:'Seamwalker',a:8,s:20},{t:4,lv:45,n:'Ironclad',a:14,s:35},{t:5,lv:60,n:'Stormcaller',a:20,s:50},{t:6,lv:80,n:'Vyrebound',a:28,s:70},{t:7,lv:100,n:'Reachlord',a:36,s:90},
+  {t:8,lv:125,n:'Starbound',a:44,s:110},{t:9,lv:150,n:'Worldwalker',a:52,s:130},{t:10,lv:175,n:'Rimeborn',a:60,s:150},{t:11,lv:200,n:'Paragon',a:70,s:175}];// Build DD: Tiers 8-11 for Lv 101-200
 const TIER_MAX=TIERS.length-1;
 function tierOfLv(l){let t=1;for(let i=1;i<=TIER_MAX;i++)if((l||1)>=TIERS[i].lv)t=i;return t;}
 const pTier=()=>tierOfLv(P.level);
@@ -3695,7 +3741,7 @@ const BANK_SPOTS=[{id:'town',name:"Halden's Rest Bank",cx:0,cz:-11,cand:[[0,-11.
   {id:'cinderwell',name:'Cinderwell Bank',gate:'cinderwell',out:'cinderwell'},{id:'glassreach',name:'Glassreach Bank',gate:'glassreach',out:'glassreach'},
   {id:'farwatch',name:'Farwatch Bank',gate:'farwatch',out:'farwatch',cand:[[-415,234],[-414,229],[-401,244]]},
   {id:'hoarlight',name:'Hoarlight Bank',gate:'hoarlight',out:'hoarlight',cand:[[615,-359],[597,-341],[617,-343]]},
-  {id:'lanternmoor',name:'Lanternmoor Bank',out:'lanternmoor',minLv:31,cand:[[-677,677],[-659,659],[-659,677]]},{id:'sunderwatch',name:'Sunderwatch Bank',out:'sunderwatch',minLv:41,cand:[[659,677],[677,659],[659,659]]}].concat(XM.regions.map(R=>({id:R.hub,name:R.hn+' Bank',out:R.hub,minLv:R.lv[0],cand:[[R.hx+4,R.hz+9],[R.hx-5,R.hz+5],[R.hx+5,R.hz-4]]})));// Build M: the five outer hubs
+  {id:'lanternmoor',name:'Lanternmoor Bank',out:'lanternmoor',minLv:31,cand:[[-677,677],[-659,659],[-659,677]]},{id:'sunderwatch',name:'Sunderwatch Bank',out:'sunderwatch',minLv:41,cand:[[659,677],[677,659],[659,659]]}].concat(XM.regions.map(R=>({id:R.hub,name:R.hn+' Bank',out:R.hub,minLv:R.lv[0],cand:[[R.hx+4,R.hz+9],[R.hx-5,R.hz+5],[R.hx+5,R.hz-4]]}))).concat(XN.regions.map(R=>({id:R.hub,name:R.hn+' Bank',out:R.hub,minLv:R.lv[0],cand:[[R.hx+4,R.hz+9],[R.hx-5,R.hz+5],[R.hx+5,R.hz-4]]})));// Build M: the five outer hubs; Build DD: the ten Lv 101-200 hubs
 const BANKS=[];
 (function placeBanks(){const free=(x,z)=>!boxes.some(b=>x>b.x0-2.2&&x<b.x1+2.2&&z>b.z0-2.2&&z<b.z1+2.2)&&!circles.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2)&&!NPCS.some(n=>Math.hypot(n.x-x,n.z-z)<3.5)&&
     Math.hypot(x-TERMINAL.x,z-TERMINAL.z)>4&&Math.hypot(x-VENDOR.x,z-VENDOR.z)>4;
@@ -3798,7 +3844,7 @@ const PROPB=[];const PB_N=8,PB_S=WORLD/PB_N;// Build M: 8x8 buckets of 300 m in 
   const near=(x,z,d)=>CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<d)||OUTPOSTS.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+12)||Object.values(DUNGEONS).some(q=>Math.hypot(q.door.x-x,q.door.z-z)<16)||TSITES.some(t=>Math.hypot(t.x-x,t.z-z)<16);
   const W7=new Float32Array(NB);
   // ring regions sample an annulus (so their density does not thin out as the world grows); the outer Rimefall samples the whole square
-  function spots(bi,n,minW,pred){const out=[];let tries=0;const rM=bi<GB?440:bi===GB?670:0;while(out.length<n&&tries<n*40){tries++;let x,z;if(rM){const a=rr(0,6.2832),r=Math.sqrt(rr(235*235,rM*rM));x=Math.cos(a)*r;z=Math.sin(a)*r;}else{x=rr(-HALF+50,HALF-50);z=rr(-HALF+50,HALF-50);}if(Math.hypot(x,z)<235)continue;biomeW(x,z,W7);if(W7[bi]<minW)continue;if(near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
+  function spots(bi,n,minW,pred){const out=[];let tries=0;const rM=bi<GB?440:bi===GB?670:0;while(out.length<n&&tries<n*40){tries++;let x,z;if(rM){const a=rr(0,6.2832),r=Math.sqrt(rr(235*235,rM*rM));x=Math.cos(a)*r;z=Math.sin(a)*r;}else{x=rr(-XM_EDGE+50,XM_EDGE-50);z=rr(-XM_EDGE+50,XM_EDGE-50);}if(Math.hypot(x,z)<235)continue;biomeW(x,z,W7);if(W7[bi]<minW)continue;if(near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
   function emit(type,geo,mat,items,circleR){const buckets={};for(const it of items){const bx=clamp(Math.floor((it.x+HALF)/PB_S),0,PB_N-1),bz=clamp(Math.floor((it.z+HALF)/PB_S),0,PB_N-1);(buckets[bx+','+bz]=buckets[bx+','+bz]||[]).push(it);}
     for(const k in buckets){const L=buckets[k];const im=new THREE.InstancedMesh(geo,mat,L.length);L.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.sx,it.sy,it.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.setHex(it.c));
         if(it.cr)circles.push({x:it.x,z:it.z,r:it.cr});});
@@ -4595,7 +4641,18 @@ const DYNAS={
   seraph:{name:'The Dusk Seraph',sub:'herald of the Choir',t:'shardcaller',lv:19,at:gloamAt(310,515),col:0xe8e0ff,glow:0xb46bff,hp:11,scale:2.2,adds:{t:'tender',n:2},mech:{k:'shield',name:'Choir Veil',at:[0.65,0.3],t:'tender',n:3},ph:'Seraph Fledgling',uniq:'seraph_halo'},
   // Rimefall Expanse (Lv 21-30, Build C)
   rimeback:{name:'The Rimeback Colossus',sub:'glacier titan',t:'shambler',lv:24,at:rimeAt(30,760),col:0xc8dcec,glow:0x9fe8ff,hp:11,scale:1.7,adds:{t:'burrower',n:3},mech:{k:'slam',name:'Avalanche Stomp',every:8,r:8.5,delay:1.6,mult:2.7,enrage:0.3},ph:'Rimeback Calf',uniq:'rimeback_maul'},
-  palequeen:{name:'The Pale Matriarch',sub:'warden of the far drifts',t:'frostcaller',lv:29,at:rimeAt(170,740),col:0xf4f8fc,glow:0x6fe8ff,hp:12,scale:2.2,adds:{t:'sentinel',n:2},mech:{k:'shield',name:'Hoarfrost Veil',at:[0.65,0.3],t:'sentinel',n:3},ph:'Pale Fledgling',uniq:'pale_crown'}};
+  palequeen:{name:'The Pale Matriarch',sub:'warden of the far drifts',t:'frostcaller',lv:29,at:rimeAt(170,740),col:0xf4f8fc,glow:0x6fe8ff,hp:12,scale:2.2,adds:{t:'sentinel',n:2},mech:{k:'shield',name:'Hoarfrost Veil',at:[0.65,0.3],t:'sentinel',n:3},ph:'Pale Fledgling',uniq:'pale_crown'},
+  // Build DD: one dyna per Lv 101-200 band (positions on the second outer shell)
+  cinderjaw:{name:'Cinderjaw',sub:'ash-steppe tyrant',t:'slagcrusher',lv:106,at:xnAt(18,1470),col:0x4a3a34,glow:0xff8a3a,hp:12,scale:1.6,adds:{t:'ashprowler',n:3},mech:{k:'slam',name:'Ash Quake',every:8,r:8.5,delay:1.6,mult:2.7,enrage:0.3},ph:'Cinderjaw Whelp',uniq:'cinderjaw_maul'},
+  brinequeen:{name:'The Brine Queen',sub:'matriarch of the glass sea',t:'brinesinger',lv:116,at:xnAt(54,1470),col:0x2e5a56,glow:0x3affd8,hp:12,scale:2.2,adds:{t:'venomlancer',n:2},mech:{k:'shield',name:'Brine Veil',at:[0.65,0.3],t:'brinesinger',n:3},ph:'Brine Fledgling',uniq:'brine_diadem'},
+  ironantler:{name:'Old Ironantler',sub:'king of the iron herd',t:'ironstag',lv:126,at:xnAt(90,1470),col:0x6a5a48,glow:0xd8b060,hp:12,scale:1.8,adds:{t:'ironstag',n:3},mech:{k:'summon',name:'Herd Call',at:[0.7,0.4],t:'ironstag',n:3,enrage:0.25},ph:'Ironantler Calf',uniq:'ironantler_crown'},
+  frostmaw:{name:'Frostmaw',sub:'the glacier that walks',t:'icebulwark',lv:136,at:xnAt(126,1470),col:0xc8d8e8,glow:0x8ae8ff,hp:13,scale:1.7,adds:{t:'rimewolf',n:3},mech:{k:'slam',name:'Glacier Stomp',every:8,r:8.5,delay:1.6,mult:2.7,enrage:0.3},ph:'Frostmaw Shard',uniq:'frostmaw_fang'},
+  prismatrix:{name:'The Prismatrix',sub:'a mind of living crystal',t:'shardseer',lv:146,at:xnAt(162,1470),col:0x5a4a7a,glow:0xff7af0,hp:13,scale:2.2,adds:{t:'lightwarden',n:2},mech:{k:'pools',name:'Prism Burst',every:9,r:4,delay:1.7,mult:2.3,count:3},ph:'Prism Echo',uniq:'prismatrix_lens'},
+  tollkeeper:{name:'The Tollkeeper',sub:'last bell-ringer of the flood',t:'bloatbell',lv:156,at:xnAt(198,1470),col:0x3a5a4a,glow:0x9affc8,hp:13,scale:1.7,adds:{t:'drownedcantor',n:2},mech:{k:'summon',name:'Toll the Choir',at:[0.6,0.3],t:'drownedcantor',n:2},ph:'Toll Spawn',uniq:'tollkeeper_bell'},
+  slagtyrant:{name:'The Slag Tyrant',sub:'lord of the fire rivers',t:'basaltbrute',lv:166,at:xnAt(234,1470),col:0x3a2a26,glow:0xff4a1a,hp:14,scale:1.8,adds:{t:'magmahound',n:3},mech:{k:'slam',name:'Magma Quake',every:8,r:9,delay:1.6,mult:2.8,enrage:0.3},ph:'Slag Whelp',uniq:'slagtyrant_core'},
+  boneharp:{name:'The Bone Harp',sub:'a spire that learned to sing',t:'bonecaller',lv:176,at:xnAt(270,1470),col:0xc8b898,glow:0xffe08a,hp:14,scale:2.2,adds:{t:'howler',n:2},mech:{k:'shield',name:'Wind Veil',at:[0.65,0.3],t:'bonecaller',n:3},ph:'Harp Echo',uniq:'boneharp_strings'},
+  starmaw:{name:'Starmaw',sub:'what fell with the star',t:'meteorbrute',lv:186,at:xnAt(306,1470),col:0x3a3a4a,glow:0x9a8aff,hp:14,scale:1.8,adds:{t:'starhound',n:3},mech:{k:'pools',name:'Meteor Rain',every:9,r:4.2,delay:1.7,mult:2.4,count:3},ph:'Starmaw Fragment',uniq:'starmaw_heart'},
+  edgewarden:{name:'The Edgewarden',sub:'keeper of the last cliff',t:'edgebreaker',lv:196,at:xnAt(342,1470),col:0x2a3a4a,glow:0x5affb0,hp:15,scale:1.8,adds:{t:'aurorastalker',n:3},mech:{k:'slam',name:'World Quake',every:8,r:9,delay:1.6,mult:2.9,enrage:0.3},ph:'Edge Shard',uniq:'edgewarden_aegis'}};
 // spots: core dynas are fixed, region dynas sit inside their biome away from camps
 {const BI={};BIOMES.forEach((b,i)=>BI[b.id]=i);const deg={oasis:170,salt:315,canyon:250,scrap:128,glass:-6,ash:68};
   for(const k in DYNAS){const D=DYNAS[k];D.id=k;let p=D.at;if(D.biome){const a=deg[D.biome]*Math.PI/180;p=[Math.cos(a)*330,Math.sin(a)*330];}const s=freeSpot(p[0],p[1],2);D.x=s[0];D.z=s[1];
@@ -4612,7 +4669,18 @@ Object.assign(UNIQUES,{
   kings_breaker:{d:'dyna_hollowking',name:"Duskhorn King's Breaker",slot:'weapon',wt:'shotgun',lvl:15,dmgM:1.1,bonus:{wpn:20,str:8,hp:120}},
   seraph_halo:{d:'dyna_seraph',name:"Seraph's Halo",slot:'head',fam:'light',lvl:19,bonus:{psy:10,weave:22,en:100,evade:14}},
   rimeback_maul:{d:'dyna_rimeback',name:'Rimeback Maul',slot:'weapon',wt:'blade',lvl:24,dmgM:1.12,bonus:{wpn:32,str:13,hp:200}},
-  pale_crown:{d:'dyna_palequeen',name:"Pale Matriarch's Crown",slot:'head',fam:'light',lvl:29,bonus:{psy:16,weave:34,en:160,evade:20}}});
+  pale_crown:{d:'dyna_palequeen',name:"Pale Matriarch's Crown",slot:'head',fam:'light',lvl:29,bonus:{psy:16,weave:34,en:160,evade:20}},
+  // Build DD dyna drops (Lv 106-196)
+  cinderjaw_maul:{d:'dyna_cinderjaw',name:'Cinderjaw Maul',slot:'weapon',wt:'blade',lvl:106,dmgM:1.12,bonus:{wpn:120,str:48,hp:760}},
+  brine_diadem:{d:'dyna_brinequeen',name:"Brine Queen's Diadem",slot:'head',fam:'light',lvl:116,bonus:{psy:62,weave:132,en:640,evade:80}},
+  ironantler_crown:{d:'dyna_ironantler',name:'Ironantler Crown',slot:'head',fam:'heavy',lvl:126,bonus:{str:68,body:140,hp:960,power:14}},
+  frostmaw_fang:{d:'dyna_frostmaw',name:'Frostmaw Fang',slot:'weapon',wt:'rifle',lvl:136,dmgM:1.12,bonus:{wpn:150,sen:60,crit:9}},
+  prismatrix_lens:{d:'dyna_prismatrix',name:'Prismatrix Facet',slot:'armor',fam:'light',lvl:146,bonus:{int:78,weave:170,en:820,mx:6}},
+  tollkeeper_bell:{d:'dyna_tollkeeper',name:"Tollkeeper's Bell",slot:'weapon',wt:'rod',lvl:156,dmgM:1.12,bonus:{weave:190,psy:72,crit:10}},
+  slagtyrant_core:{d:'dyna_slagtyrant',name:'Slag Tyrant Core',slot:'armor',fam:'heavy',lvl:166,bonus:{sta:88,body:200,hp:1360,dr:4}},
+  boneharp_strings:{d:'dyna_boneharp',name:'Bone Harp Strings',slot:'hands',fam:'medium',lvl:176,bonus:{agi:90,wpn:180,aspd:6}},
+  starmaw_heart:{d:'dyna_starmaw',name:'Starmaw Heart-Plate',slot:'legs',fam:'medium',lvl:186,bonus:{agi:92,sen:80,hp:1500}},
+  edgewarden_aegis:{d:'dyna_edgewarden',name:"Edgewarden's Aegis",slot:'feet',fam:'heavy',lvl:196,bonus:{str:96,body:230,hp:1600,run:90}}});
 const DY={st:{},live:{},acc:0};
 function dyLoad(){let o={};try{o=JSON.parse(localStorage.getItem(DYNA_KEY)||'{}')||{};}catch(e){}for(const k in DYNAS){const r=o[k];DY.st[k]={until:r&&isFinite(r.until)?+r.until:0,ph:!!(r&&r.ph)};}}
 function dySave(){const o={};for(const k in DY.st)o[k]={until:DY.st[k].until,ph:DY.st[k].ph};lsSet(DYNA_KEY,JSON.stringify(o));}
@@ -4758,8 +4826,9 @@ const PANEL_TEX=texFrom(256,(x,y)=>{const u=x/256,v=y/256;// 4 m tile: 2x2 panel
   const st=pnoise(u*24,0.5,24,90);c*=1-Math.max(0,st-0.55)*0.6*(0.3+0.7*py);
   if(Math.abs(py-0.5)<0.07)c*=0.94;c+=(pnoise(u*64,v*64,64,93)-0.5)*0.06;return [c,c,c,1];});
 /* ---------- terrain: smooth normals from the height grid, slope/biome-blended colours and texture weights ---------- */
-const TW_B=[[1,0.05,0,0.3],[0.25,0.35,0.3,0.45],[0,0.6,0.35,0.6],[0.1,0.35,0.12,1],[0.15,0,0,0.9],[0.55,0.55,0.12,0.35],[0,0.05,0.7,0.25],[0.05,0.7,0.25,0.5],[0.5,0.2,0.7,0.2],[0.15,0.1,0.1,0.85],[0,0.65,0.4,0.55],[0.3,0.4,0.2,0.4],[0.05,0.45,0.2,0.7],[0,0.3,0.6,0.6],[0.85,0.1,0.1,0.25],[0,0.55,0.5,0.6]];
-const ROCK_B=[0x8a5238,0x6f8a8c,0x1c1614,0x4a4642,0x6a5a40,0x8c3e28,0xa8a090,0x3e3852,0x6a7c90,0x3a4a3a,0x2a1a1c,0x4a6a5e,0x5a3a4a,0x3c404c,0xb8aa8c,0x241c2c];
+const TW_B=[[1,0.05,0,0.3],[0.25,0.35,0.3,0.45],[0,0.6,0.35,0.6],[0.1,0.35,0.12,1],[0.15,0,0,0.9],[0.55,0.55,0.12,0.35],[0,0.05,0.7,0.25],[0.05,0.7,0.25,0.5],[0.5,0.2,0.7,0.2],[0.15,0.1,0.1,0.85],[0,0.65,0.4,0.55],[0.3,0.4,0.2,0.4],[0.05,0.45,0.2,0.7],[0,0.3,0.6,0.6],[0.85,0.1,0.1,0.25],[0,0.55,0.5,0.6],
+  [0.3,0.4,0.2,0.5],[0.25,0.35,0.3,0.45],[0.15,0.1,0.1,0.85],[0.5,0.2,0.7,0.2],[0,0.55,0.5,0.6],[0.15,0.1,0.1,0.85],[0,0.65,0.4,0.55],[0.85,0.1,0.1,0.25],[0,0.3,0.6,0.6],[0.05,0.45,0.2,0.7]];// Build DD: the ten Lv 101-200 regions
+const ROCK_B=[0x8a5238,0x6f8a8c,0x1c1614,0x4a4642,0x6a5a40,0x8c3e28,0xa8a090,0x3e3852,0x6a7c90,0x3a4a3a,0x2a1a1c,0x4a6a5e,0x5a3a4a,0x3c404c,0xb8aa8c,0x241c2c,0x5a5450,0x3e6a66,0x4a3e34,0x8a9cb0,0x4a3a5a,0x34504a,0x2a1a16,0xa89878,0x26242e,0x2a3440];
 const TER={matTex:null,matPlain:null,orig:null};
 (function(){const nrm=new Float32Array(N1*N1*3),dcol=new Float32Array(N1*N1*3),tw=new Float32Array(N1*N1*4);const w=new Float32Array(NB);const rc=ROCK_B.map(c=>new THREE.Color(c));const c=new THREE.Color(),r=new THREE.Color();
   const H=(i,j)=>HG[clamp(j,0,SEG)*N1+clamp(i,0,SEG)];
@@ -6311,7 +6380,7 @@ const XREG=[
   const c={id:'xr_'+rid+i,name,x,z,lv:[clamp(L-1,lo,MAXLVL),clamp(L,lo,MAXLVL)],n:mix.length>3?7:6,mix,biome:bi,gate:undefined};initCamp(c);CAMPS.push(c);});})();
 (function xrProps(){const R=rng32(5521);const rr=(a,b)=>a+R()*(b-a);const pk=a=>a[Math.floor(R()*a.length)];const o=new THREE.Object3D(),col=new THREE.Color();const W=new Float32Array(NB);
   const near=(x,z,d)=>CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<d)||OUTPOSTS.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+12)||Object.values(DUNGEONS).some(q=>Math.hypot(q.door.x-x,q.door.z-z)<16);
-  function spots(bi,n,minW,pred){const out=[];let tries=0;while(out.length<n&&tries<n*30){tries++;const sx=bi===FB?-1:1,sz=R()<0.5?-1:1;const x=sx*rr(560,HALF-60),z=sz*rr(560,HALF-60);biomeW(x,z,W);if(W[bi]<minW||near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
+  function spots(bi,n,minW,pred){const out=[];let tries=0;while(out.length<n&&tries<n*30){tries++;const sx=bi===FB?-1:1,sz=R()<0.5?-1:1;const x=sx*rr(560,XM_EDGE-60),z=sz*rr(560,XM_EDGE-60);biomeW(x,z,W);if(W[bi]<minW||near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
   function emit(type,geo,mat,items){const buckets={};for(const it of items){const bx=clamp(Math.floor((it.x+HALF)/PB_S),0,PB_N-1),bz=clamp(Math.floor((it.z+HALF)/PB_S),0,PB_N-1);(buckets[bx+','+bz]=buckets[bx+','+bz]||[]).push(it);}
     for(const k in buckets){const L=buckets[k];const im=new THREE.InstancedMesh(geo,mat,L.length);L.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.sx,it.sy,it.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.setHex(it.c));if(it.cr)circles.push({x:it.x,z:it.z,r:it.cr});});
       im.frustumCulled=false;const [bx,bz]=k.split(',').map(Number);im.userData={x0:bx*PB_S-HALF,z0:bz*PB_S-HALF,type};scene.add(im);PROPB.push(im);}}
@@ -7026,7 +7095,7 @@ function XMB(){if(XMB.c)return XMB.c;const C=XMB.c=[
 // in the outer shell (band 0-4) or -1
 function xmBand0(x,z){return Math.max(Math.abs(x),Math.abs(z))>=XM.d0+20?xmBand(x,z):-1;}
 /* ---------- registries (called from game5 through expansionData) ---------- */
-function expansionData(){expansionData_j();expansionDataM();}
+function expansionData(){expansionData_j();expansionDataM();if(typeof expansionDataN==='function')expansionDataN();}// Build DD: game70 adds the Lv 101-200 bands
 function expansionDataM(){const BAND=XMB();const WT=['pistol','blade','rifle','shotgun','smg','rod','bow','emitter'];
   // Heartforge uniques (Lv 45-47) are the templates; bonuses scale with the item level
   const TPL={pistol:'ember_pistol',blade:'anvil_cleaver',rifle:'forge_rifle',shotgun:'forge_scatter',smg:'forge_twins',rod:'sovereign_rod',bow:'rift_bow',emitter:'heart_emitter'};
@@ -7142,7 +7211,7 @@ const XMCN=[['Gearfall','Rustwind Flats','Toppled Pylons','The Oxide Steps','Coi
 /* ---------- props: instanced per 300 m bucket (game13 PROPB culling), two to four kinds per region ---------- */
 (function xmProps(){const R=rng32(9133);const rr=(a,b)=>a+R()*(b-a);const pk=a=>a[Math.floor(R()*a.length)];const o=new THREE.Object3D(),col=new THREE.Color();const W=new Float32Array(NB);
   const near=(x,z,d)=>CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<d)||OUTPOSTS.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+12)||Object.values(DUNGEONS).some(q=>q.door&&Math.hypot(q.door.x-x,q.door.z-z)<16)||Math.hypot(XM.gate.x-x,XM.gate.z-z)<24;
-  function spots(b,n,minW,pred){const out=[];let tries=0;while(out.length<n&&tries<n*30){tries++;const [x,z]=xmAt(b*XM.span+rr(1,71),rr(XM.d0+10,HALF-70));biomeW(x,z,W);if(W[XB+b]<minW||near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
+  function spots(b,n,minW,pred){const out=[];let tries=0;while(out.length<n&&tries<n*30){tries++;const [x,z]=xmAt(b*XM.span+rr(1,71),rr(XM.d0+10,XN.d0-30));biomeW(x,z,W);if(W[XB+b]<minW||near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
   function emit(type,geo,mat,items){const buckets={};for(const it of items){const bx=clamp(Math.floor((it.x+HALF)/PB_S),0,PB_N-1),bz=clamp(Math.floor((it.z+HALF)/PB_S),0,PB_N-1);(buckets[bx+','+bz]=buckets[bx+','+bz]||[]).push(it);}
     for(const k in buckets){const L=buckets[k];const im=new THREE.InstancedMesh(geo,mat,L.length);L.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.sx,it.sy,it.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.setHex(it.c));if(it.cr)circles.push({x:it.x,z:it.z,r:it.cr});});
       im.frustumCulled=false;const [bx,bz]=k.split(',').map(Number);im.userData={x0:bx*PB_S-HALF,z0:bz*PB_S-HALF,type};scene.add(im);PROPB.push(im);}}
@@ -7195,7 +7264,7 @@ let xmGateAcc=0;function updXmGate(dt){if(DUN||!XMGATE)return;XMGATE.ring.rotati
 /* ---------- contracts and guards in the outer regions ---------- */
 function xrTypes(lv){if(lv>=51){const B=XMB()[clamp(Math.floor((Math.min(lv,100)-51)/10),0,4)];return B.en.filter(e=>!e.small).map(e=>e.k);}return xrTypes_j(lv);}
 function xrSpot(lv){if(lv<51)return xrSpot_j(lv);const L=clamp(lv,51,100),b=clamp(Math.floor((L-51)/10),0,4),f=(L-51-10*b)/10;
-  for(let i=0;i<20;i++){const [x,z]=xmAt(b*XM.span+clamp(f*XM.span+rand(-3,7),2,XM.span-2),rand(XM.d0+40,HALF-110));if(!OUTPOSTS.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+14))return {x,z};}
+  for(let i=0;i<20;i++){const [x,z]=xmAt(b*XM.span+clamp(f*XM.span+rand(-3,7),2,XM.span-2),rand(XM.d0+40,XN.d0-60));if(!OUTPOSTS.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+14))return {x,z};}
   const R=XM.regions[b];return {x:R.hx*0.97,z:R.hz*0.97};}
 function xrRegionName(lv){return lv>=51?BIOMES[XB+clamp(Math.floor((Math.min(lv,100)-51)/10),0,4)].name:xrRegionName_j(lv);}
 /* ---------- Weave ranks to 100 for all 14 professions: each profession's two highest lines gain five ranks each
@@ -7840,7 +7909,7 @@ function qOnKill(e){if(SIMP||!e||!(e.boss||e.dyna)||e.isCore)return;
 /* ---------- gathering nodes ---------- */
 const QNODE={ore:{n:'Rustvein Ore',sh:'Ore',verb:'Mine',ic:'🪨',mt:['ore']},bloom:{n:'Duskpetal',sh:'Bloom',verb:'Pick',ic:'🌺',mt:['bloom']},heap:{n:'Salvage Heap',sh:'Heap',verb:'Search',ic:'🔩',mt:['scrap','circuit']}};
 function qHash(a,b){let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;}
-function qNodeLv(b,x,z,h){if(b.outer&&b.lvAt)return clamp(b.lvAt(x,z),1,100);const lo=b.lv[0],hi=b.lv[1];return clamp(lo+Math.floor(h*(hi-lo+1)),1,100);}
+function qNodeLv(b,x,z,h){if(b.outer&&b.lvAt)return clamp(b.lvAt(x,z),1,MAXLVL);const lo=b.lv[0],hi=b.lv[1];return clamp(lo+Math.floor(h*(hi-lo+1)),1,MAXLVL);}
 function nodeAt(ix,iz){const h0=qHash(ix,iz);if(h0>0.55)return null;const x=(ix+0.2+0.6*qHash(ix+911,iz))*QCELL,z=(iz+0.2+0.6*qHash(ix,iz+577))*QCELL;
   if(Math.abs(x)>HALF-30||Math.abs(z)>HALF-30)return null;const p={x,z};if(inTown(p))return null;if(heightAt(x,z)<WATER_Y+0.4)return null;
   const q=new V3(x,0,z);collide(q,1.2);if(Math.hypot(q.x-x,q.z-z)>0.05)return null;
@@ -9543,14 +9612,25 @@ const POCKETS=[
   {id:'sorrel',hp:6.4,dmg:3.2,n:'Sorrel Thornmother',lv:70,bank:'briarwatch',t:'bloomhulk',col:0x5a3a4a,glow:0xff5ab4},
   {id:'tamsin',hp:4.6,dmg:3.1,n:'Tamsin Stormcaller',lv:80,bank:'galehold',t:'thunderhulk',col:0x4a5060,glow:0x7ad8ff},
   {id:'ossian',hp:3.9,dmg:3.3,n:'Ossian Bonelight',lv:90,bank:'sunhollow',t:'ossuarch',col:0xb8a888,glow:0xffd86a},
-  {id:'nihl',hp:3.3,dmg:3.4,n:'Nihl the Unlit',lv:100,bank:'lastlight',t:'scarbehemoth',col:0x2a2236,glow:0xb46aff}].filter(p=>ETYPES[p.t]||(p.t='brute'));
+  {id:'nihl',hp:3.3,dmg:3.4,n:'Nihl the Unlit',lv:100,bank:'lastlight',t:'scarbehemoth',col:0x2a2236,glow:0xb46aff},
+  // Build DD: Lv 110-200, one per new band
+  {id:'brann',hp:2.9,dmg:3.45,n:'Brann Ashcrown',lv:110,bank:'emberline',t:'slagcrusher',col:0x5a504a,glow:0xff8a3a},
+  {id:'ysmay',hp:2.6,dmg:3.5,n:'Ysmay of the Brine',lv:120,bank:'tidelock',t:'mirebloat',col:0x3e5a3e,glow:0x3affd8},
+  {id:'gorrin',hp:2.35,dmg:3.55,n:'Gorrin Ironbough',lv:130,bank:'rootiron',t:'rustboar',col:0x6a4a32,glow:0xd8b060},
+  {id:'hesta',hp:2.15,dmg:3.6,n:'Hesta Whitefall',lv:140,bank:'whitecrown',t:'icebulwark',col:0xc8d8e8,glow:0x8ae8ff},
+  {id:'quill',hp:2.0,dmg:3.65,n:'Quill the Refracted',lv:150,bank:'prismwatch',t:'geodebrute',col:0x5a5a7a,glow:0xff7af0},
+  {id:'odile',hp:1.85,dmg:3.7,n:'Odile Bellsong',lv:160,bank:'bellwater',t:'bloatbell',col:0x3a5a4a,glow:0x9affc8},
+  {id:'ragnor',hp:1.75,dmg:3.75,n:'Ragnor Cinderheart',lv:170,bank:'cinderkeep',t:'basaltbrute',col:0x3a2a26,glow:0xff4a1a},
+  {id:'sefa',hp:1.65,dmg:3.8,n:'Sefa Galehorn',lv:180,bank:'galespire',t:'spireback',col:0xb8a888,glow:0xffe08a},
+  {id:'oriel',hp:1.55,dmg:3.85,n:'Oriel Starfallen',lv:190,bank:'craterwatch',t:'meteorbrute',col:0x3a3a4a,glow:0x9a8aff},
+  {id:'vael',hp:1.5,dmg:3.9,n:'Vael at the Edge',lv:200,bank:'rimgate',t:'edgebreaker',col:0x2a3a4a,glow:0x5affb0}].filter(p=>ETYPES[p.t]||(p.t='brute'));
 const POCKET=Object.fromEntries(POCKETS.map(p=>[p.id,p]));
 const SYM={live:null,shrines:[],tab:'pat'};
 function symi(){const s=P.sym||(P.sym={});s.v=SYM_VER;s.kills=s.kills||{};s.got=s.got||{};s.made=s.made|0;s.sum=s.sum|0;return s;}
 function normSym(o){o=o&&typeof o==='object'?o:{};const k={};for(const id in o.kills||{})if(POCKET[id])k[id]=Math.max(0,o.kills[id]|0);const got={};for(const g in o.got||{}){const [l,sl]=g.split('|');if(SYM_LINES[l]&&IMPSLOTS.includes(sl))got[g]=1;}
   return {v:SYM_VER,kills:k,made:Math.max(0,o.made|0),sum:Math.max(0,o.sum|0),got};}
 function symFields(s){return {sym:normSym(s.sym)};}
-function symBand(lv){return clamp(Math.floor(lv/10)*10,10,100);}
+function symBand(lv){return clamp(Math.floor(lv/10)*10,10,MAXLVL);}
 function patName(o){const[id,k]=String(o.mt||'').split(':');const p=POCKET[id];if(!p)return 'Pattern piece';return k==='P'?'Pattern of '+p.n:p.n.split(' ')[0]+'\'s '+(SYM_PIECES[k]||'Piece');}
 function patIco(o){return String(o.mt||'').endsWith(':P')?'🧩':'🔸';}
 function patCount(id,k){const o=bag().find(x=>x.kind==='pat'&&x.mt===id+':'+k);return o?o.n:0;}
@@ -9762,7 +9842,7 @@ function rschAdd(n){const R=rschi();if(n<=0||rschDone())return 0;R.pool+=n;let u
   if(rschDone())R.pool=0;if(ups){try{calcStats();}catch(e){}}return n;}
 const _gainXpRsch=gainXp;
 gainXp=function(n){if(!(n>0)||P.xpLock)return _gainXpRsch(n);const R=rschi();if(rschDone())return _gainXpRsch(n);
-  const atCap=P.level>=MAXLVL;const div=atCap?n:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);return _gainXpRsch(n-div);};
+  const atCap=P.level>=Math.min(MAXLVL,typeof bandCapOf==='function'?bandCapOf(P):MAXLVL);/* Build DD: a team-gated level counts as the cap */const div=atCap?n:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);return _gainXpRsch(n-div);};
 const _statsForRsch=statsFor;
 statsFor=function(c){const s=_statsForRsch(c);if(!c||!c.rsch)return s;const r=k=>rschRank(k,c);
   if(r('dmg'))s.power=(s.power||0)+2*r('dmg');if(r('hp'))s.maxHp=Math.round(s.maxHp*(1+0.03*r('hp')));if(r('armor'))s.armor=Math.round(s.armor*(1+0.03*r('armor')));
@@ -9771,7 +9851,7 @@ const _enRegenCRsch=enRegenC;
 enRegenC=function(){return _enRegenCRsch()*(1+0.04*rschRank('regen'));};
 const _useAbilityRsch=useAbility;
 useAbility=function(i){const before=P.en;const out=_useAbilityRsch.apply(this,arguments);const k=rschRank('cost');if(k&&P.en<before)P.en=Math.min(S.maxEn,P.en+(before-P.en)*0.03*k);return out;};
-function openResearch(){const R=rschi();const cap=P.level>=MAXLVL,done=rschDone();
+function openResearch(){const R=rschi();const cap=P.level>=Math.min(MAXLVL,typeof bandCapOf==='function'?bandCapOf(P):MAXLVL),done=rschDone();
   let h=`<div class="stats">Divert some of the XP you earn into <b>research</b>: permanent bonuses that keep growing after the level cap. ${cap?'<b style="color:#ffd25a">You are at the level cap: all XP goes to research.</b>':'At the level cap, all XP goes to research automatically.'}</div>`;
   if(!cap)h+=`<div class="h4" style="margin-top:8px">XP into research</div><div class="tabs" style="margin:0">${[0,25,50,75,100].map(p=>`<button data-act="rspct" data-p="${p}" class="${R.pct===p?'on':''}">${p}%</button>`).join('')}</div>`;
   h+=`<div class="h4" style="margin-top:10px">Lines ${done?'· all complete':'· pool '+R.pool.toLocaleString()+' XP'}</div>`;
@@ -11466,6 +11546,383 @@ function procHtml(){if(!P.prof)return '';const R=procI();let h=`<div class="h4" 
 {const _sa=stage3Act;stage3Act=function(a,b){if(a==='procsel'){const D=b.dataset,pr=PROCS[D.k];if(pr&&procOk(pr)){const R=procI();if(pr.slot===1)R.a=pr.key;else R.b=pr.key;save();toast('⚡ '+pr.n+' slotted');}openResearch();return true;}return _sa.apply(this,arguments);};}
 function procExports(){return {PROCS,PROC_ROWS,PROC_SLOT,PR_CH,PR_ICD,PR_ST,procsOf,procI,procOk,procSlotted,procFire,procRoll,procAuto,procDesc,procHtml};}
 
+/* ================= Build DD (2026-12-01, Claude): LEVEL CAP 200 · ten regions in a second outer shell (Lv 101-200) =================
+   The world grew 2400 -> 3200 m (game1 XN): a second outer shell (max(|x|,|z|) ~1225-1520) split into ten 36-degree sectors, one region per
+   10-level band, running on from the far end of the Riftscar:
+     101 Ashfall Steppe (Emberline Post) · 111 Glasswater Mire (Tidelock) · 121 Ironwood Expanse (Rootiron Station) · 131 Frostveil Crown (Whitecrown Hold)
+     141 Shardlight Basin (Prismwatch) · 151 The Drowned Choirs (Bellwater Rest) · 161 Embervault Wastes (Cinderkeep) · 171 The Hollow Spires (Galespire)
+     181 Starfall Desolation (Craterwatch) · 191 The Worldrim (Rimgate Bastion, and the expansion portal)
+   Every band follows Build M's recipe: four or five enemy types (`XNBD()[b].en`, code-built from the shared rigs by `xnBuild`), two bosses, a solo
+   dungeon, six camps, props, a hub (quartermaster, contract terminal, bank, Save Point, Conduit), a 4-piece set, a weapon per weapon type, an ocular,
+   a relic heart and an exclusive Weave. Each band also has an element (`el`): its enemies deal and resist that damage type (Build DA).
+   Team gates: TD_BANDS 100-190 (the Riftscar dungeon at 100, then each band's dungeon in team mode). Weave ranks to 200 (the two lines Build M
+   extended get five more ranks each), absorb/damage-shield ranks to 200, Tier 8-11 perks, Tiers 8-11 (game2), a dyna per band (game17 data),
+   pocket bosses 110-200 (game45 data). Enemy health past 100 (`eHpK`) is extended from the level sims so time-to-kill stays flat.
+   Registries are built inside hoisted functions (game5 calls expansionData() -> expansionDataN() before this file runs). Exports `capNExports`. */
+function xnBuild(s){return function(){const c=s.c,g2=c[2];let R;
+  if(s.rig==='hound'){R=buildHound(c[0],c[1],g2,{lean:0.85,ears:0.3,tail:0.85});for(let i=0;i<3;i++)part(R.g,geoCone,MB(i%2?c[3]||g2:g2),(i-1)*0.2,1.0,-0.2-i*0.15,0.08,0.45,0.08);}
+  else if(s.rig==='hum'){R=buildHumanoid(c[0],c[1],g2,c[3]||0x8a7a6a,{robe:c[1],hood:c[0]});xmSpikes(R.g,s.n||4,2.2,0.3,[g2,c[3]||g2],0.06);}
+  else if(s.rig==='heavy'){R=buildHumanoid(c[0],c[1],g2,c[3]||0x7a6a62,{heavy:1,bulk:1.1,helm:c[1]});part(R.g,geoBox,M(c[1]),0,1.25,0.3,0.9,1.3,0.1);part(R.g,geoBox,MB(g2),0,1.35,0.36,0.5,0.5,0.05);}
+  else if(s.rig==='boss'){R=buildHumanoid(c[0],g2,c[3]||g2,0x8a7a6a,{heavy:1,bulk:1.14,helm:c[1],robe:c[1]});const h=part(R.g,new THREE.TorusGeometry(0.55,0.06,4,20),MB(g2),0,2.45,-0.15,1,1,1);xmSpikes(R.g,6,2.35,0.42,[g2,c[3]||g2],0.1);}
+  else if(s.rig==='golem'){R=buildGolem(c[0],c[1],g2);for(let i=0;i<4;i++)part(R.g,geoCone,MB(i%2?c[3]||g2:g2),(i-1.5)*0.4,2.8,-0.3,0.16,0.9,0.16);}
+  else if(s.rig==='mauler'){R=buildMauler();retint(R.g,c[0],0.8,g2);xmSpikes(R.g,s.n||6,2.5,0.6,[g2,c[3]||g2],0.14);if(s.big)part(R.g,geoIco,MB(g2),0,2.0,1.2,0.45,0.45,0.45);}
+  else if(s.rig==='grub'){R=buildGrub(c[0],c[1],g2);for(let i=1;i<5;i++){const S=R.segs[i];if(S)R.det.push(part(S.sg,cq().spike,MB(i%2?g2:c[3]||g2),0,S.r*0.85,0,0.07,0.34,0.07));}}
+  else {R=buildSkitter();retint(R.g,c[0],0.8,g2);part(R.g,geoIco,MB(g2),0,1.0,-0.2,0.3,0.35,0.3);}
+  return R;};}
+function XNBD(){if(XNBD.c)return XNBD.c;const E=(k,name,rig,c,o)=>Object.assign({k,name,rig,c},o);const C=XNBD.c=[
+  {rid:'ashfall',el:'fire',acc:0xff8a3a,acc2:0xffd27a,col:[0x5e5854,0x34302c],
+    en:[E('ashprowler','Ash Prowler','hound',[0x5a524e,0x2a2422,0xff8a3a,0xffd27a],{ai:'blink',hp:78,dmg:12,desc:'An ember-eyed hound that blinks through the ash fall'}),
+      E('cinderhierophant','Cinder Hierophant','hum',[0x4a3a34,0x2a1e1a,0xff8a3a,0x9a7a6a],{ai:'kite',hp:58,dmg:11,ranged:true,desc:'Keeps its distance and calls down burning cinders'}),
+      E('slagcrusher','Slag Crusher','golem',[0x5a504a,0x2a2220,0xff6a1a],{ai:'charge',hp:170,dmg:19,desc:'Winds up, then charges through the ash'}),
+      E('emberwarden','Ember Warden','heavy',[0x6a5e58,0x3a302c,0xff8a3a],{ai:'ward',hp:104,dmg:8,ranged:true,desc:'Shields nearby allies in Ember Wards (-60% damage taken). Kill it first'})],
+    boss:[{k:'ashmarshal',name:'Ash-Marshal Kesra',b:xnBuild({rig:'boss',c:[0x4a3a34,0x2a1e1a,0xff8a3a,0xffd27a]}),hp:1620,dmg:20,sc:1.8,intro:'She leaps through the ash to you. Keep moving!',
+        mech:[['blinkslam','Ember Leap'],['pools','Ashfall'],['adds','Prowler Pack','ashprowler']]},
+      {k:'pyrewyrm',name:'The Pyre Wyrm',b:xnBuild({rig:'mauler',c:[0x4a2a22,0x2a1612,0xff6a1a,0xffd27a],n:8,big:1}),hp:1900,dmg:21,sc:2.05,intro:'When it breathes, run IN to the cool ring at its feet!',
+        mech:[['nova','Pyre Breath'],['cross','Fire Lines'],['adds','Hierophants','cinderhierophant'],['enrage','White Heat']]}],
+    dun:{id:'ashkeep',name:'Ashkeep Bastion',sub:'A burnt-out Combine fortress under the Ashfall Steppe',desc:'The last Combine fort of the Steppe burned for a hundred years and is still warm. Ash-Marshal Kesra holds its walls, and the Pyre Wyrm sleeps in the furnace below.',
+      tex:'panel',lay:['hall','machine','forge','machine','arena','shaft','machine','arena'],cor:['gate','corr','vents','plates','corr','gate','corr'],
+      rooms:['Burnt Gate','Muster Hall','The Cinder Forge','Signal Gallery','The Marshal\'s Yard','Ash Shaft','Furnace Stair','The Pyre Furnace'],
+      floor:0x4a4440,wall:0x5a5048,trim:0x2a2220,fog:0x2e2420,sky:[0x2a1a14,0xff8a3a],water:0x8a3a1a,name2:'Scorched fortress halls, ember light'},
+    set:['Ashmarshal',['Ashmarshal Helm','Ashmarshal Cuirass','Ashmarshal Gauntlets','Ashmarshal Greaves']],
+    w:['Emberline Sidearm',"Kesra's Brand",'Steppe Longrifle','Ashstorm Scattergun','Twin Embers','Rod of Cinders','Ashwind Bow','Pyre-Heart Emitter'],lens:'Ashsight Lens',relic:'Heart of the Pyre Wyrm',
+    xw:{id:'ashtempest',name:'Ash Tempest',icon:'🌋',color:0xff8a3a,txt:'a whirl of burning ash'},
+    props:[['trunk',0x2a2422,0x4a3e38,'dead trees'],['rock',0x5a5450,0x6a625e,'ash boulders'],['crystal',0xff8a3a,0xffd27a,'embers'],['ruin',0x4a4440,0x6a5e58,'fort ruins']]},
+  {rid:'glassmire',el:'chem',acc:0x3affd8,acc2:0x9affe0,col:[0x3e6a66,0x22403e],
+    en:[E('glassmaw','Glassmaw','grub',[0x3e6a66,0x1e3a36,0x3affd8,0x9affe0],{ai:'burrow',hp:80,dmg:13,desc:'Acid-jawed: burrows under the glass flats and bursts up beneath you'}),
+      E('brinesinger','Brine Singer','hum',[0x2e5a56,0x1e3a36,0x3affd8,0x8a9a8a],{ai:'heal',hp:58,dmg:8,ranged:true,desc:'Heals the most wounded enemy nearby. Kill it first'}),
+      E('mirebloat','Mire Bloat','mauler',[0x3e5a3e,0x223a22,0x9aff6a],{ai:'split',split:'mirespawn',hp:165,dmg:19,dt:'poison',desc:'Bursts into two Mirespawn when it dies'}),
+      E('mirespawn','Mirespawn','skitter',[0x4a6a4a,0x223a22,0x9aff6a],{hp:40,dmg:9,small:true,dt:'poison'}),
+      E('venomlancer','Venom Lancer','hum',[0x3e5a4a,0x1e3a2a,0x9aff6a,0x8a9a7a],{ai:'chill',hp:62,dmg:12,ranged:true,dt:'poison',desc:'Every hit snares you in venom; four stacks pin you in place'})],
+    boss:[{k:'tidemother',name:'The Tidemother',b:xnBuild({rig:'boss',c:[0x2e5a56,0x1e3a36,0x3affd8,0x9affe0]}),hp:1660,dmg:20,sc:1.85,intro:'Acid Tide falls on you. Keep moving, and kill her Brine Singers first!',
+        mech:[['pools','Acid Tide'],['adds','Brine Choir','brinesinger'],['blinkslam','Undertow'],['enrage','Riptide']]},
+      {k:'glassleviathan',name:'The Glass Leviathan',b:xnBuild({rig:'mauler',c:[0x3e6a66,0x1e3a36,0x3affd8,0x9affe0],n:8,big:1}),hp:1940,dmg:21,sc:2.1,intro:'Acid lines burst out from it. Stand in the gaps!',
+        mech:[['cross','Shatter Lines'],['slam','Leviathan Maw'],['adds','Glassmaw Brood','glassmaw'],['enrage','Breach']]}],
+    dun:{id:'sunkenlock',name:'The Sunken Lock',sub:'A flooded Combine sea-lock under the Glasswater Mire',desc:'The great lock that once held back the glass sea now lets it in. The Tidemother sings in its pump halls, and the Glass Leviathan circles the flooded basin at the bottom.',
+      tex:'panel',lay:['hall','flooded','machine','flooded','arena','machine','flooded','arena'],cor:['gate','vents','corr','bridge','corr','plates','corr'],
+      rooms:['Lock Gate','Spillway','Pump Hall','Brine Tanks','The Choir Basin','Valve Gallery','Floodway','The Leviathan Pool'],
+      floor:0x3a504c,wall:0x4a625e,trim:0x1e3a36,fog:0x1e3a38,sky:[0x123430,0x3affd8],water:0x2a8a7a,name2:'Flooded sea-lock, teal glass light'},
+    set:['Tidebound',['Tidebound Mask','Tidebound Coat','Tidebound Grips','Tidebound Waders']],
+    w:['Brine Pistol','Tidecutter','Mire Longrifle','Floodgate Scattergun','Twin Tides','Rod of the Lock','Glasswater Bow','Acid-Heart Emitter'],lens:'Tideglass Lens',relic:'Heart of the Leviathan',
+    xw:{id:'acidsurge',name:'Acid Surge',icon:'🧪',color:0x3affd8,txt:'a wave of acid glass'},
+    props:[['shard',0x3affd8,0x9affe0,'glass shards'],['rock',0x3e6a66,0x5a8a86,'glass slabs'],['reed',0x2e5a46,0x4a7a5a,'reeds'],['crystal',0x3affd8,0x9affe0,'glow buds']]},
+  {rid:'ironwood',el:'melee',acc:0xd8b060,acc2:0xffe08a,col:[0x5a5048,0x34302c],
+    en:[E('ironstag','Iron Stag','hound',[0x6a5a48,0x3a3028,0xd8b060,0xffe08a],{ai:'charge',hp:150,dmg:18,desc:'Lowers its iron antlers, then charges between the trunks'}),
+      E('barkseer','Barkseer','hum',[0x5a4a3a,0x34281e,0xd8b060,0x8a7a6a],{ai:'heal',hp:56,dmg:7,ranged:true,dt:'poison',desc:'Heals the most wounded enemy nearby with sap. Kill it first'}),
+      E('rustboar','Rustboar','mauler',[0x6a4a32,0x3a2a1a,0xd8b060],{ai:'split',split:'rustling',hp:160,dmg:18,desc:'Bursts into two Rustlings when it dies'}),
+      E('rustling','Rustling','skitter',[0x6a4a32,0x3a2a1a,0xd8b060],{hp:40,dmg:9,small:true}),
+      E('treewarden','Treewarden','golem',[0x4a4038,0x2a241e,0xd8b060],{ai:'ward',hp:110,dmg:9,desc:'Shields nearby allies in Ember Wards (-60% damage taken). Kill it first'})],
+    boss:[{k:'rootking',name:'Ossic the Rootking',b:xnBuild({rig:'boss',c:[0x5a4a3a,0x34281e,0xd8b060,0xffe08a]}),hp:1700,dmg:21,sc:1.9,intro:'He steps through the roots to you. Watch your back!',
+        mech:[['blinkslam','Root Step'],['pools','Iron Seed Fall'],['adds','Stag Herd','ironstag']]},
+      {k:'heartwoodtitan',name:'The Heartwood Titan',b:xnBuild({rig:'golem',c:[0x4a3a2a,0x2a1e14,0xd8b060,0xffe08a]}),hp:1980,dmg:22,sc:2.15,intro:'When it roots, run IN to the clearing at its feet!',
+        mech:[['nova','Rootquake'],['cross','Splinter Lines'],['adds','Treewardens','treewarden'],['enrage','Heartrot']]}],
+    dun:{id:'heartwood',name:'The Heartwood Hollow',sub:'A hollow under the oldest iron tree of the Expanse',desc:'Under the biggest tree in the Ironwood the roots open into halls. Ossic the Rootking keeps the hollow, and the Heartwood Titan is the tree\'s own heart, walking.',
+      tex:'rock',lay:['hall','cavern','garden','cavern','arena','chasm','garden','arena'],cor:['corr','bridge','gate','plates','corr','vents','corr'],
+      rooms:['Root Gate','Sap Galleries','Iron Grove','Rings of the Tree','The Rootking\'s Hall','The Hollow Drop','Seed Vault','The Heartwood'],
+      floor:0x4a3e34,wall:0x5a4a3e,trim:0x2a1e14,fog:0x2a2218,sky:[0x2a2014,0xd8b060],water:0x6a5a2a,name2:'Root-woven halls, amber sap light'},
+    set:['Ironbark',['Ironbark Helm','Ironbark Hauberk','Ironbark Gauntlets','Ironbark Greaves']],
+    w:['Rootiron Pistol',"Ossic's Axe",'Expanse Longrifle','Splinter Scattergun','Twin Thorns','Rod of Rings','Heartwood Bow','Sap-Heart Emitter'],lens:'Grainsight Lens',relic:'Heart of the Titan',
+    xw:{id:'ironsplinter',name:'Iron Splinter',icon:'🪵',color:0xd8b060,txt:'a storm of iron splinters'},
+    props:[['trunk',0x4a3e34,0x6a5a48,'iron trunks'],['canopy',0x6a4a32,0x8a6a42,'rust canopies'],['rock',0x5a5048,0x6a6058,'stones'],['crystal',0xd8b060,0xffe08a,'sap lamps']]},
+  {rid:'frostcrown',el:'cold',acc:0x8ae8ff,acc2:0xeaffff,col:[0xb8c8d8,0x7a8ea2],
+    en:[E('rimewolf','Rime Wolf','hound',[0xd8e4ee,0x8a9eb2,0x8ae8ff,0xeaffff],{ai:'blink',hp:80,dmg:13,desc:'A frost-furred wolf that blinks across the ice'}),
+      E('glaciermagus','Glacier Magus','hum',[0xa8bccc,0x6a7e92,0x8ae8ff,0xc8d4e0],{ai:'kite',hp:60,dmg:11,ranged:true,desc:'Keeps its distance and drops ice circles'}),
+      E('icebulwark','Ice Bulwark','golem',[0xc8d8e8,0x7a8ea2,0x8ae8ff],{ai:'charge',hp:175,dmg:19,desc:'Winds up, then charges across the glacier'}),
+      E('hoarbinder','Hoarbinder','hum',[0x8aa0b4,0x5a6e82,0x8ae8ff,0xb8c8d8],{ai:'chill',hp:64,dmg:12,ranged:true,desc:'Every hit chills you; four stacks freeze you in place'})],
+    boss:[{k:'crownwarden',name:'The Crown Warden',b:xnBuild({rig:'boss',c:[0xc8d8e8,0x7a8ea2,0x8ae8ff,0xeaffff]}),hp:1720,dmg:21,sc:1.9,intro:'Frost circles fall on you. Keep moving!',
+        mech:[['pools','Hailfall'],['adds','Glacier Magi','glaciermagus'],['blinkslam','Frost Step'],['enrage','Deep Winter']]},
+      {k:'whitewyrm',name:'The White Wyrm',b:xnBuild({rig:'mauler',c:[0xd8e4ee,0x8a9eb2,0x8ae8ff,0xeaffff],n:8,big:1}),hp:2000,dmg:22,sc:2.15,intro:'When it breathes frost, run IN to its feet!',
+        mech:[['nova','Frost Breath'],['cross','Icicle Lines'],['adds','Rime Pack','rimewolf'],['enrage','Avalanche']]}],
+    dun:{id:'crownvault',name:'The Crown Vault',sub:'A frozen Combine observatory on the roof of the world',desc:'The observatory that watched the sky from the Crown froze with its crew inside. The Crown Warden still guards the dome, and the White Wyrm nests in the ice under it.',
+      tex:'ice',lay:['hall','cavern','shaft','nave','arena','chasm','cavern','arena'],cor:['gate','bridge','corr','vents','bridge','corr','gate'],
+      rooms:['Frozen Gate','Ice Galleries','The Long Shaft','Star Nave','The Warden\'s Dome','The Crevasse','Wyrm Tunnels','The White Nest'],
+      floor:0xa8bccc,wall:0xc8d8e8,trim:0x5a6e82,fog:0x8a9eb2,sky:[0x3a5a7a,0x8ae8ff],water:0x5aa8d8,name2:'Frozen observatory, blue ice glow'},
+    set:['Whitecrown',['Whitecrown Circlet','Whitecrown Mantle','Whitecrown Mitts','Whitecrown Boots']],
+    w:['Frostbite Pistol','Wardenblade','Crown Longrifle','Hailstorm Scattergun','Twin Icicles','Rod of the Dome','Whitewind Bow','Rime-Heart Emitter'],lens:'Hoarsight Lens',relic:'Heart of the White Wyrm',
+    xw:{id:'whiteout',name:'Whiteout',icon:'❄️',color:0x8ae8ff,txt:'a blinding blizzard'},
+    props:[['spire',0xc8d8e8,0xeaf4fa,'ice spires'],['rock',0x9aaec2,0xb8c8d8,'frozen boulders'],['crystal',0x8ae8ff,0xeaffff,'ice crystals'],['shard',0xc8e8ff,0xeaffff,'icicles']]},
+  {rid:'shardlight',el:'rad',acc:0xff7af0,acc2:0xffc8f8,col:[0x4a4a6a,0x2a2a44],
+    en:[E('prismstalker','Prism Stalker','hound',[0x5a4a7a,0x2a2244,0xff7af0,0xffc8f8],{ai:'blink',hp:80,dmg:13,desc:'Bends the light around itself and strikes from behind'}),
+      E('shardseer','Shardseer','hum',[0x4a3a6a,0x2a2244,0xff7af0,0x8a7a9a],{ai:'kite',hp:60,dmg:11,ranged:true,desc:'Keeps its distance and drops crystal circles'}),
+      E('geodebrute','Geode Brute','golem',[0x5a5a7a,0x2a2a44,0xff7af0],{ai:'charge',hp:175,dmg:20,desc:'Winds up, then charges across the basin'}),
+      E('lightwarden','Lightwarden','heavy',[0x6a5a8a,0x3a2a54,0xff7af0],{ai:'ward',hp:110,dmg:9,ranged:true,desc:'Shields nearby allies in Ember Wards (-60% damage taken). Kill it first'})],
+    boss:[{k:'prismqueen',name:'Queen Ysolde of the Prism',b:xnBuild({rig:'boss',c:[0x5a4a7a,0x2a2244,0xff7af0,0xffc8f8]}),hp:1740,dmg:21,sc:1.9,intro:'She steps through the light to you. Watch your back!',
+        mech:[['blinkslam','Refraction Step'],['pools','Shard Rain'],['adds','Shardseers','shardseer']]},
+      {k:'radiantmonolith',name:'The Radiant Monolith',b:xnBuild({rig:'golem',c:[0x4a4a6a,0x2a2a44,0xff7af0,0xffc8f8]}),hp:2020,dmg:22,sc:2.2,intro:'When it flares, run IN to the shadow at its feet!',
+        mech:[['nova','Flare'],['cross','Beam Lines'],['adds','Lightwardens','lightwarden'],['enrage','Overcharge']]}],
+    dun:{id:'prismdeep',name:'The Prism Deep',sub:'A crystal mine at the bottom of the Shardlight crater',desc:'The Combine mined the crater for light-crystal until the crystal started mining them. Queen Ysolde rules the galleries, and the Radiant Monolith is the vein itself.',
+      tex:'rock',lay:['hall','cavern','shaft','cavern','arena','chasm','cavern','arena'],cor:['gate','corr','lasers','bridge','corr','vents','corr'],
+      rooms:['Mine Gate','Crystal Galleries','The Drop','Refraction Halls','The Queen\'s Facet','Shard Chasm','Light Vein','The Monolith'],
+      floor:0x3a3a54,wall:0x4a4a6a,trim:0x2a2244,fog:0x2a2238,sky:[0x2a1438,0xff7af0],water:0x8a3aa8,name2:'Crystal galleries, magenta light'},
+    set:['Prismward',['Prismward Visor','Prismward Shell','Prismward Grips','Prismward Treads']],
+    w:['Facet Pistol',"Ysolde's Edge",'Basin Longrifle','Prism Scattergun','Twin Facets','Rod of Light','Shardlight Bow','Prism-Heart Emitter'],lens:'Prismsight Lens',relic:'Heart of the Monolith',
+    xw:{id:'prismbreak',name:'Prism Break',icon:'💎',color:0xff7af0,txt:'a burst of splintered light'},
+    props:[['crystal',0xff7af0,0xffc8f8,'crystals'],['spire',0x6a5a8a,0x8a7aaa,'crystal spires'],['rock',0x4a4a6a,0x5a5a7a,'basin stones'],['shard',0xff9af4,0xffc8f8,'glints']]},
+  {rid:'drowned',el:'poison',acc:0x9affc8,acc2:0xe0fff0,col:[0x3a5a5a,0x203a3a],
+    en:[E('drownedcantor','Drowned Cantor','hum',[0x3a5a54,0x203a36,0x9affc8,0x7a8a82],{ai:'heal',hp:60,dmg:8,ranged:true,desc:'Heals the most wounded enemy nearby. Kill it first'}),
+      E('bellgrub','Bellgrub','grub',[0x4a6a5a,0x22403a,0x9affc8],{ai:'burrow',hp:84,dmg:13,desc:'Burrows through the silt and bursts up beneath you'}),
+      E('bloatbell','Bloatbell','mauler',[0x3a5a4a,0x203a2a,0x9affc8],{ai:'split',split:'silthatch',hp:168,dmg:19,desc:'Bursts into two Silthatches when it dies'}),
+      E('silthatch','Silthatch','skitter',[0x4a6a5a,0x22403a,0x9affc8],{hp:42,dmg:9,small:true}),
+      E('tidewraith','Tidewraith','hum',[0x2a4a44,0x102a26,0x9affc8,0x6a7a72],{ai:'chill',hp:64,dmg:12,ranged:true,desc:'Every hit drags you down; four stacks pin you in place'})],
+    boss:[{k:'bellmother',name:'The Bell-Mother',b:xnBuild({rig:'boss',c:[0x3a5a54,0x203a36,0x9affc8,0xe0fff0]}),hp:1760,dmg:21,sc:1.9,intro:'Blight circles fall on you. Keep moving, and kill her Cantors first!',
+        mech:[['pools','Blight Toll'],['adds','Drowned Choir','drownedcantor'],['blinkslam','Undertow'],['enrage','Last Toll']]},
+      {k:'sunkenhymn',name:'The Sunken Hymn',b:xnBuild({rig:'mauler',c:[0x2a4a44,0x102a26,0x9affc8,0xe0fff0],n:8,big:1}),hp:2040,dmg:22,sc:2.2,intro:'Lines of poisoned water burst from it. Stand in the gaps!',
+        mech:[['cross','Floodlines'],['slam','Drowning Maw'],['adds','Bellgrubs','bellgrub'],['enrage','Crescendo']]}],
+    dun:{id:'bellcathedral',name:'The Bell Cathedral',sub:'A drowned cathedral at the heart of the Drowned Choirs',desc:'Its bells still ring under the flood. The Bell-Mother leads the drowned choir, and the Sunken Hymn is the song itself, given a body.',
+      tex:'flag',lay:['hall','nave','flooded','nave','arena','flooded','nave','arena'],cor:['gate','corr','bridge','corr','vents','bridge','corr'],
+      rooms:['Flooded Narthex','The Long Nave','Bell Cistern','Choir Loft','The Mother\'s Chancel','Drowned Crypt','The Belfry Stair','The Sunken Choir'],
+      floor:0x3a4a44,wall:0x4a5a54,trim:0x203a36,fog:0x1e3430,sky:[0x123028,0x9affc8],water:0x2a7a5a,name2:'Drowned cathedral, green bell-light'},
+    set:['Bellwarden',['Bellwarden Hood','Bellwarden Robe','Bellwarden Wraps','Bellwarden Sandals']],
+    w:['Toll Pistol','Choirblade','Flood Longrifle','Bell Scattergun','Twin Tolls','Rod of Hymns','Drowned Bow','Hymn-Heart Emitter'],lens:'Floodsight Lens',relic:'Heart of the Sunken Hymn',
+    xw:{id:'blighttoll',name:'Blight Toll',icon:'🔔',color:0x9affc8,txt:'a poisoned bell-wave'},
+    props:[['ruin',0x4a5a54,0x6a7a74,'bell towers'],['reed',0x2e5a46,0x4a7a5a,'drowned reeds'],['rock',0x3a5a5a,0x4a6a6a,'silt stones'],['crystal',0x9affc8,0xe0fff0,'bell-lights']]},
+  {rid:'emberwaste',el:'fire',acc:0xff4a1a,acc2:0xffb040,col:[0x4a2a22,0x2a1612],
+    en:[E('magmahound','Magma Hound','hound',[0x5a2a1a,0x2a1208,0xff4a1a,0xffb040],{ai:'blink',hp:82,dmg:14,desc:'A molten hound that bursts out of the fire channels'}),
+      E('flamecaller','Flamecaller','hum',[0x5a2a1a,0x2a1208,0xff4a1a,0x9a6a5a],{ai:'kite',hp:60,dmg:12,ranged:true,desc:'Keeps its distance and drops fire circles'}),
+      E('basaltbrute','Basalt Brute','golem',[0x3a2a26,0x1a1210,0xff4a1a],{ai:'charge',hp:180,dmg:20,desc:'Winds up, then charges across the basalt'}),
+      E('cinderbinder','Cinderbinder','heavy',[0x4a2a22,0x2a1612,0xff4a1a],{ai:'ward',hp:112,dmg:9,ranged:true,desc:'Shields nearby allies in Ember Wards (-60% damage taken). Kill it first'})],
+    boss:[{k:'vaultlord',name:'Vault-Lord Agramon',b:xnBuild({rig:'boss',c:[0x5a2a1a,0x2a1208,0xff4a1a,0xffb040]}),hp:1780,dmg:22,sc:1.95,intro:'He leaps through the fire to you. Keep moving!',
+        mech:[['blinkslam','Magma Leap'],['pools','Fire Rain'],['adds','Magma Hounds','magmahound']]},
+      {k:'emberdrake',name:'The Ember Drake',b:xnBuild({rig:'mauler',c:[0x4a2a22,0x2a1612,0xff4a1a,0xffb040],n:8,big:1}),hp:2060,dmg:23,sc:2.2,intro:'When it roars, run IN to the cool ring at its feet!',
+        mech:[['nova','Inferno Roar'],['cross','Magma Lines'],['adds','Flamecallers','flamecaller'],['enrage','Eruption']]}],
+    dun:{id:'embervault',name:'The Embervault',sub:'A Combine geothermal vault under the Embervault Wastes',desc:'The vault that drew power from the fire rivers now drowns in them. Vault-Lord Agramon rules its forges, and the Ember Drake swims the magma at the bottom.',
+      tex:'basalt',lay:['hall','forge','machine','forge','arena','shaft','forge','arena'],cor:['gate','vents','corr','bridge','corr','vents','corr'],
+      rooms:['Vault Gate','Fire Channel','Turbine Hall','The Slag Forge','The Vault-Lord\'s Throne','Magma Shaft','Drake Tunnels','The Ember Pool'],
+      floor:0x3a2a26,wall:0x4a322a,trim:0x1a1210,fog:0x2a1410,sky:[0x2a0e08,0xff4a1a],water:0xff4a1a,name2:'Basalt forge halls, rivers of fire'},
+    set:['Embervault',['Embervault Helm','Embervault Plate','Embervault Fists','Embervault Sabatons']],
+    w:['Magma Pistol',"Agramon's Cleaver",'Waste Longrifle','Eruption Scattergun','Twin Flames','Rod of Magma','Fireline Bow','Magma-Heart Emitter'],lens:'Fireglass Lens',relic:'Heart of the Ember Drake',
+    xw:{id:'magmaburst',name:'Magma Burst',icon:'🔥',color:0xff4a1a,txt:'a fountain of magma'},
+    props:[['rock',0x2a1a16,0x3a2620,'basalt'],['spire',0x3a2a26,0x4a3630,'basalt columns'],['crystal',0xff4a1a,0xffb040,'fire vents'],['shard',0xff6a2a,0xffb040,'embers']]},
+  {rid:'spires',el:'melee',acc:0xffe08a,acc2:0xfff4d0,col:[0xa89a7a,0x6a5e4a],
+    en:[E('galeharrier','Gale Harrier','skitter',[0xb8a888,0x6a5e4a,0xffe08a],{ai:'blink',hp:80,dmg:13,dt:'energy',desc:'Rides the gale to strike from behind'}),
+      E('bonecaller','Bonecaller','hum',[0xc8b898,0x8a7a60,0xffe08a,0xb8a888],{ai:'heal',hp:58,dmg:8,ranged:true,dt:'rad',desc:'Heals the most wounded enemy nearby. Kill it first'}),
+      E('spireback','Spireback','mauler',[0xb8a888,0x6a5e4a,0xffe08a],{ai:'charge',hp:178,dmg:20,desc:'Lowers its horned back, then charges'}),
+      E('howler','Howler','hound',[0xd8c8a8,0x8a7a60,0xffe08a,0xfff4d0],{ai:'chill',hp:66,dmg:12,dt:'energy',desc:'Every howl staggers you; four stacks pin you in place'})],
+    boss:[{k:'spirekeeper',name:'The Spirekeeper',b:xnBuild({rig:'boss',c:[0xc8b898,0x8a7a60,0xffe08a,0xfff4d0]}),hp:1800,dmg:22,sc:1.95,intro:'Bone circles fall on you. Keep moving, and kill his Bonecallers first!',
+        mech:[['pools','Bonefall'],['adds','Bonecallers','bonecaller'],['blinkslam','Gale Step'],['enrage','Howling Gale']]},
+      {k:'hollowcolossus',name:'The Hollow Colossus',b:xnBuild({rig:'golem',c:[0xd8c8a8,0x8a7a60,0xffe08a,0xfff4d0]}),hp:2080,dmg:23,sc:2.25,intro:'Lines of wind burst from it. Stand in the gaps!',
+        mech:[['cross','Gale Lines'],['slam','Colossus Stamp'],['adds','Spirebacks','spireback'],['enrage','Shatterwind']]}],
+    dun:{id:'hollowspire',name:'The Hollow Spire',sub:'The tallest of the bone towers, hollowed into a fortress',desc:'Wind howls through every room of the tallest spire. The Spirekeeper guards its stair, and the Hollow Colossus sleeps at the top, where the wind is born.',
+      tex:'flag',lay:['hall','shaft','nave','shaft','arena','outdoor','nave','arena'],cor:['gate','corr','bridge','corr','bridge','gate','corr'],
+      rooms:['Spire Gate','The Wind Stair','Bone Nave','The Hollow Shaft','The Keeper\'s Landing','The Open Ledge','Gale Chapel','The Crown of Winds'],
+      floor:0x8a7a60,wall:0xa89a7a,trim:0x5a4e3a,fog:0x8a7a60,sky:[0x6a5a40,0xffe08a],water:0x8a8a6a,name2:'Bone tower halls, pale wind-light'},
+    set:['Galebone',['Galebone Mask','Galebone Vest','Galebone Gloves','Galebone Striders']],
+    w:['Gale Pistol','Bonereaver','Spire Longrifle','Gust Scattergun','Twin Gales','Rod of Winds','Howling Bow','Wind-Heart Emitter'],lens:'Galesight Lens',relic:'Heart of the Colossus',
+    xw:{id:'shatterwind',name:'Shatterwind',icon:'🌪️',color:0xffe08a,txt:'a cutting whirlwind'},
+    props:[['spire',0xd8c8a8,0xeee6d0,'bone spires'],['arch',0xc8b898,0xe0d4b8,'rib arches'],['rock',0xa89a7a,0xb8aa8a,'wind stones'],['reed',0xc8b070,0xd8c890,'dry grass']]},
+  {rid:'starfall',el:'rad',acc:0x9a8aff,acc2:0xd8d0ff,col:[0x2e2e3e,0x16161e],
+    en:[E('starhound','Starhound','hound',[0x3a3a4e,0x16161e,0x9a8aff,0xd8d0ff],{ai:'blink',hp:84,dmg:14,desc:'A star-iron hound that blinks between the craters'}),
+      E('voidseer','Voidseer','hum',[0x2e2e3e,0x16161e,0x9a8aff,0x6a6a7a],{ai:'kite',hp:62,dmg:12,ranged:true,desc:'Keeps its distance and calls down star circles'}),
+      E('meteorbrute','Meteor Brute','golem',[0x3a3a4a,0x16161e,0x9a8aff],{ai:'charge',hp:182,dmg:21,desc:'Winds up, then charges across the craters'}),
+      E('starwarden','Starwarden','heavy',[0x3a3a4e,0x1e1e2a,0x9a8aff],{ai:'ward',hp:114,dmg:9,ranged:true,desc:'Shields nearby allies in Ember Wards (-60% damage taken). Kill it first'})],
+    boss:[{k:'fallenherald',name:'The Fallen Herald',b:xnBuild({rig:'boss',c:[0x3a3a4e,0x16161e,0x9a8aff,0xd8d0ff]}),hp:1820,dmg:22,sc:1.95,intro:'He falls from the sky to you. Watch your back!',
+        mech:[['blinkslam','Starfall Step'],['pools','Meteor Shower'],['adds','Starhounds','starhound']]},
+      {k:'craterheart',name:'The Crater Heart',b:xnBuild({rig:'golem',c:[0x2e2e3e,0x16161e,0x9a8aff,0xd8d0ff]}),hp:2100,dmg:23,sc:2.3,intro:'When it pulses, run IN to its feet!',
+        mech:[['nova','Impact Pulse'],['cross','Star Lines'],['adds','Starwardens','starwarden'],['enrage','Supernova']]}],
+    dun:{id:'craterdeep',name:'The Crater Deep',sub:'The impact crater of the great fall, and what landed in it',desc:'Something fell here and burrowed. The Fallen Herald guards the tunnels it made, and the Crater Heart still beats at the bottom.',
+      tex:'basalt',lay:['hall','cavern','shaft','machine','arena','chasm','cavern','arena'],cor:['gate','corr','lasers','bridge','corr','vents','corr'],
+      rooms:['Crater Rim','Impact Tunnels','The Drop','Star-Iron Works','The Herald\'s Hollow','The Deep Rift','Molten Core Path','The Crater Heart'],
+      floor:0x2a2a36,wall:0x3a3a4a,trim:0x16161e,fog:0x1a1a28,sky:[0x14142a,0x9a8aff],water:0x5a4aa8,name2:'Star-iron tunnels, violet glow'},
+    set:['Starforged',['Starforged Helm','Starforged Plate','Starforged Gauntlets','Starforged Greaves']],
+    w:['Starfire Pistol',"Herald's Fall",'Crater Longrifle','Meteor Scattergun','Twin Stars','Rod of the Fall','Starfall Bow','Star-Heart Emitter'],lens:'Starsight Lens',relic:'Heart of the Crater',
+    xw:{id:'starfallw',name:'Falling Star',icon:'☄️',color:0x9a8aff,txt:'a falling star'},
+    props:[['rock',0x2a2a36,0x3a3a4a,'star-iron'],['spire',0x3a3a4e,0x4a4a5e,'impact shards'],['crystal',0x9a8aff,0xd8d0ff,'star glass'],['shard',0x8a7aff,0xd8d0ff,'stardust']]},
+  {rid:'worldrim',el:'energy',acc:0x5affb0,acc2:0xb0fff0,col:[0x24303e,0x101820],
+    en:[E('aurorastalker','Aurora Stalker','hound',[0x2a3a4a,0x101820,0x5affb0,0xb0fff0],{ai:'blink',hp:86,dmg:14,desc:'Rides the aurora down to strike from behind'}),
+      E('rimeseer','Rimseer','hum',[0x24303e,0x101820,0x5affb0,0x6a7a8a],{ai:'heal',hp:62,dmg:8,ranged:true,desc:'Heals the most wounded enemy nearby. Kill it first'}),
+      E('edgebreaker','Edgebreaker','mauler',[0x2a3a4a,0x101820,0x5affb0],{ai:'split',split:'edgeling',hp:176,dmg:21,desc:'Bursts into two Edgelings when it dies'}),
+      E('edgeling','Edgeling','skitter',[0x2a3a4a,0x101820,0x5affb0],{hp:44,dmg:10,small:true}),
+      E('surgecaster','Surgecaster','hum',[0x24303e,0x101820,0x5affb0,0x8a9aaa],{ai:'chill',hp:66,dmg:13,ranged:true,desc:'Every shock numbs you; four stacks pin you in place'})],
+    boss:[{k:'rimsovereign',name:'The Rim Sovereign',b:xnBuild({rig:'boss',c:[0x2a3a4a,0x101820,0x5affb0,0xb0fff0]}),hp:1840,dmg:23,sc:2.0,intro:'Aurora circles fall on you. Keep moving, and kill the Rimseers first!',
+        mech:[['pools','Aurora Fall'],['adds','Rimseers','rimeseer'],['blinkslam','Edge Step'],['enrage','Polar Storm']]},
+      {k:'worldserpent',name:'The World Serpent',b:xnBuild({rig:'mauler',c:[0x24303e,0x101820,0x5affb0,0xb0fff0],n:10,big:1}),hp:2140,dmg:24,sc:2.35,intro:'Lines of light burst from it. Stand in the gaps!',
+        mech:[['cross','Aurora Lines'],['slam','Serpent Coil'],['adds','Edgebreakers','edgebreaker'],['enrage','World\'s End']]}],
+    dun:{id:'rimfortress',name:'The Rim Fortress',sub:'A Combine fortress carved into the cliffs at the edge of the world',desc:'The last fortress before the edge of the world watched for something beyond it. The Rim Sovereign still holds it, and the World Serpent coils in the cliffs below.',
+      tex:'panel',lay:['hall','machine','outdoor','machine','arena','chasm','machine','arena'],cor:['gate','lasers','bridge','corr','bridge','vents','gate'],
+      rooms:['Rim Gate','Watch Halls','The Cliff Walk','Signal Engine','The Sovereign\'s Hall','The Edge','Serpent Stair','The Serpent\'s Coil'],
+      floor:0x24303e,wall:0x34404e,trim:0x101820,fog:0x14202a,sky:[0x0a1a2a,0x5affb0],water:0x2a8aaa,name2:'Cliff fortress, aurora light'},
+    set:['Rimwatch',['Rimwatch Helm','Rimwatch Coat','Rimwatch Gauntlets','Rimwatch Boots']],
+    w:['Aurora Pistol','Edgereaver','Rim Longrifle','Polar Scattergun','Twin Auroras','Rod of the Edge','Worldrim Bow','Aurora-Heart Emitter'],lens:'Aurorasight Lens',relic:'Heart of the World Serpent',
+    xw:{id:'auroracrash',name:'Aurora Crash',icon:'🌌',color:0x5affb0,txt:'a crash of aurora light'},
+    props:[['spire',0x24303e,0x34404e,'cliff stacks'],['rock',0x2a3440,0x3a4450,'rim stones'],['crystal',0x5affb0,0xb0fff0,'aurora shards'],['arch',0x34404e,0x44505e,'broken arches']]}];
+  C.forEach((B,b)=>{B.b=b;B.lo=101+10*b;B.hi=110+10*b;});return C;}
+/* ---------- registries (called from game33's expansionData before this file's top-level code runs) ---------- */
+function expansionDataN(){const BAND=XNBD();const WT=['pistol','blade','rifle','shotgun','smg','rod','bow','emitter'];
+  const TPL={pistol:'ember_pistol',blade:'anvil_cleaver',rifle:'forge_rifle',shotgun:'forge_scatter',smg:'forge_twins',rod:'sovereign_rod',bow:'rift_bow',emitter:'heart_emitter'};
+  const sc=(o,k)=>{const r={};for(const s in o)r[s]=Math.round(o[s]*k);return r;};
+  const MK={cross:(n)=>({t:'cross',name:n,every:12,first:6,len:7,gap:3.4,r:2.1,delay:1.6,mult:2.6,desc:'Strikes burst out in four lines from it (a + then an x). Stand in the gaps.'}),
+    slam:(n)=>({t:'slam',name:n,every:14,first:10,r:6,delay:1.6,mult:2.5,desc:'Telegraphed 6m slam around it. Get out.'}),
+    blinkslam:(n)=>({t:'blinkslam',name:n,every:11,first:6,r:5.5,delay:1.5,mult:2.6,desc:'It appears right next to you and slams a 5.5m circle. Get out.'}),
+    pools:(n)=>({t:'pools',name:n,every:11,first:5,r:3.8,delay:1.8,mult:2.3,count:3,desc:'Three circles fall on and around you. Move out.'}),
+    nova:(n)=>({t:'nova',name:n,every:20,first:14,safe:6,r:26,delay:2.6,mult:2.8,desc:'The whole hall burns except a 6m ring around it. Run IN.'}),
+    enrage:(n)=>({t:'enrage',name:n,at:0.2,dmg:1.55,cd:0.7,spd:1.2,desc:'Below 20% it enrages: harder, faster hits.'})};
+  for(const B of BAND){const dl=B.lo+3,D=B.dun,R=XN.regions[B.b],k=1+0.045*(B.b+5);
+    for(const e of B.en){const ranged=!!e.ranged,big=e.ai==='charge'||e.ai==='split';
+      const base={name:e.name,hi:true,xr:B.rid,dt:e.dt||B.el,hp:Math.round(e.hp*k),dmg:Math.round(e.dmg*k),atkCd:ranged?2.0:big?2.3:1.25,range:ranged?18:big?3.3:2.3,
+        speed:ranged?4.8:big?4.5:6.4,aggro:ranged?20:16,xp:e.small?0.5:(big?2.4:2.0)+0.1*(B.b+5),ranged,hitR:big?1.4:e.small?0.7:0.8,
+        h:big?2.6:ranged?1.9:1.2,build:xnBuild(e),scale:e.small?0.62:big?0.9:0.84};
+      if(e.ai)base.ai=e.ai;if(e.desc)base.desc=e.desc;if(e.split)base.split={t:e.split,n:2};if(e.ai==='charge')base.slow={mul:0.7,dur:2.5,name:'Staggered'};ETYPES[e.k]=base;}
+    B.boss.forEach((bo,i)=>{const L=i?dl+4:dl+1;ETYPES[bo.k]={name:bo.name,dt:B.el,hp:Math.round(bo.hp),dmg:bo.dmg,atkCd:i?2.0:1.9,range:i?4.8:4.2,speed:i?4.6:5.0,aggro:20,xp:i?20+B.b+5:15+B.b+5,ranged:false,hitR:i?1.6:1.0,h:i?2.6:1.9,build:bo.b,scale:bo.sc};
+      BOSSES[bo.k]={etype:bo.k,lvl:L,intro:bo.intro,mech:bo.mech.map(([t,n,a])=>t==='adds'?{t:'adds',name:n,at:i?[0.6]:[0.5],etype:a,n:2,lvl:L-1,desc:'Two '+ETYPES[a].name+'s join the fight.'}:MK[t](n))};});
+    const en=B.en.filter(e=>!e.small).map(e=>e.k);const pk=(a,lv)=>a.map(i=>[en[i%en.length],lv]);
+    DUNGEONS[D.id]={id:D.id,name:D.name,sub:D.sub,lvl:[dl,dl+4],minLvl:dl,cap:dl+4,rec:dl+2,door:{x:R.door.x,z:R.door.z},accent:B.acc,desc:D.desc,xn:B.b,
+      pal:{floor:D.floor,floor2:D.floor,wall:D.wall,trim:D.trim,glow:[B.acc,B.acc2],fog:D.fog,hemi:[0xe0e0f0,D.trim,0.7],plight:B.acc},
+      rooms:[{w:20,d:18,entry:true},{w:24,d:22,packs:[pk([0,0,1],dl)]},{w:26,d:24,packs:[pk([2,3],dl),pk([1,0],dl+1)]},{w:30,d:28,boss:B.boss[0].k},
+        {w:26,d:24,packs:[pk([2,1,3],dl+2)]},{w:26,d:24,packs:[pk([0,2,3,1],dl+3)]},{w:44,d:40,boss:B.boss[1].k,final:true}],
+      loot:{},modes:{solo:{hp:1,dmg:1,lvl:0},group:{hp:2.6,dmg:1.3,lvl:1,size:[2,6]}}};
+    const ids={w:[],set:[]};const p=D.id.slice(0,5)+'n_';
+    WT.forEach((wt,i)=>{const T=UNIQUES[TPL[wt]];const L=dl+1+(i>=5?2:1);const id=p+wt;UNIQUES[id]={d:D.id,name:B.w[i],slot:'weapon',wt,lvl:L,bonus:sc(T.bonus,L/46)};if(T.dmgM)UNIQUES[id].dmgM=T.dmgM;ids.w.push(id);});
+    const ST=['hf_helm','hf_plate','hf_gauntlets','hf_greaves'],SL=['head','armor','hands','legs'];
+    ST.forEach((t,i)=>{const T=UNIQUES[t];const L=dl+2+(i%2);const id=p+'set'+i;UNIQUES[id]={d:D.id,name:B.set[1][i],slot:SL[i],fam:T.fam,lvl:L,set:B.rid+'set',bonus:sc(T.bonus,L/46)};ids.set.push(id);});
+    UNIQUES[p+'lens']={d:D.id,name:B.lens,kind:'imp',slot:'eyes',ql:(dl+2)*5,bonus:sc(UNIQUES.forge_lens.bonus,(dl+2)/45)};
+    UNIQUES[p+'heart']={d:D.id,name:B.relic,kind:'imp',slot:'chest',ql:(dl+4)*5,relic:true,bonus:sc(UNIQUES.ember_heart.bonus,(dl+4)/48)};
+    UNIQUES[p+'disk']={d:D.id,kind:'disk',wid:B.xw.id};
+    SETS[B.rid+'set']={name:B.set[0],pieces:ids.set,bonus:{2:sc(SETS.forgeborn.bonus[2],(dl+2)/46),4:sc(SETS.forgeborn.bonus[4],(dl+2)/46)}};
+    DUNGEONS[D.id].loot[B.boss[0].k]={items:[ids.w[1],ids.w[0],ids.set[0],ids.set[2]]};
+    DUNGEONS[D.id].loot[B.boss[1].k]={items:ids.w.concat(ids.set,[p+'lens']),extraP:0.35,relic:p+'heart',relicP:0.07,disk:p+'disk',diskP:0.2};DUNGEONS[D.id].loot.trashP=0.03;
+    const sf=WEAVES.stillfrost;if(sf){const L=dl+2,X=B.xw,n=B.b+6;const m=Math.round((5.0*Math.pow(1.2,n))*10)/10,rad=12;
+      WEAVES[X.id]=Object.assign({},sf,{id:X.id,line:X.id,lvl:L,excl:D.id,name:X.name,icon:X.icon,cost:Math.round(110*Math.pow(1.15,n)),mult:m,radius:rad,root:4,color:X.color,
+        desc:'AoE: '+X.txt+' bursts from you, hitting every enemy within '+rad+'m for '+Math.round(m*100)+'% damage and rooting them for 4s.'});WEAVES[X.id].req=wreq('any',L);}}
+  validateDungeons();}
+/* ---------- hubs: quartermaster + contract terminal (bank / Save Point / Conduit come from OUTPOSTS + BANK_SPOTS) ---------- */
+const XN_HUBS=[];
+(function buildXnHubs(){const QM=['Quartermaster Rhea Ashby','Quartermaster Tolan Brine','Quartermaster Marek Root','Quartermaster Signe Hale','Quartermaster Cass Prism',
+    'Quartermaster Edda Bell','Quartermaster Voss Cinder','Quartermaster Ilya Gale','Quartermaster Juno Crater','Quartermaster Arden Rim'];
+  XN.regions.forEach((R,b)=>{const o=OUTPOSTS.find(q=>q.id===R.hub);if(!o)return;const B=XNBD()[b],col=R.pal;const y=heightAt(o.x,o.z);const g=new THREE.Group();g.position.set(o.x,y,o.z);
+    const H={vend:{x:o.x+8,z:o.z+1},term:{x:o.x,z:o.z-8.5}};
+    // signature beacon: a tall pylon with a ring and the band's glow
+    part(g,geoBox,M(col[1]),-8,5,-7,1.7,10,1.7);part(g,geoBox,M(col[2]),-8,10.3,-7,3.0,0.4,0.6);part(g,geoBox,M(col[2]),-8,10.3,-7,0.6,0.4,3.0);
+    const r=part(g,new THREE.TorusGeometry(1.5,0.12,4,18),MB(col[3]),-8,11.6,-7,1,1,1);r.rotation.x=Math.PI/2;part(g,geoIco,MB(col[3]),-8,11.6,-7,0.6,0.6,0.6);
+    boxes.push({x0:o.x-8.9,x1:o.x-7.1,z0:o.z-7.9,z1:o.z-6.1,y0:y,y1:y+10.5});
+    for(const [x,z] of [[-10,7],[10,-7],[7,10],[-7,-10],[11,5],[-3,11]]){part(g,geoBox,M(col[1]),x,1.3,z,0.25,2.6,0.25);part(g,geoIco,MB(col[3]),x,2.8,z,0.3,0.3,0.3);}
+    const v=H.vend;part(g,geoBox,M(col[0]),v.x-o.x+1.4,1.0,v.z-o.z,0.9,2,3.2);part(g,geoBox,M(col[2]),v.x-o.x+1.4,2.2,v.z-o.z,1.6,0.25,3.8);part(g,geoBox,MB(col[3]),v.x-o.x+0.9,1.5,v.z-o.z,0.05,0.4,2);
+    boxes.push({x0:v.x+0.9,x1:v.x+1.9,z0:v.z-1.6,z1:v.z+1.6,y0:y,y1:y+2.3});
+    const t=H.term;part(g,geoBox,M(0x2b3742),t.x-o.x,1.0,t.z-o.z-0.3,1.8,2,0.5);part(g,geoBox,MB(col[3]),t.x-o.x,1.5,t.z-o.z-0.04,1.4,0.9,0.05);
+    boxes.push({x0:t.x-0.9,x1:t.x+0.9,z0:t.z-0.55,z1:t.z-0.05,y0:y,y1:y+2});
+    scene.add(g);const bm=makeBeam(col[3],44,0.6,0.25);bm.position.set(o.x-8,y,o.z-7);
+    const Q=buildHumanoid(col[0],col[1],col[3],0x8a7a6a,{npc:1});Q.g.position.set(v.x,heightAt(v.x,v.z),v.z);Q.g.rotation.y=Math.atan2(o.x-v.x,o.z-v.z);scene.add(Q.g);circles.push({x:v.x,z:v.z,r:0.6});
+    XHUBS.push(R.hub);XN_HUBS.push(R.hub);const min=R.lv[0],nm=R.hn.toUpperCase();
+    HUBS.push({id:R.hub,o,vend:H.vend,term:H.term,vn:QM[b],tn:R.hn+' Contracts',title:nm+' QUARTERMASTER',
+      stock(list,L){list.push(genItem(L+1,'weapon',3,{wt:pick(wtAff(P.prof))}),genItem(L+1,pick(ASLOTS),3,{fam:PROF_FAM[P.prof]}),genImplant(Math.min(IMPQL_MAX(),L*5),null,3));
+        if(L>=min)list.push(genItem(L,'weapon',ASC,{wt:pick(wtAff(P.prof))}),genItem(L,pick(ASLOTS),ASC,{fam:PROF_FAM[P.prof]}),genImplant(Math.min(IMPQL_MAX(),L*5-2),null,ASC));
+        const ws=Object.values(WEAVES).filter(w=>w.lvl>=min&&w.lvl<=L+1&&(w.prof===P.prof||w.prof==='any')&&!w.excl&&!w.rare&&!w.starter&&(typeof wvVend!=='function'||wvVend(w)));if(ws.length){const dk=genDisk(pick(ws).id);if(dk)list.push(dk);}}});});})();
+/* ---------- camps: six per region (offset in degrees from the sector start, distance on the square ring) ---------- */
+const XN_CAMP=[[3,1345],[9,1455],[14,1300],[19,1480],[28,1330],[32,1445]];
+const XN_CN=[['Cinderfield','The Burnt Fort','Ember Hollow','Greyrain Ridge','The Ash Steps','Last Pyre'],['Brine Flats','The Humming Pools','Glass Shallows','Saltglass Ridge','The Drowned Lock','Tealwater'],
+  ['Rustcanopy','Ironroot Hollow','The Old Grove','Splinterfield','Sapwell','The Iron Ring'],['Frostfall','The White Steps','Glacier Mouth','Hoarfrost Ridge','The Ice Falls','Crownwatch'],
+  ['Prism Flats','The Glint Pits','Facet Ridge','Lightwell','The Bent Road','Shardfall'],['Bellwater Shallows','The Sunken Nave','Silt Steps','Choir Isle','The Green Flood','Last Toll'],
+  ['Magma Fields','The Fire Channels','Basalt Steps','Slagwell','The Burning Road','Cinder Gate'],['Howling Flats','The Bone Arches','Galespur','Windscar','The Pale Steps','Spire Shadow'],
+  ['The Long Crater','Star-Iron Field','Impact Ridge','Violet Hollow','The Shard Rain','Fallen Gate'],['Aurora Field','The Cliff Path','Edgewind','Rimstone','The Last Ledge','World\'s End']];
+(function xnCamps(){XNBD().forEach((B,b)=>{const mixes=B.en.filter(e=>!e.small).map(e=>e.k);
+  XN_CAMP.forEach(([off,D],i)=>{const [x,z]=xnAt(b*XN.span+off,D);const L=xnLv(x,z);const m=[mixes[i%mixes.length],mixes[(i+1)%mixes.length],mixes[(i+2)%mixes.length]];if(i>=4)m.push(mixes[(i+3)%mixes.length]);
+    const c={id:'xn_'+B.rid+i,name:XN_CN[b][i],x,z,lv:[clamp(L-1,B.lo,MAXLVL),clamp(L,B.lo,MAXLVL)],n:m.length>3?7:6,mix:m,biome:XNB+b,gate:undefined};initCamp(c);CAMPS.push(c);});});})();
+/* ---------- props: instanced per bucket (game13 PROPB culling), four kinds per region ---------- */
+(function xnProps(){const R=rng32(7741);const rr=(a,b)=>a+R()*(b-a);const pk=a=>a[Math.floor(R()*a.length)];const o=new THREE.Object3D(),col=new THREE.Color();const W=new Float32Array(NB);
+  const near=(x,z,d)=>CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<d)||OUTPOSTS.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+12)||Object.values(DUNGEONS).some(q=>q.door&&Math.hypot(q.door.x-x,q.door.z-z)<16)||Math.hypot(XN.portal.x-x,XN.portal.z-z)<26;
+  function spots(b,n,minW){const out=[];let tries=0;while(out.length<n&&tries<n*30){tries++;const [x,z]=xnAt(b*XN.span+rr(0.5,35.5),rr(XN.d0+10,HALF-70));biomeW(x,z,W);if(W[XNB+b]<minW||near(x,z,13))continue;out.push([x,z]);}return out;}
+  function emit(type,geo,mat,items){const buckets={};for(const it of items){const bx=clamp(Math.floor((it.x+HALF)/PB_S),0,PB_N-1),bz=clamp(Math.floor((it.z+HALF)/PB_S),0,PB_N-1);(buckets[bx+','+bz]=buckets[bx+','+bz]||[]).push(it);}
+    for(const k in buckets){const L=buckets[k];const im=new THREE.InstancedMesh(geo,mat,L.length);L.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.sx,it.sy,it.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.setHex(it.c));if(it.cr)circles.push({x:it.x,z:it.z,r:it.cr});});
+      im.frustumCulled=false;const [bx,bz]=k.split(',').map(Number);im.userData={x0:bx*PB_S-HALF,z0:bz*PB_S-HALF,type};scene.add(im);PROPB.push(im);}}
+  const lam=e=>new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,emissive:e||0});const bas=()=>new THREE.MeshBasicMaterial({color:0xffffff});
+  const gOct=new THREE.OctahedronGeometry(1,0),gDod=new THREE.DodecahedronGeometry(1,0),gTrunk=new THREE.CylinderGeometry(0.16,0.26,1,6),gArc=new THREE.TorusGeometry(1,0.12,4,10,Math.PI);
+  const Y=(x,z)=>heightAt(x,z);
+  const KIND={
+    trunk:(b,c1,c2)=>emit('xn_trunk'+b,gTrunk,lam(),spots(b,90,0.7).map(([x,z])=>{const h=rr(6,15);return {x,y:Y(x,z)+h/2,z,sx:rr(1.6,3),sy:h,sz:rr(1.6,3),rz:rr(-0.12,0.12),ry:rr(0,6),c:pk([c1,c2]),cr:0.7};})),
+    canopy:(b,c1,c2)=>emit('xn_canopy'+b,gDod,lam(),spots(b,80,0.7).map(([x,z])=>{const s=rr(3,6);return {x,y:Y(x,z)+rr(8,13),z,sx:s,sy:s*0.6,sz:s,ry:rr(0,6),c:pk([c1,c2])};})),
+    rock:(b,c1,c2)=>emit('xn_rock'+b,gDod,lam(),spots(b,180,0.6).map(([x,z])=>{const s=rr(0.6,2.8);return {x,y:Y(x,z)+s*0.25,z,sx:s*1.3,sy:s*0.6,sz:s,ry:rr(0,6),c:pk([c1,c2]),cr:s>1.9?s*0.8:0};})),
+    crystal:(b,c1,c2)=>emit('xn_crys'+b,gOct,bas(),spots(b,110,0.65).map(([x,z])=>{const s=rr(0.35,1.3);return {x,y:Y(x,z)+s*0.8,z,sx:s*0.6,sy:s*1.7,sz:s*0.6,rx:rr(-0.4,0.4),rz:rr(-0.4,0.4),c:pk([c1,c2])};})),
+    shard:(b,c1,c2)=>emit('xn_shard'+b,gOct,bas(),spots(b,90,0.65).map(([x,z])=>{const s=rr(0.2,0.6);return {x,y:Y(x,z)+rr(0.4,2.2),z,sx:s,sy:s*1.4,sz:s,ry:rr(0,6),c:pk([c1,c2])};})),
+    spire:(b,c1,c2)=>emit('xn_spire'+b,geoCone,lam(),spots(b,150,0.7).map(([x,z])=>{const h=rr(4,18),w=rr(0.6,1.8);return {x,y:Y(x,z)-0.3,z,sx:w,sy:h,sz:w,rx:rr(-0.2,0.2),rz:rr(-0.2,0.2),c:pk([c1,c2]),cr:h>8?w*0.7:0};})),
+    reed:(b,c1,c2)=>emit('xn_reed'+b,geoCone,lam(),spots(b,220,0.6).map(([x,z])=>{const h=rr(0.6,1.8);return {x,y:Y(x,z)+h/2,z,sx:0.22,sy:h,sz:0.22,rx:rr(-0.25,0.25),c:pk([c1,c2])};})),
+    ruin:(b,c1,c2)=>emit('xn_ruin'+b,geoBox,lam(),spots(b,70,0.7).map(([x,z])=>{const h=rr(2,9),w=rr(1.5,4);return {x,y:Y(x,z)+h/2-0.5,z,sx:w,sy:h,sz:w*rr(0.3,0.8),ry:rr(0,6),rz:rr(-0.1,0.1),c:pk([c1,c2]),cr:w*0.6};})),
+    arch:(b,c1,c2)=>emit('xn_arch'+b,gArc,lam(),spots(b,50,0.7).map(([x,z])=>{const s=rr(5,11);return {x,y:Y(x,z)-0.5,z,sx:s,sy:s*1.3,sz:s,ry:rr(0,6),c:pk([c1,c2])};}))};
+  XNBD().forEach((B,b)=>{for(const [k,c1,c2] of B.props)if(KIND[k])KIND[k](b,c1,c2);});})();
+/* ---------- the portal at the Worldrim (Lv 200): the way into the expansion (game71) ---------- */
+const XN_PORTAL=(function(){const p=XN.portal,y=heightAt(p.x,p.z);const g=new THREE.Group();g.position.set(p.x,y,p.z);g.rotation.y=Math.atan2(-p.x,-p.z);
+  part(g,geoBox,M(0x101820),-4.6,5.5,0,1.8,11,1.8);part(g,geoBox,M(0x101820),4.6,5.5,0,1.8,11,1.8);part(g,geoBox,M(0x24303e),0,11.4,0,11.2,1.4,2);
+  const ring=part(g,new THREE.TorusGeometry(3.6,0.24,6,32),MB(0x5affb0),0,5.2,0,1,1,1);const veil=part(g,new THREE.CircleGeometry(3.4,28),new THREE.MeshBasicMaterial({color:0x123a3a,transparent:true,opacity:0.8,side:THREE.DoubleSide}),0,5.2,0,1,1,1);
+  for(let i=0;i<8;i++){const a=i*0.785;part(g,geoBox,MB(0xb0fff0),Math.cos(a)*2.7,5.2+Math.sin(a)*2.7,0.1,0.18,0.9,0.08).rotation.z=a;}
+  scene.add(g);boxes.push({x0:p.x-5.6,x1:p.x+5.6,z0:p.z-1.3,z1:p.z+1.3,y0:y,y1:y+12});const bm=makeBeam(0x5affb0,70,0.9,0.22);bm.position.set(p.x,y,p.z);
+  return {x:p.x,z:p.z,g,ring,veil};})();
+function updXnPortal(dt){if(DUN||!XN_PORTAL)return;XN_PORTAL.ring.rotation.z-=dt*0.5;XN_PORTAL.veil.material.opacity=0.65+0.2*Math.sin(T*1.7);}
+{const _ub=updBanks;updBanks=function(dt){const r=_ub.apply(this,arguments);try{updXnPortal(dt);}catch(e){}return r;};}
+/* ---------- dungeon looks (game24 DTHEME/DLAY) ---------- */
+(function xnDunLooks(){const DIM=[[30,24],[40,32],[38,34],[38,30],[36,34],[40,32],[38,30],[48,44]];
+  for(const B of XNBD()){const D=B.dun,id=D.id;const L=[];D.lay.forEach((s,i)=>{const a={s,w:DIM[i][0],d:DIM[i][1]};if(s==='flooded'||s==='forge')a.y=-3;
+      if(i===2){a.n=D.rooms[i];a.pk=1;}else{a.o=i<2?i:i-1;a.nm=D.rooms[i];}
+      if(i===1)a.wing={side:-1,kind:'loot',w:16,d:14};if(i===3){a.bal=1;a.wing={side:-1,kind:'secret',w:14,d:12};}if(i===4)a.sc=true;if(i===5)a.wing={side:1,kind:'elite',w:16,d:14};
+      L.push(a);if(i<D.cor.length)L.push({c:D.cor[i],len:D.cor[i]==='bridge'?18:D.cor[i]==='vents'?14:12});});
+    DLAY[id]=L;const g=B.acc,g2=B.acc2;
+    DTHEME[id]={tex:D.tex,texS:0.2,wallH:9,floor:D.floor,floor2:D.floor,wall:D.wall,trim:D.trim,acc:g,glow:[g,g2,g],crack:g,crackK:1.0,
+      fog:D.fog,fogN:30,fogF:118,hemi:[0xe8e4f0,D.trim,0.82],dir:0.42,light:[g,g2,g],pit:g,water:D.water,lava:B.el==='fire',
+      part:{col:g2,size:0.18,vy:0.4,drift:0.32,add:true},shaft:g2,sky:D.sky,name:D.name2};}})();
+/* ---------- contracts, mission guards and region names for Lv 101-200 ---------- */
+const xnBandOf=lv=>clamp(Math.floor((Math.min(lv,200)-101)/10),0,9);
+function xnSpot(lv){const L=clamp(lv,101,200),b=xnBandOf(L),f=(L-101-10*b)/10;
+  for(let i=0;i<20;i++){const [x,z]=xnAt(b*XN.span+clamp(f*XN.span+rand(-2,4),1.5,XN.span-1.5),rand(XN.d0+50,HALF-110));if(!OUTPOSTS.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+14))return {x,z};}
+  const R=XN.regions[b];return {x:R.hx*0.985,z:R.hz*0.985};}
+{const _t=xrTypes;xrTypes=function(lv){if(lv>100)return XNBD()[xnBandOf(lv)].en.filter(e=>!e.small).map(e=>e.k);return _t.apply(this,arguments);};}
+{const _s=xrSpot;xrSpot=function(lv){if(lv>100)return xnSpot(lv);return _s.apply(this,arguments);};}
+{const _n=xrRegionName;xrRegionName=function(lv){if(lv>100)return BIOMES[XNB+xnBandOf(lv)].name;return _n.apply(this,arguments);};}
+/* ---------- Weave ranks to 200: the two lines per profession that Build M extended get five more ranks each
+   (line A at 104/124/144/164/184, line B at 114/134/154/174/194) ---------- */
+const XN_WLV=[[104,124,144,164,184],[114,134,154,174,194]];
+(function xnWeaves(){const pc=v=>Math.round(v*100)+'%';const tops={};
+  for(const w of Object.values(WEAVES)){if(!w.xm)continue;const t=tops[w.line];if(!t||w.tier>t.tier)tops[w.line]=w;}
+  for(const line in tops){const top=tops[line];const li=top.lvl>=100?1:0;let prev=top;const first=Object.values(WEAVES).filter(w=>w.line===line&&!w.excl).sort((a,b)=>a.tier-b.tier)[0]||top;const root=first.name.replace(/\s+[IVXL]+$/,'');
+    XN_WLV[li].forEach(lv=>{const w=Object.assign({},prev);delete w.req;w.tier=prev.tier+1;w.id=line+w.tier;if(WEAVES[w.id])w.id=line+'_n'+w.tier;w.lvl=lv;w.name=root+' '+XM_ROMAN(w.tier);w.xn=1;
+      let d=prev.desc||'';const rep=(k,f)=>{if(w[k]==null||typeof w[k]!=='number')return;const o=w[k];w[k]=f(o);d=d.split(pc(o)).join(pc(w[k]));};
+      rep('mult',v=>Math.round(v*1.2*100)/100);rep('pct',v=>Math.min(0.95,Math.round((v+0.04)*100)/100));rep('heal',v=>Math.min(0.6,Math.round((v+0.03)*100)/100));rep('hot',v=>Math.round((v+0.01)*100)/100);
+      if(w.kind==='petbuff'&&typeof w.dmg==='number'){const od=w.dmg,oh=w.hp;w.dmg=Math.round((od+0.3)*100)/100;w.hp=Math.round((oh+0.12)*100)/100;d=d.replace('+'+Math.round((od-1)*100)+'% bot damage','+'+Math.round((w.dmg-1)*100)+'% bot damage').replace(Math.round(oh*100)+'% more health',Math.round(w.hp*100)+'% more health');}
+      if(w.radius){const o=w.radius;w.radius=Math.min(12,o+0.5);d=d.split(o+'m').join(w.radius+'m');}if(w.root)w.root=Math.min(8,Math.round((w.root+0.5)*10)/10);
+      if(w.cost)w.cost=Math.round(w.cost*1.15);w.desc=d;w.req=wreq(w.prof,w.lvl);WEAVES[w.id]=w;prev=w;});}})();
+// absorb and damage shields (game68) up to 200
+(function xnShields(){const ABS=[112,130,148,166,184,200],DSL=[118,140,162,184,200];
+  for(const [prof,al,ai,an,dl,di,dn] of SH_NAMES){if(!PROFS[prof])continue;const [pa,pd]=SH_POT[prof]||[1,1];
+    const add=(line,icon,nm,lvs,i0,kind,f)=>lvs.forEach((L,j)=>{const i=i0+j,id='sh_'+line+(i+1);if(WEAVES[id])return;const w=Object.assign({id,line,tier:i+1,prof,lvl:L,name:nm[0]+' '+XM_ROMAN(i+1),icon,kind,fam:'self',simSkip:1,sh:1,range:0,needTarget:false},f(L,i));
+      w.req=wreq(prof,L);WEAVES[id]=w;SH_IDS.push(id);});
+    add(al,ai,an,ABS,SH_ABS_LV.length,'absorb',(L,i)=>{const v=shAbsV(L,i,pa);return {abs:v,dur:20,cd:24,cost:Math.round(14+L*0.9),color:0x7ad8ff,desc:`Absorb shield: soaks the next ${v} damage (after armour) for 20s. Recharge 24s.`};});
+    add(dl,di,dn,DSL,SH_DS_LV.length,'dshield',(L,i)=>{const k=Math.round(pd*(0.22+0.05*i)*100)/100;return {dsk:k,dur:90,cd:20,cost:Math.round(16+L*0.8),color:0xffa040,desc:`Damage shield (90s): every enemy that hits you takes ${Math.round(k*100)}% of your basic hit back.`};});}})();
+/* ---------- perks: Tier 8 / 9 / 10 perks on every line ----------
+   T8 "<X> Ascendance" 5 ranks (Tier 8, 22 points in the line, Lv 125-145), T9 "<X> Transcendence" 5 ranks (Tier 9, 27 points, Lv 150-170),
+   T10 "<X> Paragon" 1 rank (Tier 11, 32 points, Lv 200). */
+(function xnPerks(){for(const line in PERK_LINES){const m=Object.values(PERKS).find(p=>p.line===line&&p.tier===4);if(!m)continue;const X=m.name.replace(/\s+Mastery$/,'');const base=m.id.replace(/^m_/,'');
+  PERKS['t8_'+base]={id:'t8_'+base,line,tier:8,name:X+' Ascendance',icon:m.icon,ranks:5,mods:(r,c)=>m.mods(2*r,c),txt:m.txt,ab:null,tierReq:8,need:22,rstep:5};
+  PERKS['t9_'+base]={id:'t9_'+base,line,tier:9,name:X+' Transcendence',icon:m.icon,ranks:5,mods:(r,c)=>m.mods(2*r,c),txt:m.txt,ab:null,tierReq:9,need:27,rstep:5};
+  const k6=m.mods(6,null);const ex=k6.power==null?'power':k6.crit==null?'crit':'dr';const exv=ex==='power'?8:4;
+  PERKS['t10_'+base]={id:'t10_'+base,line,tier:10,name:X+' Paragon',icon:'🌟',ranks:1,mods:(r,c)=>{const o=m.mods(8*r,c);o[ex]=(o[ex]||0)+exv*r;return o;},txt:m.txt+', +{'+ex+'}'+(ex==='dr'?'% damage reduction':ex==='power'?'% power':'% crit'),ab:null,tierReq:11,need:32,rstep:5};}})();
+/* ---------- team gates 100-190: the Riftscar dungeon at 100, then each new band's dungeon in team mode ---------- */
+(function xnTeam(){const REQ=[
+    [{role:'tank',why:'The boss\'s heaviest blow must land on a tank'},{any:[{role:'healer'},{role:'support'}],why:'The pulse ticks the whole team down: bring a healer or a support'},{role:'pet',why:'Only a Dronewright\'s or a Riftbinder\'s construct can hold the seal while the team fights'}],'wright',['wright','binder']],
+    REQ2=[[{role:'tank',why:'The boss\'s heaviest blow must land on a tank'},{role:'healer',why:'The pulse bleeds the whole team'},{any:[{prof:'runner'},{prof:'shade'},{prof:'fist'}],why:'Only a fast striker (Glintrunner, Veilblade or Ironpalm) can cut the seal in time'}],'runner',['runner','shade','fist']],
+    REQ3=[[{any:[{prof:'vanguard'},{prof:'siege'}],why:'Only heavy armour (Vanguard or Siegebreaker) survives the boss\'s brand'},{any:[{prof:'mender'},{prof:'harm'}],why:'The storm needs a Mender\'s or an Anthemist\'s team heals'},{role:'control',why:'The charged adds must be held: bring a Vyreweaver or a Dreamshaper'}],'weaver',['weaver','mind']],
+    REQ4=[[{role:'tank',why:'The boss\'s brand would burn anyone but a tank'},{any:[{role:'healer'},{role:'support'}],why:'The glare scorches the whole team: bring a healer or a support'},{any:[{prof:'flux'},{prof:'wild'},{prof:'siege'}],why:'Only raw power (Fluxwright, Wildshifter or Siegebreaker) can shatter the seal'}],'flux',['flux','wild','siege']];
+  const R4=[REQ,REQ2,REQ3,REQ4];const scar=XMB()[4].dun;
+  const list=[{id:scar.id,name:scar.name+': Riftfall',sub:'Team dungeon · the Riftscar torn wide open',E:100,boss:'the Seal-Breaker'}].concat(XNBD().slice(0,9).map((B,i)=>({id:B.dun.id,name:B.dun.name+': '+['Inferno','High Tide','Deep Roots','Long Night','Prism Storm','Death Knell','Firestorm','Gale Crown','Starstorm'][i],sub:'Team dungeon · '+B.dun.sub.toLowerCase(),E:110+10*i})));
+  list.forEach((t,i)=>{if(TEAMD[t.id])return;const [req,prof,profs]=R4[i%4];const E=t.E;TD_BANDS.push(E);
+    TEAMD[t.id]={key:t.id,band:TD_BANDS.length,name:t.name,sub:t.sub,content:E,minLvl:E-3,lvl:3,minTeam:E>=150?4:3,req,
+      mech:{buster:{name:'Crushing Blow',every:11,first:6,mult:3.9+0.05*i},pulse:{name:'Searing Pulse',every:13,first:8,pct:0.27+0.005*i},adds:{name:'Reinforcements',at:[0.7,0.35],n:3},seal:{name:'The Seal',at:0.5,prof,profs,chan:5}}};});})();
+/* ---------- Tier up moments for Tiers 8-11 ---------- */
+Object.assign(XM_TFX,{8:{c:'#5affb0',h:0x5affb0,f:[523,659,784,1046,1318,1568,2093]},9:{c:'#ff7af0',h:0xff7af0,f:[440,554,659,880,1108,1318,1760,2217]},
+  10:{c:'#8ae8ff',h:0x8ae8ff,f:[392,494,587,784,988,1175,1568,1976]},11:{c:'#ffffff',h:0xffffff,f:[392,523,659,784,1046,1318,1568,2093,2637]}});
+(function(){const st=document.createElement('style');st.textContent=
+  '#tierFx.t8 .tfx-ring{border-color:#5affb0;box-shadow:0 0 44px #5affb0,inset 0 0 30px #5affb0}#tierFx.t8 .tfx-k{color:#9affd0;text-shadow:0 0 30px rgba(90,255,176,.95),0 3px 6px #000}'+
+  '#tierFx.t9 .tfx-ring{border-color:#ff7af0;box-shadow:0 0 44px #ff7af0,inset 0 0 30px #ff7af0}#tierFx.t9 .tfx-k{color:#ffb0f6;text-shadow:0 0 30px rgba(255,122,240,.95),0 3px 6px #000}'+
+  '#tierFx.t10 .tfx-ring{border-color:#8ae8ff;box-shadow:0 0 50px #8ae8ff,inset 0 0 34px #8ae8ff}#tierFx.t10 .tfx-k{color:#d0f6ff;text-shadow:0 0 30px #8ae8ff,0 3px 6px #000}'+
+  '#tierFx.t11 .tfx-ring{border-color:#fff;box-shadow:0 0 70px #fff,0 0 140px #5affb0,inset 0 0 44px #ffd25a}#tierFx.t11 .tfx-k{color:#fff;text-shadow:0 0 34px #ffd25a,0 0 70px #5affb0,0 3px 6px #000}';document.head.appendChild(st);})();
+{const _tu=tierUp;tierUp=function(t,lv){const el=$('#tierFx');if(el)el.classList.remove('t8','t9','t10','t11');return _tu.apply(this,arguments);};}
+// world map labels for the new regions (sector centres)
+XN.regions.forEach((R,b)=>{BIOMES[XNB+b].mapAt=xnAt(b*XN.span+XN.span/2,1375);});
+/* ---------- enemy health past Lv 100: keeps boss time-to-kill flat (calibrated from the level sims, see the handover) ---------- */
+const XN_HPK=[[100,1],[110,1.25],[120,1.55],[130,1.9],[140,2.3],[150,2.75],[160,3.25],[170,3.8],[180,4.4],[190,5.05],[200,5.75],[220,7.3]];
+function xnHpK(lv){if(lv<=100)return 1;let i=0;while(i<XN_HPK.length-2&&lv>XN_HPK[i+1][0])i++;const a=XN_HPK[i],b=XN_HPK[i+1];const f=(lv-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*f;}
+{const _ek=eHpK;eHpK=function(lv){if(!(lv>100)||!balOn())return _ek.apply(this,arguments);return _ek(100)*xnHpK(lv);};}
+function capNExports(){return {eHpK:l=>eHpK(l),XN,XNB,XNBD,xnLv,xnBand,xnAt,xnDeg,inXN,expansionDataN,xnBuild,XN_HUBS,XN_WLV,xnSpot,MAXLVL};}
+// smoke-test library counts leave out the Lv 101-200 ranks
+{const _c2=wv2Count,_c3=wv3Count;wv2Count=function(p){return _c2(p)-Object.values(WEAVES).filter(w=>w.prof===p&&w.xn&&!w.excl).length;};wv3Count=function(p){return _c3(p)-Object.values(WEAVES).filter(w=>w.prof===p&&w.xn&&!w.excl).length;};}
+// solo boss tuning (game35 SOLO_BK health / SOLO_BD damage), from the Lv 101-200 boss sims (target ~30 s like the Lv 51-100 dungeons)
+Object.assign(SOLO_BK,{ashkeep:0.214,sunkenlock:0.248,heartwood:0.205,crownvault:0.25,prismdeep:0.236,bellcathedral:0.246,embervault:0.208,hollowspire:0.23,craterdeep:0.277,rimfortress:0.21});
+Object.assign(SOLO_BD,{ashkeep:2.2,sunkenlock:2.3,heartwood:2.8,crownvault:1.9,prismdeep:2.2,bellcathedral:2.2,embervault:2.3,hollowspire:1.9,craterdeep:2.6,rimfortress:1.5});
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -11801,7 +12258,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>

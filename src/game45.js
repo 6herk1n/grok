@@ -28,14 +28,25 @@ const POCKETS=[
   {id:'sorrel',hp:6.4,dmg:3.2,n:'Sorrel Thornmother',lv:70,bank:'briarwatch',t:'bloomhulk',col:0x5a3a4a,glow:0xff5ab4},
   {id:'tamsin',hp:4.6,dmg:3.1,n:'Tamsin Stormcaller',lv:80,bank:'galehold',t:'thunderhulk',col:0x4a5060,glow:0x7ad8ff},
   {id:'ossian',hp:3.9,dmg:3.3,n:'Ossian Bonelight',lv:90,bank:'sunhollow',t:'ossuarch',col:0xb8a888,glow:0xffd86a},
-  {id:'nihl',hp:3.3,dmg:3.4,n:'Nihl the Unlit',lv:100,bank:'lastlight',t:'scarbehemoth',col:0x2a2236,glow:0xb46aff}].filter(p=>ETYPES[p.t]||(p.t='brute'));
+  {id:'nihl',hp:3.3,dmg:3.4,n:'Nihl the Unlit',lv:100,bank:'lastlight',t:'scarbehemoth',col:0x2a2236,glow:0xb46aff},
+  // Build DD: Lv 110-200, one per new band
+  {id:'brann',hp:2.9,dmg:3.45,n:'Brann Ashcrown',lv:110,bank:'emberline',t:'slagcrusher',col:0x5a504a,glow:0xff8a3a},
+  {id:'ysmay',hp:2.6,dmg:3.5,n:'Ysmay of the Brine',lv:120,bank:'tidelock',t:'mirebloat',col:0x3e5a3e,glow:0x3affd8},
+  {id:'gorrin',hp:2.35,dmg:3.55,n:'Gorrin Ironbough',lv:130,bank:'rootiron',t:'rustboar',col:0x6a4a32,glow:0xd8b060},
+  {id:'hesta',hp:2.15,dmg:3.6,n:'Hesta Whitefall',lv:140,bank:'whitecrown',t:'icebulwark',col:0xc8d8e8,glow:0x8ae8ff},
+  {id:'quill',hp:2.0,dmg:3.65,n:'Quill the Refracted',lv:150,bank:'prismwatch',t:'geodebrute',col:0x5a5a7a,glow:0xff7af0},
+  {id:'odile',hp:1.85,dmg:3.7,n:'Odile Bellsong',lv:160,bank:'bellwater',t:'bloatbell',col:0x3a5a4a,glow:0x9affc8},
+  {id:'ragnor',hp:1.75,dmg:3.75,n:'Ragnor Cinderheart',lv:170,bank:'cinderkeep',t:'basaltbrute',col:0x3a2a26,glow:0xff4a1a},
+  {id:'sefa',hp:1.65,dmg:3.8,n:'Sefa Galehorn',lv:180,bank:'galespire',t:'spireback',col:0xb8a888,glow:0xffe08a},
+  {id:'oriel',hp:1.55,dmg:3.85,n:'Oriel Starfallen',lv:190,bank:'craterwatch',t:'meteorbrute',col:0x3a3a4a,glow:0x9a8aff},
+  {id:'vael',hp:1.5,dmg:3.9,n:'Vael at the Edge',lv:200,bank:'rimgate',t:'edgebreaker',col:0x2a3a4a,glow:0x5affb0}].filter(p=>ETYPES[p.t]||(p.t='brute'));
 const POCKET=Object.fromEntries(POCKETS.map(p=>[p.id,p]));
 const SYM={live:null,shrines:[],tab:'pat'};
 function symi(){const s=P.sym||(P.sym={});s.v=SYM_VER;s.kills=s.kills||{};s.got=s.got||{};s.made=s.made|0;s.sum=s.sum|0;return s;}
 function normSym(o){o=o&&typeof o==='object'?o:{};const k={};for(const id in o.kills||{})if(POCKET[id])k[id]=Math.max(0,o.kills[id]|0);const got={};for(const g in o.got||{}){const [l,sl]=g.split('|');if(SYM_LINES[l]&&IMPSLOTS.includes(sl))got[g]=1;}
   return {v:SYM_VER,kills:k,made:Math.max(0,o.made|0),sum:Math.max(0,o.sum|0),got};}
 function symFields(s){return {sym:normSym(s.sym)};}
-function symBand(lv){return clamp(Math.floor(lv/10)*10,10,100);}
+function symBand(lv){return clamp(Math.floor(lv/10)*10,10,MAXLVL);}
 function patName(o){const[id,k]=String(o.mt||'').split(':');const p=POCKET[id];if(!p)return 'Pattern piece';return k==='P'?'Pattern of '+p.n:p.n.split(' ')[0]+'\'s '+(SYM_PIECES[k]||'Piece');}
 function patIco(o){return String(o.mt||'').endsWith(':P')?'🧩':'🔸';}
 function patCount(id,k){const o=bag().find(x=>x.kind==='pat'&&x.mt===id+':'+k);return o?o.n:0;}

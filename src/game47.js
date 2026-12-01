@@ -25,7 +25,7 @@ function rschAdd(n){const R=rschi();if(n<=0||rschDone())return 0;R.pool+=n;let u
   if(rschDone())R.pool=0;if(ups){try{calcStats();}catch(e){}}return n;}
 const _gainXpRsch=gainXp;
 gainXp=function(n){if(!(n>0)||P.xpLock)return _gainXpRsch(n);const R=rschi();if(rschDone())return _gainXpRsch(n);
-  const atCap=P.level>=MAXLVL;const div=atCap?n:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);return _gainXpRsch(n-div);};
+  const atCap=P.level>=Math.min(MAXLVL,typeof bandCapOf==='function'?bandCapOf(P):MAXLVL);/* Build DD: a team-gated level counts as the cap */const div=atCap?n:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);return _gainXpRsch(n-div);};
 const _statsForRsch=statsFor;
 statsFor=function(c){const s=_statsForRsch(c);if(!c||!c.rsch)return s;const r=k=>rschRank(k,c);
   if(r('dmg'))s.power=(s.power||0)+2*r('dmg');if(r('hp'))s.maxHp=Math.round(s.maxHp*(1+0.03*r('hp')));if(r('armor'))s.armor=Math.round(s.armor*(1+0.03*r('armor')));
@@ -34,7 +34,7 @@ const _enRegenCRsch=enRegenC;
 enRegenC=function(){return _enRegenCRsch()*(1+0.04*rschRank('regen'));};
 const _useAbilityRsch=useAbility;
 useAbility=function(i){const before=P.en;const out=_useAbilityRsch.apply(this,arguments);const k=rschRank('cost');if(k&&P.en<before)P.en=Math.min(S.maxEn,P.en+(before-P.en)*0.03*k);return out;};
-function openResearch(){const R=rschi();const cap=P.level>=MAXLVL,done=rschDone();
+function openResearch(){const R=rschi();const cap=P.level>=Math.min(MAXLVL,typeof bandCapOf==='function'?bandCapOf(P):MAXLVL),done=rschDone();
   let h=`<div class="stats">Divert some of the XP you earn into <b>research</b>: permanent bonuses that keep growing after the level cap. ${cap?'<b style="color:#ffd25a">You are at the level cap: all XP goes to research.</b>':'At the level cap, all XP goes to research automatically.'}</div>`;
   if(!cap)h+=`<div class="h4" style="margin-top:8px">XP into research</div><div class="tabs" style="margin:0">${[0,25,50,75,100].map(p=>`<button data-act="rspct" data-p="${p}" class="${R.pct===p?'on':''}">${p}%</button>`).join('')}</div>`;
   h+=`<div class="h4" style="margin-top:10px">Lines ${done?'· all complete':'· pool '+R.pool.toLocaleString()+' XP'}</div>`;

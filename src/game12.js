@@ -3,7 +3,7 @@ const BANK_SPOTS=[{id:'town',name:"Halden's Rest Bank",cx:0,cz:-11,cand:[[0,-11.
   {id:'cinderwell',name:'Cinderwell Bank',gate:'cinderwell',out:'cinderwell'},{id:'glassreach',name:'Glassreach Bank',gate:'glassreach',out:'glassreach'},
   {id:'farwatch',name:'Farwatch Bank',gate:'farwatch',out:'farwatch',cand:[[-415,234],[-414,229],[-401,244]]},
   {id:'hoarlight',name:'Hoarlight Bank',gate:'hoarlight',out:'hoarlight',cand:[[615,-359],[597,-341],[617,-343]]},
-  {id:'lanternmoor',name:'Lanternmoor Bank',out:'lanternmoor',minLv:31,cand:[[-677,677],[-659,659],[-659,677]]},{id:'sunderwatch',name:'Sunderwatch Bank',out:'sunderwatch',minLv:41,cand:[[659,677],[677,659],[659,659]]}].concat(XM.regions.map(R=>({id:R.hub,name:R.hn+' Bank',out:R.hub,minLv:R.lv[0],cand:[[R.hx+4,R.hz+9],[R.hx-5,R.hz+5],[R.hx+5,R.hz-4]]})));// Build M: the five outer hubs
+  {id:'lanternmoor',name:'Lanternmoor Bank',out:'lanternmoor',minLv:31,cand:[[-677,677],[-659,659],[-659,677]]},{id:'sunderwatch',name:'Sunderwatch Bank',out:'sunderwatch',minLv:41,cand:[[659,677],[677,659],[659,659]]}].concat(XM.regions.map(R=>({id:R.hub,name:R.hn+' Bank',out:R.hub,minLv:R.lv[0],cand:[[R.hx+4,R.hz+9],[R.hx-5,R.hz+5],[R.hx+5,R.hz-4]]}))).concat(XN.regions.map(R=>({id:R.hub,name:R.hn+' Bank',out:R.hub,minLv:R.lv[0],cand:[[R.hx+4,R.hz+9],[R.hx-5,R.hz+5],[R.hx+5,R.hz-4]]})));// Build M: the five outer hubs; Build DD: the ten Lv 101-200 hubs
 const BANKS=[];
 (function placeBanks(){const free=(x,z)=>!boxes.some(b=>x>b.x0-2.2&&x<b.x1+2.2&&z>b.z0-2.2&&z<b.z1+2.2)&&!circles.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2)&&!NPCS.some(n=>Math.hypot(n.x-x,n.z-z)<3.5)&&
     Math.hypot(x-TERMINAL.x,z-TERMINAL.z)>4&&Math.hypot(x-VENDOR.x,z-VENDOR.z)>4;

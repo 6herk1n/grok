@@ -43,8 +43,9 @@ const PANEL_TEX=texFrom(256,(x,y)=>{const u=x/256,v=y/256;// 4 m tile: 2x2 panel
   const st=pnoise(u*24,0.5,24,90);c*=1-Math.max(0,st-0.55)*0.6*(0.3+0.7*py);
   if(Math.abs(py-0.5)<0.07)c*=0.94;c+=(pnoise(u*64,v*64,64,93)-0.5)*0.06;return [c,c,c,1];});
 /* ---------- terrain: smooth normals from the height grid, slope/biome-blended colours and texture weights ---------- */
-const TW_B=[[1,0.05,0,0.3],[0.25,0.35,0.3,0.45],[0,0.6,0.35,0.6],[0.1,0.35,0.12,1],[0.15,0,0,0.9],[0.55,0.55,0.12,0.35],[0,0.05,0.7,0.25],[0.05,0.7,0.25,0.5],[0.5,0.2,0.7,0.2],[0.15,0.1,0.1,0.85],[0,0.65,0.4,0.55],[0.3,0.4,0.2,0.4],[0.05,0.45,0.2,0.7],[0,0.3,0.6,0.6],[0.85,0.1,0.1,0.25],[0,0.55,0.5,0.6]];
-const ROCK_B=[0x8a5238,0x6f8a8c,0x1c1614,0x4a4642,0x6a5a40,0x8c3e28,0xa8a090,0x3e3852,0x6a7c90,0x3a4a3a,0x2a1a1c,0x4a6a5e,0x5a3a4a,0x3c404c,0xb8aa8c,0x241c2c];
+const TW_B=[[1,0.05,0,0.3],[0.25,0.35,0.3,0.45],[0,0.6,0.35,0.6],[0.1,0.35,0.12,1],[0.15,0,0,0.9],[0.55,0.55,0.12,0.35],[0,0.05,0.7,0.25],[0.05,0.7,0.25,0.5],[0.5,0.2,0.7,0.2],[0.15,0.1,0.1,0.85],[0,0.65,0.4,0.55],[0.3,0.4,0.2,0.4],[0.05,0.45,0.2,0.7],[0,0.3,0.6,0.6],[0.85,0.1,0.1,0.25],[0,0.55,0.5,0.6],
+  [0.3,0.4,0.2,0.5],[0.25,0.35,0.3,0.45],[0.15,0.1,0.1,0.85],[0.5,0.2,0.7,0.2],[0,0.55,0.5,0.6],[0.15,0.1,0.1,0.85],[0,0.65,0.4,0.55],[0.85,0.1,0.1,0.25],[0,0.3,0.6,0.6],[0.05,0.45,0.2,0.7]];// Build DD: the ten Lv 101-200 regions
+const ROCK_B=[0x8a5238,0x6f8a8c,0x1c1614,0x4a4642,0x6a5a40,0x8c3e28,0xa8a090,0x3e3852,0x6a7c90,0x3a4a3a,0x2a1a1c,0x4a6a5e,0x5a3a4a,0x3c404c,0xb8aa8c,0x241c2c,0x5a5450,0x3e6a66,0x4a3e34,0x8a9cb0,0x4a3a5a,0x34504a,0x2a1a16,0xa89878,0x26242e,0x2a3440];
 const TER={matTex:null,matPlain:null,orig:null};
 (function(){const nrm=new Float32Array(N1*N1*3),dcol=new Float32Array(N1*N1*3),tw=new Float32Array(N1*N1*4);const w=new Float32Array(NB);const rc=ROCK_B.map(c=>new THREE.Color(c));const c=new THREE.Color(),r=new THREE.Color();
   const H=(i,j)=>HG[clamp(j,0,SEG)*N1+clamp(i,0,SEG)];

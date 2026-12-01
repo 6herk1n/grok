@@ -525,7 +525,7 @@ async def main():
             # Collection log page: hold the dropped symbiant, scan, the sym sub-tab shows the boss and the symbiant as collected
             await pg.evaluate("(()=>{const d=window.__dr;const l=d.loots.find(l=>l.item&&l.item.sym);d.P.inv.push(l.item);d.colScan(false);d.openAch('coll');})()")
             await pg.click('#pbody [data-act="asub"][data-s="sym"]')
-            got = await pg.evaluate("(()=>{const t=document.querySelector('#pbody').innerText;return /POCKET BOSSES 1\\/10/i.test(t)&&Object.keys(window.__dr.P.sym.got).length===1;})()")
+            got = await pg.evaluate("(()=>{const t=document.querySelector('#pbody').innerText;return /POCKET BOSSES 1\\/\\d+/i.test(t)&&Object.keys(window.__dr.P.sym.got).length===1;})()")
             if not got:
                 problems.append("[symbiants] Collection log page doesn't show the kill / collected symbiant")
         except Exception as e:
@@ -668,6 +668,24 @@ async def main():
         except Exception as e:
             problems.append(f"[damage types] {str(e)[:200]}")
         print("  ok  damage types, shields, procs" if not any(x.startswith("[damage types]") for x in problems) else "  FAIL damage types")
+        await ctx.close()
+
+        # level cap 200 (game70): the second outer shell, its hubs, region names, contracts and team gates
+        where[0] = "level 200"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke cap"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};o.cap=d.MAXLVL===200&&d.TIERS.length===12;
+              o.regions=d.XN.regions.every((R,b)=>{const [x,z]=d.xnAt(b*36+18,1400);return d.BIOMES[d.XNB+b]&&d.regionAt(x,z).name===d.BIOMES[d.XNB+b].name&&d.xnLv(x,z)>=R.lv[0]&&d.xnLv(x,z)<=R.lv[1];});
+              o.dungeons=d.XNBD().every(B=>d.DUNGEONS[B.dun.id]&&d.BOSSES[B.boss[1].k]);o.types=d.xrTypes(155).length>=3;const s=d.xnSpot(175);o.spot=d.inXN(s.x,s.z);
+              o.team=d.TD_BANDS[d.TD_BANDS.length-1]===190;d.startGame(d.simChar('vanguard',146,2,undefined,'Smoke cap'));const P=d.P;const R=d.XN.regions[4];P.pos.set(R.hx+3,d.heightAt(R.hx+3,R.hz+3),R.hz+3);
+              o.enter=d.enterDungeon(d.XNBD()[4].dun.id,{});o.boss=!!d.enemies.find(e=>e.boss&&!e.dead);d.exitDungeon(true);return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[level 200] {r}")
+        except Exception as e:
+            problems.append(f"[level 200] {str(e)[:200]}")
+        print("  ok  level 200" if not any(x.startswith("[level 200]") for x in problems) else "  FAIL level 200")
         await ctx.close()
 
         for (w, h) in PHONE_VIEWS:

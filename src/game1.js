@@ -89,7 +89,7 @@ function vnoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;con
   return lerp(lerp(hash(xi,zi),hash(xi+1,zi),u),lerp(hash(xi,zi+1),hash(xi+1,zi+1),u),v);}
 function fbm(x,z){let s=0,a=1,f=1,n=0;for(let i=0;i<4;i++){s+=vnoise(x*f,z*f)*a;n+=a;a*=0.5;f*=2.03;}return s/n;}
 function smooth(e0,e1,x){const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);}
-const WORLD=2400,HALF=WORLD/2,SEG=600,CELL=WORLD/SEG,N1=SEG+1,CORE_HALF=260;// world grew 520 -> 880 -> 1280 -> 1760 -> 2400 m square (4 m cells kept); the old worlds sit unchanged in the middle: Duskcrown Highlands (Lv 11-20) ring them, the Rimefall Expanse (Lv 21-30) rings that
+const WORLD=3200,HALF=WORLD/2,SEG=800,CELL=WORLD/SEG,N1=SEG+1,CORE_HALF=260,XM_EDGE=1200;// world grew 520 -> 880 -> 1280 -> 1760 -> 2400 -> 3200 m square (4 m cells kept; Build DD added the Lv 101-200 shell, XM_EDGE = the old 2400 m world's edge); the old worlds sit unchanged in the middle: Duskcrown Highlands (Lv 11-20) ring them, the Rimefall Expanse (Lv 21-30) rings that
 const TOWN=31;
 // small desert outposts (safe zones with a Conduit node, Save Point and teleporter pad)
 const OUTPOSTS=[{id:'cinderwell',name:'Cinderwell Post',x:0,z:-80,r:11},{id:'glassreach',name:'Glassreach Camp',x:172,z:-10,r:11},{id:'farwatch',name:'Farwatch Station',x:-407,z:235,r:13,hub:true},{id:'hoarlight',name:'Hoarlight Hold',x:606,z:-350,r:14,hub:true,pal:[0xc9d6e2,0x8ea2b6,0xe2ebf2,0x3f6890]},
@@ -121,11 +121,29 @@ const XM={d0:905,d1:945,start:-60,span:72,hubOff:8,hubD:965,doorOff:50,doorD:106
     {id:'scar',hub:'lastlight',hn:'Lastlight Bastion',pal:[0x3a2e4a,0x221a2e,0x8a7aa8,0xb46aff]}]};
 function xmDeg(x,z){return ((Math.atan2(z,x)*180/Math.PI-XM.start)%360+360)%360;}// 0..360 counter-clockwise from the start of sector 0
 function xmBand(x,z){return Math.min(4,Math.floor(xmDeg(x,z)/XM.span));}
-function xmLv(x,z){const d=xmDeg(x,z),b=Math.min(4,Math.floor(d/XM.span));return 51+10*b+Math.min(9,Math.floor((d-XM.span*b)/XM.span*10));}
+function xmLv(x,z){if(Math.max(Math.abs(x),Math.abs(z))>=XN.d0+20)return xnLv(x,z);const d=xmDeg(x,z),b=Math.min(4,Math.floor(d/XM.span));return 51+10*b+Math.min(9,Math.floor((d-XM.span*b)/XM.span*10));}// Build DD: in the Lv 101-200 shell this is that shell's level
 function xmAt(deg,D){const a=(deg+XM.start)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=Math.max(Math.abs(c),Math.abs(s));return [Math.round(c/m*D),Math.round(s/m*D)];}// a point on the square ring max(|x|,|z|)=D
 XM.regions.forEach((R,b)=>{R.b=b;R.lv=[51+10*b,60+10*b];const h=xmAt(b*XM.span+XM.hubOff,XM.hubD),d=xmAt(b*XM.span+XM.doorOff,XM.doorD);R.hx=h[0];R.hz=h[1];R.door={x:d[0],z:d[1]};
   OUTPOSTS.push({id:R.hub,name:R.hn,x:R.hx,z:R.hz,r:14,hub:true,pal:R.pal});});
 XM.gate=(function(){const p=xmAt(4*XM.span+64,1090);return {x:p[0],z:p[1]};})();// Build M raid hook: the sealed gate of the future Lv 100 raid (Riftscar, 91-100)
+/* ---------- Build DD (level cap 200): a second outer shell beyond the old world edge (max(|x|,|z|) ~1225-1520) split into ten 36-degree sectors,
+   one region per 10-level band (101-110 ... 191-200). Sector 0 starts at the far end of the Riftscar (XM sector 4) and the bands run counter-clockwise like
+   Build M's; inside a sector the level rises with the angle. Enemies, camps, dungeons, hubs and contracts for these regions live in game70. ---------- */
+const XN={d0:1225,d1:1265,start:XM.start+324,span:36,hubOff:5,hubD:1290,doorOff:24,doorD:1400,
+  regions:[{id:'ashfall',hub:'emberline',hn:'Emberline Post',pal:[0x6a625e,0x3e3836,0xb0a8a2,0xff8a3a]},{id:'glassmire',hub:'tidelock',hn:'Tidelock',pal:[0x3e6a6a,0x22403e,0x9ad0c8,0x3affd8]},
+    {id:'ironwood',hub:'rootiron',hn:'Rootiron Station',pal:[0x5a5048,0x34302c,0xa89a8a,0xd8b060]},{id:'frostcrown',hub:'whitecrown',hn:'Whitecrown Hold',pal:[0xb8c8d8,0x7a8ea2,0xeef4fa,0x8ae8ff]},
+    {id:'shardlight',hub:'prismwatch',hn:'Prismwatch',pal:[0x4a4a6a,0x2a2a44,0xb8b8e8,0xff7af0]},{id:'drowned',hub:'bellwater',hn:'Bellwater Rest',pal:[0x3a5a5a,0x203a3a,0x8ab0a8,0x9affc8]},
+    {id:'emberwaste',hub:'cinderkeep',hn:'Cinderkeep',pal:[0x4a2a22,0x2a1612,0x9a6a5a,0xff4a1a]},{id:'spires',hub:'galespire',hn:'Galespire',pal:[0xa89a7a,0x6a5e4a,0xe0d4b8,0xffe08a]},
+    {id:'starfall',hub:'craterwatch',hn:'Craterwatch',pal:[0x2e2e3e,0x16161e,0x8a8aa8,0x9a8aff]},{id:'worldrim',hub:'rimgate',hn:'Rimgate Bastion',pal:[0x24303e,0x101820,0x8aa0c0,0x5affb0]}]};
+function xnDeg(x,z){return ((Math.atan2(z,x)*180/Math.PI-XN.start)%360+360)%360;}
+function xnBand(x,z){return Math.min(9,Math.floor(xnDeg(x,z)/XN.span));}
+function xnLv(x,z){const d=xnDeg(x,z),b=Math.min(9,Math.floor(d/XN.span));return 101+10*b+Math.min(9,Math.floor((d-XN.span*b)/XN.span*10));}
+function xnAt(deg,D){const a=(deg+XN.start)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=Math.max(Math.abs(c),Math.abs(s));return [Math.round(c/m*D),Math.round(s/m*D)];}
+const inXN=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>=XN.d0+20;
+XN.regions.forEach((R,b)=>{R.b=b;R.lv=[101+10*b,110+10*b];const h=xnAt(b*XN.span+XN.hubOff,XN.hubD),d=xnAt(b*XN.span+XN.doorOff,XN.doorD);R.hx=h[0];R.hz=h[1];R.door={x:d[0],z:d[1]};
+  OUTPOSTS.push({id:R.hub,name:R.hn,x:R.hx,z:R.hz,r:14,hub:true,pal:R.pal});});
+const XN_CRATERS=(function(){const R=mulberry32(4441),out=[];for(let i=0;i<9;i++){const [x,z]=xnAt(8*XN.span+3+R()*30,XN.d0+70+R()*200);out.push([x,z,24+R()*30]);}return out;})();// Starfall Desolation impact craters
+XN.portal=(function(){const p=xnAt(9*XN.span+31,1420);return {x:p[0],z:p[1]};})();// the Lv 200 expansion portal (the Worldrim, 191-200)
 /* ---------- faction zones (Build G): land held by one faction. Its Sentinels attack members of the other side on sight. ---------- */
 const FZONES=[
   {id:'ironward',side:'combine',name:'Ironward Reach',out:'Ironward Bastion',ring:'dusk',deg:70,r:520,R:74,lv:[14,17],gl:'Warden Sentinel',ren:'Scrap Renegade'},
@@ -152,15 +170,30 @@ const BIOMES=[
   {id:'thorn',name:'Thornspire Wilds',sub:'A forest of rose-crystal thorns that sing in the wind',lv:[61,70],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:61,fog:0x8a5a7a,hemi:0xffd0ec,c1:0x5a3c4c,c2:0x40303c,xm:1},
   {id:'storm',name:'Stormveil Plateau',sub:'High slate mesas under a never-ending lightning front',lv:[71,80],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:71,fog:0x5c667a,hemi:0xd8e4ff,c1:0x4c5260,c2:0x3a3e4a,xm:2},
   {id:'hollow',name:'Hollowsun Reach',sub:'Bleached dunes of bone and sun-glass around colossal skeletons',lv:[81,90],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:81,fog:0xe8d4aa,hemi:0xfff0d0,c1:0xd4c6a6,c2:0xbcac8a,xm:3},
-  {id:'scar',name:'The Riftscar',sub:'Shattered black glass over a wound in the world, where the Vyre runs raw',lv:[91,100],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:91,fog:0x3e2e4e,hemi:0xcab4ff,c1:0x2c2236,c2:0x1e1828,xm:4}];
-const NB=BIOMES.length,GB=7,RB=8,FB=9,SB=10,XB=11;// biome count (16), XB = first Build M outer region; the Duskcrown, Rimefall, Mirelight Fen and Sundered Heights indices
+  {id:'scar',name:'The Riftscar',sub:'Shattered black glass over a wound in the world, where the Vyre runs raw',lv:[91,100],outer:true,lvAt:(x,z)=>xmLv(x,z),minLv:91,fog:0x3e2e4e,hemi:0xcab4ff,c1:0x2c2236,c2:0x1e1828,xm:4},
+  // Build DD: the ten Lv 101-200 regions of the second outer shell
+  {id:'ashfall',name:'Ashfall Steppe',sub:'Grey ash plains under a slow rain of embers, dotted with burnt-out Combine forts',lv:[101,110],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:101,fog:0x8a807a,hemi:0xffd8c0,c1:0x5e5854,c2:0x4a4440,xn:0},
+  {id:'glassmire',name:'Glasswater Mire',sub:'A shallow sea of teal glass and brackish pools that hum when the wind crosses them',lv:[111,120],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:111,fog:0x5e8a86,hemi:0xd0fff6,c1:0x3e6a66,c2:0x2e504c,xn:1},
+  {id:'ironwood',name:'Ironwood Expanse',sub:'A petrified forest of iron-barked trunks and rusted canopies',lv:[121,130],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:121,fog:0x7a6e5e,hemi:0xf0e0c8,c1:0x5a5048,c2:0x46403a,xn:2},
+  {id:'frostcrown',name:'Frostveil Crown',sub:'Glacier spires and frozen falls on the roof of the world',lv:[131,140],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:131,fog:0xc4d4e4,hemi:0xeef8ff,c1:0xc8d6e4,c2:0xa8bcd0,xn:3},
+  {id:'shardlight',name:'Shardlight Basin',sub:'A crater floor of humming magenta crystal that bends the light',lv:[141,150],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:141,fog:0x6a5a8a,hemi:0xf0d0ff,c1:0x4a4a6a,c2:0x3a3a58,xn:4},
+  {id:'drowned',name:'The Drowned Choirs',sub:'Sunken bell-towers in a green flood, still ringing underwater',lv:[151,160],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:151,fog:0x4e7a72,hemi:0xd0fff0,c1:0x3a5a54,c2:0x2a4640,xn:5},
+  {id:'emberwaste',name:'Embervault Wastes',sub:'Cracked basalt over rivers of slow fire',lv:[161,170],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:161,fog:0x5e3226,hemi:0xffb890,c1:0x3a2420,c2:0x2a1a16,xn:6},
+  {id:'spires',name:'The Hollow Spires',sub:'Wind-carved bone towers that howl across a pale stone desert',lv:[171,180],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:171,fog:0xc8b898,hemi:0xfff4d8,c1:0xb0a084,c2:0x988a70,xn:7},
+  {id:'starfall',name:'Starfall Desolation',sub:'Meteor craters and fallen star-iron under a violet sky',lv:[181,190],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:181,fog:0x3a3650,hemi:0xd8d0ff,c1:0x2e2e3e,c2:0x24242e,xn:8},
+  {id:'worldrim',name:'The Worldrim',sub:'The cliffs at the edge of the world, where the aurora touches the ground',lv:[191,200],outer:true,lvAt:(x,z)=>xnLv(x,z),minLv:191,fog:0x2a3a4a,hemi:0xc8f0ff,c1:0x24303e,c2:0x1a222c,xn:9}];
+const NB=BIOMES.length,GB=7,RB=8,FB=9,SB=10,XB=11,XNB=16;// biome count (26), XB = first Build M outer region, XNB = first Build DD region; the Duskcrown, Rimefall, Mirelight Fen and Sundered Heights indices
 const BWS=new Float32Array(NB);
 function biomeW(x,z,out){out=out||BWS;const D=Math.max(Math.abs(x),Math.abs(z));for(let k=XB;k<NB;k++)out[k]=0;
-  if(D>XM.d1+24){for(let k=0;k<XB;k++)out[k]=0;xmW(x,z,out,1);return out;}// deep in the outer shell: only the new regions
+  if(D>XN.d1+24){for(let k=0;k<XNB;k++)out[k]=0;xnW(x,z,out,1);return out;}// Build DD: deep in the second shell: only its regions
+  if(D>XM.d1+24){for(let k=0;k<XB;k++)out[k]=0;xmW(x,z,out,1);const nq=D<XN.d0-24?0:smooth(XN.d0,XN.d1,D+(fbm(x*0.007+911,z*0.007+433)-0.5)*48);if(nq>0){for(let k=0;k<XNB;k++)out[k]*=1-nq;xnW(x,z,out,nq);}return out;}// deep in the outer shell: only the new regions
   biomeW0(x,z,out);const nq=D<XM.d0-24?0:smooth(XM.d0,XM.d1,D+(fbm(x*0.007+611,z*0.007+233)-0.5)*48);if(nq>0){for(let k=0;k<XB;k++)out[k]*=1-nq;xmW(x,z,out,nq);}return out;}
 const XM_TW=new Float32Array(5);
 function xmW(x,z,out,q){const d=xmDeg(x,z)+(fbm(x*0.006+71,z*0.006+29)-0.5)*10;let sum=0;const tw=XM_TW;
   for(let b=0;b<5;b++){let dd=Math.abs(d-(b*XM.span+XM.span/2));dd=Math.min(dd,360-dd);tw[b]=smooth(XM.span/2+3,XM.span/2-3,dd);sum+=tw[b];}for(let b=0;b<5;b++)out[XB+b]=q*tw[b]/(sum||1);}
+const XN_TW=new Float32Array(10);
+function xnW(x,z,out,q){const d=xnDeg(x,z)+(fbm(x*0.005+171,z*0.005+129)-0.5)*8;let sum=0;const tw=XN_TW;
+  for(let b=0;b<10;b++){let dd=Math.abs(d-(b*XN.span+XN.span/2));dd=Math.min(dd,360-dd);tw[b]=smooth(XN.span/2+2.5,XN.span/2-2.5,dd);sum+=tw[b];}for(let b=0;b<10;b++)out[XNB+b]=q*tw[b]/(sum||1);}
 function biomeW0(x,z,out){const r=Math.hypot(x,z);const o=smooth(222,285,r+(fbm(x*0.01+3,z*0.01+9)-0.5)*44);out[0]=1-o;out[GB]=0;out[RB]=0;out[FB]=0;out[SB]=0;
   if(o<=0){for(let i=1;i<GB;i++)out[i]=0;return out;}
   const a=Math.atan2(z,x)+(fbm(x*0.006+7,z*0.006+3)-0.5)*0.9;let sum=0;
@@ -190,10 +223,22 @@ const BH=[coreH,
   (x,z)=>{const n=1-Math.abs(2*fbm(x*0.012+810,z*0.012+44)-1);return 2+n*n*16+(fbm(x*0.06+8,z*0.06+1)-0.5)*3;},// thorn: sharp ridged hills
   (x,z)=>{const n=fbm(x*0.006+905,z*0.006+212);return 4+smooth(0.42,0.46,n)*12+smooth(0.58,0.61,n)*10+(fbm(x*0.05+4,z*0.05+4)-0.5)*2;},// storm: stepped slate mesas
   (x,z)=>{const n=fbm(x*0.01+1010,z*0.01+330);return 2+Math.abs(Math.sin(x*0.03+z*0.012+n*5))*5+n*6;},// hollow: long bleached dune swells
-  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.009+1111,z*0.009+77)-1);let h=3+smooth(0.4,0.6,n)*15;const f=Math.abs(Math.sin(x*0.011+z*0.017+fbm(x*0.005,z*0.005)*6));h-=smooth(0.09,0.0,f)*9;return h+(fbm(x*0.08+1,z*0.08+3)-0.5)*2;}];// scar: black glass shelves split by deep rifts
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.009+1111,z*0.009+77)-1);let h=3+smooth(0.4,0.6,n)*15;const f=Math.abs(Math.sin(x*0.011+z*0.017+fbm(x*0.005,z*0.005)*6));h-=smooth(0.09,0.0,f)*9;return h+(fbm(x*0.08+1,z*0.08+3)-0.5)*2;},// scar: black glass shelves split by deep rifts
+  // Build DD: the Lv 101-200 regions
+  (x,z)=>{const n=fbm(x*0.007+1210,z*0.007+51);return 2+n*9+smooth(0.6,0.66,n)*6+(fbm(x*0.05+11,z*0.05+3)-0.5)*2.2;},// ashfall: broad ash swells with low scarps
+  (x,z)=>{const n=fbm(x*0.012+1310,z*0.012+77);const h=0.8+n*5+(fbm(x*0.07+2,z*0.07+8)-0.5)*1.2;const p=smooth(0.56,0.62,fbm(x*0.016+33,z*0.016+71));return h+(-1.9-h)*p;},// glassmire: glass flats and drowned pools
+  (x,z)=>{const n=fbm(x*0.01+1410,z*0.01+19);return 3+n*12+smooth(0.5,0.56,n)*4+(fbm(x*0.06+6,z*0.06+2)-0.5)*3;},// ironwood: rolling forest ground
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.007+1510,z*0.007+91)-1);let h=6+n*n*24;const cr=Math.abs(Math.sin(x*0.016-z*0.007+fbm(x*0.008+3,z*0.008)*5));h-=smooth(0.12,0.0,cr)*5;return h+(fbm(x*0.05+3,z*0.05+9)-0.5)*2.4;},// frostcrown: glacier ridges and crevasses
+  (x,z)=>{const n=fbm(x*0.009+1610,z*0.009+23);const r=Math.abs(Math.sin(x*0.02+z*0.02+n*6));return 2+n*7-smooth(0.25,0.0,r)*2.5+(fbm(x*0.06+1,z*0.06+5)-0.5)*1.8;},// shardlight: crystal basin floor with shallow grooves
+  (x,z)=>{const n=fbm(x*0.011+1710,z*0.011+61);const h=0.6+n*7;const p=smooth(0.52,0.6,fbm(x*0.013+91,z*0.013+13));return h+(-2.2-h)*p+(fbm(x*0.08+4,z*0.08+2)-0.5)*1.2;},// drowned: flooded ruins, wide water
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.008+1810,z*0.008+37)-1);let h=3+smooth(0.35,0.6,n)*12;const f=Math.abs(Math.sin(x*0.012-z*0.015+fbm(x*0.006,z*0.006)*5));h-=smooth(0.1,0.0,f)*6;return h+(fbm(x*0.07+5,z*0.07)-0.5)*2.2;},// emberwaste: basalt shelves cut by fire channels
+  (x,z)=>{const n=fbm(x*0.006+1910,z*0.006+83);return 2+Math.abs(Math.sin(x*0.025+n*4))*4+n*8+(fbm(x*0.05+2,z*0.05+7)-0.5)*2;},// spires: wind-scoured stone desert
+  (x,z)=>{let h=2+fbm(x*0.008+2010,z*0.008+29)*8;for(const [cx,cz,r] of XN_CRATERS){const d=Math.hypot(x-cx,z-cz);if(d<r*1.35)h+=d<r?-6*(1-(d/r)*(d/r)):5*Math.sin((d-r)/(r*0.35)*Math.PI);}return h+(fbm(x*0.06+1,z*0.06+1)-0.5)*1.8;},// starfall: crater field
+  (x,z)=>{const n=1-Math.abs(2*fbm(x*0.007+2110,z*0.007+57)-1);return 4+smooth(0.3,0.7,n)*20+(fbm(x*0.05+9,z*0.05+3)-0.5)*3;}];// worldrim: high cliffs and ledges
 // flattened pads for the Farwatch hub and the Choir dungeon door
 const FLATS=[{x:-407,z:235,r:30,i:22},{x:GLOAM.door.x,z:GLOAM.door.z,r:18,i:9},{x:606,z:-350,r:32,i:24},{x:RIME.door.x,z:RIME.door.z,r:18,i:9},{x:-668,z:668,r:32,i:24},{x:668,z:668,r:32,i:24},{x:XR.fenDoor.x,z:XR.fenDoor.z,r:18,i:9},{x:XR.sunDoor.x,z:XR.sunDoor.z,r:18,i:9}]
 XM.regions.forEach(R=>{FLATS.push({x:R.hx,z:R.hz,r:32,i:24},{x:R.door.x,z:R.door.z,r:18,i:9});});FLATS.push({x:XM.gate.x,z:XM.gate.z,r:20,i:10});
+XN.regions.forEach(R=>{FLATS.push({x:R.hx,z:R.hz,r:32,i:24},{x:R.door.x,z:R.door.z,r:18,i:9});});FLATS.push({x:XN.portal.x,z:XN.portal.z,r:22,i:11});
 function rawH0(x,z){const w=biomeW(x,z);let h=0;for(let i=0;i<NB;i++)if(w[i]>0.001)h+=w[i]*BH[i](x,z);
   const D=Math.max(Math.abs(x),Math.abs(z));if(D>HALF-78)h+=smooth(HALF-78,HALF-22,D)*46*(0.55+0.45*fbm(x*0.03,z*0.03));// Build M: noise only near the edge
   return h;}

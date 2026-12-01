@@ -100,7 +100,7 @@ function XMB(){if(XMB.c)return XMB.c;const C=XMB.c=[
 // in the outer shell (band 0-4) or -1
 function xmBand0(x,z){return Math.max(Math.abs(x),Math.abs(z))>=XM.d0+20?xmBand(x,z):-1;}
 /* ---------- registries (called from game5 through expansionData) ---------- */
-function expansionData(){expansionData_j();expansionDataM();}
+function expansionData(){expansionData_j();expansionDataM();if(typeof expansionDataN==='function')expansionDataN();}// Build DD: game70 adds the Lv 101-200 bands
 function expansionDataM(){const BAND=XMB();const WT=['pistol','blade','rifle','shotgun','smg','rod','bow','emitter'];
   // Heartforge uniques (Lv 45-47) are the templates; bonuses scale with the item level
   const TPL={pistol:'ember_pistol',blade:'anvil_cleaver',rifle:'forge_rifle',shotgun:'forge_scatter',smg:'forge_twins',rod:'sovereign_rod',bow:'rift_bow',emitter:'heart_emitter'};
@@ -216,7 +216,7 @@ const XMCN=[['Gearfall','Rustwind Flats','Toppled Pylons','The Oxide Steps','Coi
 /* ---------- props: instanced per 300 m bucket (game13 PROPB culling), two to four kinds per region ---------- */
 (function xmProps(){const R=rng32(9133);const rr=(a,b)=>a+R()*(b-a);const pk=a=>a[Math.floor(R()*a.length)];const o=new THREE.Object3D(),col=new THREE.Color();const W=new Float32Array(NB);
   const near=(x,z,d)=>CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<d)||OUTPOSTS.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+12)||Object.values(DUNGEONS).some(q=>q.door&&Math.hypot(q.door.x-x,q.door.z-z)<16)||Math.hypot(XM.gate.x-x,XM.gate.z-z)<24;
-  function spots(b,n,minW,pred){const out=[];let tries=0;while(out.length<n&&tries<n*30){tries++;const [x,z]=xmAt(b*XM.span+rr(1,71),rr(XM.d0+10,HALF-70));biomeW(x,z,W);if(W[XB+b]<minW||near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
+  function spots(b,n,minW,pred){const out=[];let tries=0;while(out.length<n&&tries<n*30){tries++;const [x,z]=xmAt(b*XM.span+rr(1,71),rr(XM.d0+10,XN.d0-30));biomeW(x,z,W);if(W[XB+b]<minW||near(x,z,13))continue;if(pred&&!pred(x,z))continue;out.push([x,z]);}return out;}
   function emit(type,geo,mat,items){const buckets={};for(const it of items){const bx=clamp(Math.floor((it.x+HALF)/PB_S),0,PB_N-1),bz=clamp(Math.floor((it.z+HALF)/PB_S),0,PB_N-1);(buckets[bx+','+bz]=buckets[bx+','+bz]||[]).push(it);}
     for(const k in buckets){const L=buckets[k];const im=new THREE.InstancedMesh(geo,mat,L.length);L.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.sx,it.sy,it.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.setHex(it.c));if(it.cr)circles.push({x:it.x,z:it.z,r:it.cr});});
       im.frustumCulled=false;const [bx,bz]=k.split(',').map(Number);im.userData={x0:bx*PB_S-HALF,z0:bz*PB_S-HALF,type};scene.add(im);PROPB.push(im);}}
@@ -269,7 +269,7 @@ let xmGateAcc=0;function updXmGate(dt){if(DUN||!XMGATE)return;XMGATE.ring.rotati
 /* ---------- contracts and guards in the outer regions ---------- */
 function xrTypes(lv){if(lv>=51){const B=XMB()[clamp(Math.floor((Math.min(lv,100)-51)/10),0,4)];return B.en.filter(e=>!e.small).map(e=>e.k);}return xrTypes_j(lv);}
 function xrSpot(lv){if(lv<51)return xrSpot_j(lv);const L=clamp(lv,51,100),b=clamp(Math.floor((L-51)/10),0,4),f=(L-51-10*b)/10;
-  for(let i=0;i<20;i++){const [x,z]=xmAt(b*XM.span+clamp(f*XM.span+rand(-3,7),2,XM.span-2),rand(XM.d0+40,HALF-110));if(!OUTPOSTS.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+14))return {x,z};}
+  for(let i=0;i<20;i++){const [x,z]=xmAt(b*XM.span+clamp(f*XM.span+rand(-3,7),2,XM.span-2),rand(XM.d0+40,XN.d0-60));if(!OUTPOSTS.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+14))return {x,z};}
   const R=XM.regions[b];return {x:R.hx*0.97,z:R.hz*0.97};}
 function xrRegionName(lv){return lv>=51?BIOMES[XB+clamp(Math.floor((Math.min(lv,100)-51)/10),0,4)].name:xrRegionName_j(lv);}
 /* ---------- Weave ranks to 100 for all 14 professions: each profession's two highest lines gain five ranks each

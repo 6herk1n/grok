@@ -100,7 +100,7 @@ function qOnKill(e){if(SIMP||!e||!(e.boss||e.dyna)||e.isCore)return;
 /* ---------- gathering nodes ---------- */
 const QNODE={ore:{n:'Rustvein Ore',sh:'Ore',verb:'Mine',ic:'🪨',mt:['ore']},bloom:{n:'Duskpetal',sh:'Bloom',verb:'Pick',ic:'🌺',mt:['bloom']},heap:{n:'Salvage Heap',sh:'Heap',verb:'Search',ic:'🔩',mt:['scrap','circuit']}};
 function qHash(a,b){let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;}
-function qNodeLv(b,x,z,h){if(b.outer&&b.lvAt)return clamp(b.lvAt(x,z),1,100);const lo=b.lv[0],hi=b.lv[1];return clamp(lo+Math.floor(h*(hi-lo+1)),1,100);}
+function qNodeLv(b,x,z,h){if(b.outer&&b.lvAt)return clamp(b.lvAt(x,z),1,MAXLVL);const lo=b.lv[0],hi=b.lv[1];return clamp(lo+Math.floor(h*(hi-lo+1)),1,MAXLVL);}
 function nodeAt(ix,iz){const h0=qHash(ix,iz);if(h0>0.55)return null;const x=(ix+0.2+0.6*qHash(ix+911,iz))*QCELL,z=(iz+0.2+0.6*qHash(ix,iz+577))*QCELL;
   if(Math.abs(x)>HALF-30||Math.abs(z)>HALF-30)return null;const p={x,z};if(inTown(p))return null;if(heightAt(x,z)<WATER_Y+0.4)return null;
   const q=new V3(x,0,z);collide(q,1.2);if(Math.hypot(q.x-x,q.z-z)>0.05)return null;
