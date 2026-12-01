@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261130T205543-e600c71b">
+<meta name="dr-build" content="20261201T092317-b18432c4">
 <script>
 (function(){
-var BUILD='20261130T205543-e600c71b';window.DR_BUILD=BUILD;
+var BUILD='20261201T092317-b18432c4';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -11216,6 +11216,256 @@ function sktShow(t){SKT.tab=t;pbody.querySelectorAll('.sktabs button').forEach(b
 `;document.head.appendChild(st);})();
 function sktExports(){return {SKT,sktShow};}
 
+/* ================= Build DA (2026-12-01, Claude): damage types and armour classes (AO's eight ACs) =================
+   Every hit now has one of eight damage types: Melee, Projectile, Energy, Chemical, Radiation, Cold, Fire, Poison (`DT`).
+   - Defence: `S.ac[type]` (statsFor wrapper, `acFor`) is your armour against that type. Each armour family leans (`AC_FAM`): Heavy is
+     strong against Melee/Projectile and weak against Radiation/Energy, Light is the reverse, Medium is even with a little Chemical/Poison
+     resistance. Armour pieces (Uncommon+) can roll a flat `ac_<type>` bonus (genItem wrapper). The dmgPlayer wrapper swaps `S.armor` for
+     `S.ac[type]` for the length of one hit, so every later rule (armC, dr, Bulwark, vigil boons, parry) is unchanged.
+   - What hits you: `eProf(T)` reads the enemy's name/description (keyword table `DA_KW`) for its element. Basic attacks (through `hitFoe`)
+     are Melee or Projectile, unless the enemy is a caster (then its element); specials, telegraphs and DoTs use the element.
+     Traps and vents (no source) are Energy. `T.dt` on an enemy type overrides the guess.
+   - What you deal: the weapon's type (`WT_DT`) for basic attacks and weapon skills; Weaves use their element (`w.fx.el` via `EL_DT`, else
+     Energy). Enemies resist their own element (×`DA_RES`) and are weak to its opposite (×`DA_WEAK`); constructs resist Poison and are weak
+     to Chemical. The type follows a cast through `later`/`fireProj`; untyped damage (DoT ticks, pets) is neutral.
+   - UI: a line under the target frame (`#tdt`: what it deals, what it is weak to / resists), an "Armour by type" row in the character
+     window and Skills summary, the armour lean and weapon type on item tooltips, and the damage types you will face on dungeon doors.
+   Nothing new is saved (the `ac_*` bonuses live in the item's normal bonus list). Exports `daExports`. */
+const DT={melee:{n:'Melee',ic:'🗡️'},proj:{n:'Projectile',ic:'🔫'},energy:{n:'Energy',ic:'⚡'},chem:{n:'Chemical',ic:'🧪'},
+  rad:{n:'Radiation',ic:'☢️'},cold:{n:'Cold',ic:'❄️'},fire:{n:'Fire',ic:'🔥'},poison:{n:'Poison',ic:'☠️'}};
+const DTK=Object.keys(DT);
+const AC_FAM={heavy:{melee:1.25,proj:1.2,energy:0.88,chem:0.92,rad:0.85,cold:1.0,fire:0.95,poison:0.95},
+  medium:{melee:1.0,proj:1.05,energy:0.95,chem:1.08,rad:0.92,cold:1.0,fire:0.97,poison:1.08},
+  light:{melee:0.85,proj:0.88,energy:1.2,chem:1.0,rad:1.15,cold:1.02,fire:1.05,poison:0.95}};
+const DA_RES=0.82,DA_WEAK=1.18;
+const DA_OPP={fire:'cold',cold:'fire',energy:'chem',chem:'energy',rad:'poison',poison:'rad'};
+// first match wins; checked against "name desc" in lower case
+const DA_KW=[['cold',/frost|rime|\bice|hoar|chill|snow|hush|glacier|frozen|winter|still orrery/],
+  ['fire',/ember|cinder|\bash|ashen|fire|flame|slag|magma|burn|sun|solar|corona|scorch|pyre|lava|forge|anvil|sovereign|seraph|drake/],
+  ['poison',/spore|mire|bog|\bfen|venom|thorn|briar|bloom|rose|sting|toxic|blight|\brot|witch|bile|grub|verdigris/],
+  ['chem',/acid|oxide|patina|rust|corro|copper|gear|chem|sluice|slime|ooze|smog/],
+  ['rad',/rift|void|null|scar|eclipse|star|vyre|glare|radiant|glint|prism|shard|choir|hymn|cantor|seer|loom|morwen/],
+  ['energy',/storm|thunder|gale|shock|\barc|volt|tempest|lightning|spark|coil|resonance|surge|wisp/]];
+const DA_CONSTRUCT=/golem|\bbot\b|frame|walker|warframe|engine|custodian|sentry|colossus|titan|anchor|pylon|orrery|mech/;
+const DA_CASTER=/caller|caster|adept|priest|witch|seer|mancer|cantor|tender|mother|loom|choir|sage|oracle|shaman/;
+const WT_DT={rifle:'proj',shotgun:'proj',pistol:'proj',smg:'proj',bow:'proj',cannon:'proj',blade:'melee',fist:'melee',rod:'energy',emitter:'fire',deck:'energy'};
+const EL_DT={fire:'fire',frost:'cold',shock:'energy',void:'rad',kinetic:'proj',acid:'chem',radiant:'energy',life:'poison'};
+const DA={basic:0,out:null,last:null,cache:new Map()};
+function eProf(Tt){if(!Tt)return {el:null,caster:false,con:false};const key=Tt.name||'?';let p=DA.cache.get(key);if(p)return p;
+  const s=((Tt.name||'')+' '+(Tt.desc||'')).toLowerCase();let el=Tt.dt||null;if(!el)for(const [k,re] of DA_KW)if(re.test(s)){el=k;break;}
+  const con=DA_CONSTRUCT.test(s),caster=!!el&&(Tt.ai==='kite'||Tt.ai==='heal'||DA_CASTER.test(s));
+  p={el,caster,con,weak:el&&DA_OPP[el]?DA_OPP[el]:(con?'chem':null),res:el||(con?'poison':null)};DA.cache.set(key,p);return p;}
+function incomingDt(src){if(!src||!src.T)return 'energy';const p=eProf(src.T),phys=src.T.ranged?'proj':'melee';
+  if(DA.basic>0)return p.caster&&p.el?p.el:phys;return p.el||phys;}
+function weaponDt(c){const w=c&&c.eq&&c.eq.weapon;return (w&&WT_DT[w.wt])||(PROFS[(c||P).prof].dmgSkill==='weave'?'energy':'proj');}
+function outDt(idx){if(idx<0)return weaponDt(P);const ab=abDef(barIds()[idx]);if(!ab)return null;if(ab.dt)return ab.dt;
+  if(ab.fx&&EL_DT[ab.fx.el])return EL_DT[ab.fx.el];const ds=PROFS[P.prof].dmgSkill;return ds==='weave'?'energy':weaponDt(P);}
+function resK(e,dt){if(!e||!e.T||!dt)return 1;const p=eProf(e.T);return dt===p.weak?DA_WEAK:dt===p.res?DA_RES:1;}
+/* ---------- defence: armour per type ---------- */
+function acFor(c,s){const eq=c.eq||{},d={};let tot=0;DTK.forEach(t=>d[t]=0);
+  for(const k of ASLOTS){const it=eq[k];if(!it||!it.armor)continue;const F=AC_FAM[it.fam]||AC_FAM.medium;tot+=it.armor;DTK.forEach(t=>d[t]+=it.armor*(F[t]-1));}
+  const raw=2*syncLvOf(c)+tot,k=raw>0?s.armor/raw:1,bon=s.bon||{},ac={};
+  DTK.forEach(t=>ac[t]=Math.max(1,Math.round(s.armor+d[t]*k+(bon['ac_'+t]||0)+(bon.ac_all||0))));return ac;}
+{const _sf=statsFor;statsFor=function(c){const s=_sf.apply(this,arguments);try{s.ac=acFor(c,s);}catch(e){}return s;};}
+DTK.forEach(t=>{STATN['ac_'+t]=DT[t].n+' AC';SHORT['ac_'+t]=DT[t].ic+'AC';STATDESC['ac_'+t]='Extra armour against '+DT[t].n+' damage only.';});
+STATN.ac_all='AC (all types)';SHORT.ac_all='AC';STATDESC.ac_all='Extra armour against every damage type.';
+// armour pieces, Uncommon and better, sometimes roll a flat AC bonus against one type
+{const _gi=genItem;genItem=function(lvl,slot,rIdx,opt){const it=_gi.apply(this,arguments);try{
+  if(it&&it.kind==='gear'&&it.armor&&!it.uniq&&(it.r||0)>=1&&Math.random()<0.28){const t=pick(DTK),rk=rRank(it.r);
+    it.bonus.push({s:'ac_'+t,v:Math.max(2,Math.round((4+lvl*3.5)*0.45*(1+0.1*rk)*rand(0.85,1.15)))});}}catch(e){}return it;};}
+{const _hf=hitFoe;hitFoe=function(){DA.basic++;try{return _hf.apply(this,arguments);}finally{DA.basic--;}};}
+{const _dp=dmgPlayer;dmgPlayer=function(amt,src,noDodge,pure){const s0=S;if(P.dead||pure||!s0||!s0.ac)return _dp.apply(this,arguments);
+  const dt=DA.force||incomingDt(src);DA.last={dt,t:T};const a0=s0.armor;s0.armor=s0.ac[dt]||a0;
+  try{return _dp.apply(this,arguments);}finally{s0.armor=a0;}};}
+/* ---------- offence: weak / resist ---------- */
+{const _ua=useAbility;useAbility=function(idx){const prev=DA.out;try{DA.out=outDt(idx);}catch(e){DA.out=null;}try{return _ua.apply(this,arguments);}finally{DA.out=prev;}};}
+{const _l=later;later=function(dt,fn){const o=DA.out;if(!o||typeof fn!=='function')return _l.apply(this,arguments);
+  return _l.call(this,dt,function(){const p=DA.out;DA.out=o;try{return fn.apply(this,arguments);}finally{DA.out=p;}});};}
+{const _fp=fireProj;fireProj=function(from,to,color,speed,onHit){const o=DA.out;if(!o||typeof onHit!=='function')return _fp.apply(this,arguments);
+  return _fp.call(this,from,to,color,speed,function(){const p=DA.out;DA.out=o;try{return onHit.apply(this,arguments);}finally{DA.out=p;}});};}
+{const _de=dmgEnemy;dmgEnemy=function(e,mult,silent){if(DA.out&&e&&!e.dead){const k=resK(e,DA.out);if(k!==1){mult*=k;
+    if(!SIMP&&!e._daNote){e._daNote=1;floatText(entChest(e,tmpV),k>1?'Weak to '+DT[DA.out].n:'Resists '+DT[DA.out].n,k>1?'crit':'info');}}}
+  return _de.call(this,e,mult,silent);};}
+/* ---------- UI ---------- */
+function daTargetLine(t){const p=eProf(t.T);const hits=(p.caster&&p.el)?p.el:(t.T.ranged?'proj':'melee');let s='Hits '+DT[hits].ic+(p.el&&p.el!==hits?' '+DT[p.el].ic:'');
+  if(p.weak)s+=' · Weak '+DT[p.weak].ic;if(p.res)s+=' · Resists '+DT[p.res].ic;return s;}
+{const _uh=updHUD;updHUD=function(){const r=_uh.apply(this,arguments);try{const t=validTarget();let el=document.getElementById('tdt');
+  if(!el){const f=document.getElementById('tframe');if(f){el=document.createElement('div');el.id='tdt';el.style.cssText='font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';f.appendChild(el);}}
+  if(el){const s=t&&t.T?daTargetLine(t):'';if(el.textContent!==s)el.textContent=s;}}catch(e){}return r;};}
+function daAcLine(s){s=s||S;if(!s||!s.ac)return '';return DTK.map(t=>`<span title="${DT[t].n}">${DT[t].ic}${s.ac[t]}</span>`).join(' ');}
+{const _sh=statsHtml;statsHtml=function(){const h=_sh.apply(this,arguments);try{if(!S||!S.ac)return h;const i=h.lastIndexOf('</div>');
+  return h.slice(0,i)+'<br>🛡 Armour by damage type: '+daAcLine()+h.slice(i);}catch(e){return h;}};}
+{const _is=invcStrip;invcStrip=function(){const h=_is.apply(this,arguments);try{if(!S||!S.ac)return h;
+  return h+`<div class="sstrip" style="margin-top:2px">${DTK.map(t=>`<div title="${DT[t].n} armour">${DT[t].ic}<b>${S.ac[t]}</b></div>`).join('')}</div>`;}catch(e){return h;}};}
+function famLean(fam){const F=AC_FAM[fam]||AC_FAM.medium;const hi=DTK.filter(t=>F[t]>=1.05),lo=DTK.filter(t=>F[t]<=0.92);
+  return (hi.length?'strong vs '+hi.map(t=>DT[t].ic+' '+DT[t].n).join(', '):'')+(hi.length&&lo.length?' · ':'')+(lo.length?'weak vs '+lo.map(t=>DT[t].ic+' '+DT[t].n).join(', '):'');}
+{const _il=itemLines;itemLines=function(it){const L=_il.apply(this,arguments);try{if(it&&it.kind==='gear'){
+  if(it.slot==='weapon'&&WT_DT[it.wt])L.splice(1,0,DT[WT_DT[it.wt]].ic+' Deals '+DT[WT_DT[it.wt]].n+' damage');
+  else if(it.armor){const i=L.findIndex(l=>/ Armour$/.test(l));L.splice(i>=0?i+1:L.length,0,'🛡 '+(AFAM[it.fam]||AFAM.medium).n+' armour: '+famLean(it.fam));}}}catch(e){}return L;};}
+// dungeon doors: the damage types you will face, from the enemy types in its rooms
+function dunDts(D){const seen={};let s='';try{s=JSON.stringify(D.rooms||[]);}catch(e){}
+  for(const m of s.matchAll(/"([a-z0-9_]+)"/g)){const k=m[1];const B=typeof BOSSES!=='undefined'?BOSSES[k]:null;const Tt=ETYPES[k]||(B?ETYPES[B.etype]:null);if(!Tt||!Tt.name)continue;
+    const p=eProf(Tt);const h=p.el||(Tt.ranged?'proj':'melee');seen[h]=(seen[h]||0)+(B?3:1);}
+  return Object.keys(seen).sort((a,b)=>seen[b]-seen[a]).slice(0,4);}
+{const _od=openDoor;openDoor=function(id){const r=_od.apply(this,arguments);try{const D=DUNGEONS[id];const L=D&&dunDts(D);const m=L&&L.length&&pbody.querySelector('.mis');
+  if(m)m.insertAdjacentHTML('beforeend',`<div style="font-size:13px;margin-top:4px" id="dunDt">🛡 Damage you will face: <b>${L.map(t=>DT[t].ic+' '+DT[t].n).join(', ')}</b>. Wear armour that is strong against these (Character window shows your armour by type).</div>`);}catch(e){}return r;};}
+function daExports(){return {DT,DTK,AC_FAM,DA,DA_RES,DA_WEAK,eProf,incomingDt,outDt,resK,acFor,famLean,dunDts,weaponDt};}
+
+/* ================= Build DB (2026-12-01, Claude): absorb shields and damage shields for every profession (AO-style) =================
+   Two new Weave lines per profession (`SH_LINES`, generated like the W2 library: ids `<line>`, `<line>2`…, normal disc drops and traders):
+   - Absorb shield (kind 'absorb'): a pool of `w.abs` damage soaked before your health, for `w.dur` s. It soaks what is left AFTER
+     armour, so it stacks with armour by type (Build DA). Implemented in an outermost dmgPlayer wrapper: health is lifted by the pool for
+     the length of the hit, then the unused part is taken back, so death checks inside the hit see the real result.
+   - Damage shield (kind 'dshield'): for `w.dur` s every enemy that hits you takes `w.dsk` × your basic hit back (flat, never crits,
+     no opener). Ironpalm, Veilblade and the tanks get the strongest ones; tanks and Menders the biggest absorbs (`SH_POT`).
+   Both show a buff chip and the shield bubble (game31 `shieldFx`, also used by the Siegebreaker reflector). They're support Weaves
+   (`simSkip`), so the reference balance bars are unchanged. State is transient (`P.abs`, `P.dsUntil`, `P.dsK`): nothing new is saved.
+   Exports `shExports`. */
+const SH_POT={vanguard:[1.3,1.1],weaver:[0.9,0.8],mender:[1.15,0.8],flux:[0.8,0.85],runner:[0.85,0.9],wright:[1.0,0.85],wild:[1.0,1.0],
+  binder:[1.0,0.8],mind:[0.9,0.8],harm:[0.95,0.85],exact:[0.9,0.9],fist:[1.1,1.3],shade:[0.85,1.15],siege:[1.3,1.0]};
+// [prof, absorb line, icon, [names], damage-shield line, icon, [names]]
+const SH_NAMES=[['vanguard','kinbarrier','🛡️',['Kinetic Barrier','Bulwark Field'],'spikeplate','📌',['Spiked Plating','Razorplate Mantle']],
+  ['weaver','vyreveil','🔮',['Vyre Veil','Vyre Aegis'],'staticmantle','🌩️',['Static Mantle','Tempest Mantle']],
+  ['mender','mendshell','🥚',['Mending Shell','Sanctified Shell'],'gracethorn','🌹',['Thorned Grace','Briar of Mercy']],
+  ['flux','heatsink','♨️',['Heat Sink','Thermal Bastion'],'cinderaura','🔥',['Cinder Aura','Pyre Aura']],
+  ['runner','slipshield','💨',['Slipshield','Ghostshield'],'shocklattice','⚡',['Shock Lattice','Arc Lattice']],
+  ['wright','deflcell','🔋',['Deflector Cell','Fortress Cell'],'arcplate','🔌',['Arc Plating','Tesla Plating']],
+  ['wild','barkskin','🌳',['Barkskin','Ironbark Hide'],'briarhide','🌵',['Briar Hide','Thornwall Hide']],
+  ['binder','runeshell','🔷',['Rune Shell','Covenant Shell'],'bindbarbs','🪝',['Binding Barbs','Shackle Barbs']],
+  ['mind','thoughtshield','💭',['Thought Shield','Dream Bulwark'],'backlash','🧠',['Psychic Backlash','Mind Recoil']],
+  ['harm','harmshell','🎶',['Harmonic Shell','Chorus Shell'],'discord','📯',['Discord Aura','Dissonant Aura']],
+  ['exact','tollbar','⚖️',['Toll Barrier','Tithe Barrier'],'debtspike','🧾',['Debt Spikes','Usury Spikes']],
+  ['fist','ironbreath','🫁',['Iron Breath','Mountain Breath'],'retpalm','🤚',['Retaliating Palm','Thousand Palms Guard']],
+  ['shade','shadmantle','🌑',['Shadow Mantle','Nightfall Mantle'],'shadthorn','🗡️',['Shade Thorns','Umbral Thorns']],
+  ['siege','rampart','🧱',['Rampart Plates','Citadel Plates'],'blastplate','💣',['Blast Plating','Detonator Plating']]];
+const SH_ABS_LV=[5,22,40,58,76,94],SH_DS_LV=[12,34,56,78,98];
+const SH_ROM=['','II','III','IV','V','VI','VII'];
+const SH_IDS=[];
+const shAbsV=(L,i,pot)=>Math.round(L*(11+L*0.07)*pot*(1+0.06*i));
+(function(){const names=new Set(Object.values(WEAVES).map(w=>w.name));
+  const mk=(prof,line,icon,nm,lvs,kind,f)=>lvs.forEach((L,i)=>{const id='sh_'+line+(i?i+1:'');if(WEAVES[id])return;
+    let name=i===0?nm[0]:(i===lvs.length-1?nm[1]:nm[0]+' '+SH_ROM[i]);if(names.has(name))name+=' ('+PROFS[prof].name+')';names.add(name);
+    const w=Object.assign({id,line,tier:i+1,prof,lvl:L,name,icon,kind,fam:'self',simSkip:1,sh:1,range:0,needTarget:false},f(L,i));
+    w.req=wreq(prof,L);WEAVES[id]=w;SH_IDS.push(id);});
+  for(const [prof,al,ai,an,dl,di,dn] of SH_NAMES){if(!PROFS[prof])continue;const [pa,pd]=SH_POT[prof]||[1,1];
+    mk(prof,al,ai,an,SH_ABS_LV,'absorb',(L,i)=>{const v=shAbsV(L,i,pa);return {abs:v,dur:20,cd:Math.max(24,34-i*2),cost:Math.round(14+L*0.9),color:0x7ad8ff,
+      desc:`Absorb shield: soaks the next ${v} damage (after armour) for 20s. Recharge ${Math.max(24,34-i*2)}s.`+(i===SH_ABS_LV.length-1?' Top rank.':'')};});
+    mk(prof,dl,di,dn,SH_DS_LV,'dshield',(L,i)=>{const k=Math.round(pd*(0.22+0.05*i)*100)/100;return {dsk:k,dur:90,cd:20,cost:Math.round(16+L*0.8),color:0xffa040,
+      desc:`Damage shield (90s): every enemy that hits you takes ${Math.round(k*100)}% of your basic hit back.`+(i===SH_DS_LV.length-1?' Top rank.':'')};});}})();
+KIND.absorb=(t,a)=>{P.abs={v:a.abs,max:a.abs,until:T+a.dur,id:a.id};addBuff('sh_abs',a.name,a.icon,a.dur,{});shieldFx(true);
+  ringFx(P.pos.x,P.pos.z,0x7ad8ff,2.6,0.6);SFX.heal();floatText(tmpV.set(P.pos.x,P.pos.y+2.4,P.pos.z),'Shield '+a.abs,'info');};
+KIND.dshield=(t,a)=>{P.dsUntil=T+a.dur;P.dsK=a.dsk;addBuff('sh_ds',a.name,a.icon,a.dur,{});ringFx(P.pos.x,P.pos.z,0xffa040,2.4,0.6);SFX.heal();
+  floatText(tmpV.set(P.pos.x,P.pos.y+2.4,P.pos.z),'Damage shield','info');};
+function shAbsLeft(){return P.abs&&T<P.abs.until&&P.abs.v>0?P.abs.v:0;}
+function shEnd(){P.abs=null;P.buffs=(P.buffs||[]).filter(b=>b.id!=='sh_abs');if(T>=(P.reflUntil||0))shieldFx(false);}
+function shDsHit(){return Math.max(1,Math.round(S.dmg*(1+0.08*(effLvP()-1))*skillF()*(1+S.power/100)*(P.dsK||0)*(basicAb().mult||1)*profDmgK(P.prof,effLvP())));}
+{const _dp=dmgPlayer;dmgPlayer=function(amt,src){if(P.dead)return _dp.apply(this,arguments);const A=shAbsLeft();const hp0=P.hp;let took=0;
+  if(A)P.hp+=A;let r;try{r=_dp.apply(this,arguments);}finally{took=hp0+A-P.hp;if(A){const used=Math.min(A,Math.max(0,took));if(!P.dead)P.hp=Math.max(0,P.hp-(A-used));
+    if(used>0){P.abs.v-=used;if(SIMST)SIMST.abs=(SIMST.abs||0)+used;if(P.abs.v<=0){shEnd();floatText(tmpV.set(P.pos.x,P.pos.y+2.6,P.pos.z),'Shield down','info');}}}}
+  try{if(took>0&&src&&src.T&&!src.dead&&T<(P.dsUntil||0)&&enemies.includes(src)&&src.state!=='return'&&!(src.immune&&src.immune())){const v=shDsHit();src.hp-=v;src.hitT=0.15;
+    floatText(entChest(src,tmpV),v+'✹','hit');if(SIMST)SIMST.ds=(SIMST.ds||0)+v;if(src.hp<=0)killEnemy(src);}}catch(e){}
+  return r;};}
+{const _up=updProfK;updProfK=function(dt){const r=_up.apply(this,arguments);if(P.abs&&T>=P.abs.until)shEnd();if(P.dsUntil&&T>=P.dsUntil){P.dsUntil=0;P.buffs=(P.buffs||[]).filter(b=>b.id!=='sh_ds');}return r;};}
+function shExports(){return {SH_IDS,SH_NAMES,SH_POT,shAbsV,shAbsLeft,shDsHit,shEnd};}
+// the W2/W3 library counts (smoke test) are about the generated damage/support library, not these shield lines
+wv2Count=function(prof){return Object.values(WEAVES).filter(w=>w.prof===prof&&!w.excl&&!w.sh).length;};
+wv3Count=function(prof){return Object.values(WEAVES).filter(w=>w.prof===prof&&!w.excl&&!w.sh).length;};
+
+/* ================= Build DC (2026-12-01, Claude): procs (AO's Lost-Eden research procs) =================
+   Every profession has six procs (`PROCS`): three Type 1 and three Type 2. You slot one of each in the 🔬 Research panel
+   (`openResearch` wrapper, actions `procsel`). The Type 1 slot opens at Lv `PROC_SLOT[1]` (20), Type 2 at `PROC_SLOT[2]` (30); each proc
+   has its own unlock level. The first proc of a slot is slotted for you when the slot opens (`procAuto`), you can change it any time.
+   Triggers: 'hit' procs roll when your attack or Weave damages an enemy (dmgEnemy wrapper; only your own typed damage from Build DA,
+   so DoT ticks and pets never trigger), 'hurt' procs roll when an enemy hit lands on you (dmgPlayer wrapper). Each slot has a chance
+   (`PR_CH`) and an internal cooldown (`PR_ICD`) so a proc fires about every 10-20 s in a fight.
+   Effects (`PR_FX`): burst (k × your hit, with its own damage type), dot, heal (% max health), energy (% max energy), buff (timed mods
+   through addBuff: power/dr/crit/aspd/evade), stun (not bosses), amp/weak (the hex fields; never weaker than a hex already running),
+   cdr (cuts every running Weave cooldown), absorb (adds to the Build DB absorb pool).
+   Saved: P.procs v1 {a,b} via a futureFields wrapper (`procFields`). Sim characters have no procs, so balance sims are unchanged.
+   Exports `procExports`. */
+const PROC_SLOT={1:20,2:30},PR_CH={1:0.10,2:0.08,hurt:0.14},PR_ICD={1:9,2:13};
+// [prof, slot, key, name, icon, trig ('hit'|'hurt'), unlock level, effect, params]
+const PROC_ROWS=[
+ ['vanguard',1,'shrapround','Shrapnel Round','💥','hit',20,'burst',{k:1.2,dt:'proj'}],['vanguard',1,'adrenal','Adrenal Surge','💉','hit',45,'buff',{power:8,dur:8}],['vanguard',1,'fortstance','Fortified Stance','🧱','hurt',70,'buff',{dr:10,dur:6}],
+ ['vanguard',2,'suppress','Suppressing Fire','🎯','hit',30,'weak',{w:0.8,dur:6}],['vanguard',2,'reactplate','Reactive Plating','🛡️','hurt',55,'absorb',{pct:0.08}],['vanguard',2,'lockload','Lock and Load','🔄','hit',80,'cdr',{s:3}],
+ ['weaver',1,'voidlash','Void Lash','🕳️','hit',20,'burst',{k:1.3,dt:'rad'}],['weaver',1,'hexground','Hexed Ground','🔯','hit',45,'amp',{a:1.12,dur:6}],['weaver',1,'latdrain','Lattice Drain','🔋','hit',70,'energy',{pct:0.06}],
+ ['weaver',2,'glassecho','Glass Echo','🔷','hurt',30,'absorb',{pct:0.07}],['weaver',2,'mindsnare','Mind Snare','🌀','hit',55,'stun',{dur:1.5}],['weaver',2,'spellsurge','Spell Surge','✨','hit',80,'cdr',{s:3}],
+ ['mender',1,'triage','Field Triage','🩹','hurt',20,'heal',{pct:0.06}],['mender',1,'toxneedle','Toxin Needle','💉','hit',45,'dot',{k:1.5,dur:6,dt:'poison'}],['mender',1,'steadyhand','Steady Hands','🎯','hit',70,'buff',{crit:5,dur:8}],
+ ['mender',2,'secondwind','Second Wind','🌬️','hurt',30,'heal',{pct:0.10}],['mender',2,'clarity','Clarity','💠','hit',55,'energy',{pct:0.08}],['mender',2,'immshell','Immuno Shell','🥚','hurt',80,'absorb',{pct:0.08}],
+ ['flux',1,'thermfeed','Thermal Feedback','🔥','hit',20,'burst',{k:1.5,dt:'fire'}],['flux',1,'overcharge','Overcharge','⚡','hit',45,'buff',{power:10,dur:8}],['flux',1,'arcfork','Arc Fork','🌩️','hit',70,'burst',{k:1.1,dt:'energy'}],
+ ['flux',2,'coolloop','Cooling Loop','❄️','hit',30,'cdr',{s:3}],['flux',2,'vyresiphon','Vyre Siphon','🔋','hit',55,'energy',{pct:0.10}],['flux',2,'ignition','Ignition','🔥','hit',80,'dot',{k:2.0,dur:6,dt:'fire'}],
+ ['runner',1,'ricochet','Ricochet','🔹','hit',20,'burst',{k:1.1,dt:'proj'}],['runner',1,'slipstream','Slipstream','💨','hit',45,'buff',{aspd:15,dur:8}],['runner',1,'quickfing','Quick Fingers','🤞','hit',70,'cdr',{s:2}],
+ ['runner',2,'phasestep','Phase Step','👣','hurt',30,'buff',{evade:1,dur:6}],['runner',2,'joltdart','Jolt Dart','⚡','hit',55,'stun',{dur:1.2}],['runner',2,'adrenaline','Adrenaline','❤️','hurt',80,'heal',{pct:0.05}],
+ ['wright',1,'ovburst','Overclock Burst','🔆','hit',20,'burst',{k:1.2,dt:'energy'}],['wright',1,'shockcoil','Shock Coil','🌀','hit',45,'stun',{dur:1.2}],['wright',1,'repswarm','Repair Swarm','🔧','hurt',70,'heal',{pct:0.05}],
+ ['wright',2,'deflpulse','Deflector Pulse','🔋','hurt',30,'absorb',{pct:0.09}],['wright',2,'capdump','Capacitor Dump','🔌','hit',55,'energy',{pct:0.08}],['wright',2,'uplink','Targeting Uplink','📡','hit',80,'amp',{a:1.12,dur:6}],
+ ['wild',1,'barbstrike','Barbed Strike','🌵','hit',20,'dot',{k:1.6,dur:6,dt:'poison'}],['wild',1,'packinst','Pack Instinct','🐺','hit',45,'buff',{power:8,dur:8}],['wild',1,'thornburst','Thorn Burst','🌿','hit',70,'burst',{k:1.2,dt:'poison'}],
+ ['wild',2,'regrowth','Regrowth','🌱','hurt',30,'heal',{pct:0.06}],['wild',2,'hardhide','Hardened Hide','🐢','hurt',55,'buff',{dr:10,dur:6}],['wild',2,'huntfocus','Hunter\'s Focus','🏹','hit',80,'buff',{crit:6,dur:8}],
+ ['binder',1,'riftspark','Rift Spark','🔷','hit',20,'burst',{k:1.3,dt:'rad'}],['binder',1,'boundpain','Bound Pain','⛓️','hit',45,'amp',{a:1.12,dur:6}],['binder',1,'constecho','Construct Echo','🗿','hit',70,'burst',{k:1.1,dt:'energy'}],
+ ['binder',2,'wardrune','Warding Rune','🔰','hurt',30,'absorb',{pct:0.08}],['binder',2,'pactsiphon','Pact Siphon','🔋','hit',55,'energy',{pct:0.08}],['binder',2,'rifttether','Rift Tether','🪢','hit',80,'stun',{dur:1.5}],
+ ['mind',1,'nightspike','Nightmare Spike','🌑','hit',20,'burst',{k:1.3,dt:'rad'}],['mind',1,'dread','Dread','😱','hit',45,'weak',{w:0.8,dur:6}],['mind',1,'lucidflow','Lucid Flow','💭','hit',70,'energy',{pct:0.06}],
+ ['mind',2,'dreamshell','Dream Shell','🫧','hurt',30,'absorb',{pct:0.08}],['mind',2,'stupor','Stupor','💤','hit',55,'stun',{dur:1.5}],['mind',2,'recall','Recall','🔄','hit',80,'cdr',{s:3}],
+ ['harm',1,'crescendo','Crescendo','🎺','hit',20,'buff',{power:8,dur:8}],['harm',1,'sharpnote','Sharp Note','🎵','hit',45,'burst',{k:1.1,dt:'energy'}],['harm',1,'rally','Rally','📯','hurt',70,'heal',{pct:0.05}],
+ ['harm',2,'refrain','Refrain','🔁','hit',30,'cdr',{s:3}],['harm',2,'dissonance','Dissonance','🎻','hit',55,'weak',{w:0.8,dur:6}],['harm',2,'sustain','Sustain','🎶','hit',80,'energy',{pct:0.08}],
+ ['exact',1,'levy','Levy','🧾','hit',20,'burst',{k:1.2,dt:'chem'}],['exact',1,'garnish','Garnish','💰','hit',45,'energy',{pct:0.06}],['exact',1,'audit','Audit','📋','hit',70,'amp',{a:1.12,dur:6}],
+ ['exact',2,'collateral','Collateral','🏦','hurt',30,'absorb',{pct:0.08}],['exact',2,'seizure','Seizure','✋','hit',55,'stun',{dur:1.5}],['exact',2,'penalty','Penalty','⚖️','hit',80,'weak',{w:0.8,dur:6}],
+ ['fist',1,'flowstrike','Flowing Strike','👊','hit',20,'burst',{k:1.4,dt:'melee'}],['fist',1,'ironfocus','Iron Focus','🧘','hit',45,'buff',{aspd:15,dur:8}],['fist',1,'pressure','Pressure Point','👉','hit',70,'stun',{dur:1.2}],
+ ['fist',2,'innercalm','Inner Calm','☯️','hurt',30,'heal',{pct:0.06}],['fist',2,'stoneskin','Stone Skin','🪨','hurt',55,'buff',{dr:10,dur:6}],['fist',2,'kisurge','Ki Surge','🌟','hit',80,'energy',{pct:0.08}],
+ ['shade',1,'hiddenblade','Hidden Blade','🗡️','hit',20,'burst',{k:1.5,dt:'melee'}],['shade',1,'venomedge','Venom Edge','🐍','hit',45,'dot',{k:1.8,dur:6,dt:'poison'}],['shade',1,'bloodlust','Bloodlust','🩸','hit',70,'buff',{crit:8,dur:8}],
+ ['shade',2,'shadowstep','Shadow Step','👤','hurt',30,'buff',{evade:1,dur:6}],['shade',2,'siphonlife','Siphon Life','🫀','hit',55,'heal',{pct:0.05}],['shade',2,'fade','Fade','🌫️','hit',80,'cdr',{s:3}],
+ ['siege',1,'blastwave','Blast Wave','💣','hit',20,'burst',{k:1.3,dt:'fire'}],['siege',1,'armshred','Armour Shred','🪓','hit',45,'amp',{a:1.12,dur:6}],['siege',1,'siegemode','Siege Mode','🏰','hit',70,'buff',{power:8,dur:8}],
+ ['siege',2,'reactarmour','Reactive Armour','🛡️','hurt',30,'absorb',{pct:0.10}],['siege',2,'concshell','Concussive Shell','💫','hit',55,'stun',{dur:1.2}],['siege',2,'bulreflex','Bulwark Reflex','🧱','hurt',80,'buff',{dr:10,dur:6}]];
+const PROCS={};PROC_ROWS.forEach(([prof,slot,key,n,ic,trig,lv,fx,p])=>{PROCS[key]={key,prof,slot,n,ic,trig,lv,fx,p};});
+const PR_ST={cd:{1:0,2:0}};
+function procsOf(prof,slot){return PROC_ROWS.filter(r=>r[0]===prof&&r[1]===slot).map(r=>PROCS[r[2]]);}
+function normProcs(o){o=o&&typeof o==='object'?o:{};return {v:1,a:PROCS[o.a]?o.a:null,b:PROCS[o.b]?o.b:null};}
+function procFields(s){return {procs:normProcs(s.procs)};}
+{const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),procFields(s||{}));};}
+function procI(){if(!P.procs||P.procs.v!==1)P.procs=normProcs(P.procs);return P.procs;}
+function procOk(pr,c){c=c||P;return pr&&pr.prof===c.prof&&(c.level||1)>=pr.lv&&(c.level||1)>=PROC_SLOT[pr.slot];}
+function procSlotted(slot){const R=procI(),k=slot===1?R.a:R.b,pr=PROCS[k];return procOk(pr)?pr:null;}
+// a slot that has just opened gets its first proc
+function procAuto(){if(!P.prof||SIMST)return;const R=procI();let ch=false;
+  for(const s of [1,2]){const key=s===1?'a':'b';if(R[key]&&PROCS[R[key]]&&PROCS[R[key]].prof===P.prof)continue;const f=procsOf(P.prof,s).find(pr=>procOk(pr));
+    if(f){R[key]=f.key;ch=true;toast('⚡ Proc slot '+s+' open: '+f.n+' (change it in 🔬 Research)');}}if(ch)try{save();}catch(e){}}
+function procDesc(pr){const p=pr.p,t=pr.trig==='hurt'?'When you are hit':'When you hit';const d={burst:`deal ${Math.round(p.k*100)}% of a hit as ${DT[p.dt]?DT[p.dt].ic+' '+DT[p.dt].n:''} damage`,
+  dot:`${Math.round(p.k*100)}% of a hit as ${DT[p.dt]?DT[p.dt].n:''} damage over ${p.dur}s`,heal:`heal ${Math.round(p.pct*100)}% of your max health`,energy:`restore ${Math.round(p.pct*100)}% of your max energy`,
+  buff:'gain '+Object.keys(p).filter(k=>k!=='dur').map(k=>k==='evade'?'a burst of Evade':k==='aspd'?'+'+p[k]+'% attack speed':k==='dr'?'+'+p[k]+'% damage reduction':k==='crit'?'+'+p[k]+'% crit':'+'+p[k]+'% power').join(', ')+' for '+p.dur+'s',
+  stun:`stun the target for ${p.dur}s (not bosses)`,amp:`the target takes ${Math.round((p.a-1)*100)}% more damage for ${p.dur}s`,weak:`the target deals ${Math.round((1-p.w)*100)}% less damage for ${p.dur}s`,
+  cdr:`cut your running Weave recharges by ${p.s}s`,absorb:`a ${Math.round(p.pct*100)}% max-health absorb shield`}[pr.fx]||'';return t+': '+d+'.';}
+function procFire(pr,e){const p=pr.p;const at=e&&e.pos?entChest(e,tmpV):tmpV.set(P.pos.x,P.pos.y+2.6,P.pos.z);if(!SIMP)floatText(at,pr.ic+' '+pr.n,'info');
+  switch(pr.fx){
+    case 'burst':if(e&&!e.dead){const o=DA.out;DA.out=p.dt;PR_ST.inProc=1;try{dmgEnemy(e,p.k);}finally{DA.out=o;PR_ST.inProc=0;}}break;
+    case 'dot':if(e&&!e.dead){const per=p.k/p.dur;for(let i=1;i<=p.dur;i++)later(i,()=>{if(!e.dead&&enemies.includes(e)){const o=DA.out;DA.out=p.dt;PR_ST.inProc=1;try{dmgEnemy(e,per,true);}finally{DA.out=o;PR_ST.inProc=0;}}});}break;
+    case 'heal':healPlayer(S.maxHp*p.pct);break;
+    case 'energy':P.en=Math.min(S.maxEn,P.en+S.maxEn*p.pct);break;
+    case 'buff':{const m={};for(const k in p)if(k!=='dur')m[k]=k==='evade'?20+2*P.level:p[k];addBuff('proc_'+pr.key,pr.n,pr.ic,p.dur,m);break;}
+    case 'stun':if(e&&!e.dead&&!ccImmune(e))e.stunUntil=Math.max(e.stunUntil||0,T+p.dur);break;
+    case 'amp':case 'weak':if(e&&!e.dead){if(T>=(e.hexUntil||0)){e.hexAmp=1;e.hexWeak=1;}e.hexUntil=Math.max(e.hexUntil||0,T+p.dur);
+      if(pr.fx==='amp')e.hexAmp=Math.max(e.hexAmp||1,p.a);else e.hexWeak=Math.min(e.hexWeak||1,p.w);}break;
+    case 'cdr':for(const k in P.cds)if(k!=='basic'&&P.cds[k]>T)P.cds[k]=Math.max(T,P.cds[k]-p.s);break;
+    case 'absorb':{const v=Math.round(S.maxHp*p.pct);if(P.abs&&T<P.abs.until&&P.abs.v>0){P.abs.v+=v;P.abs.until=Math.max(P.abs.until,T+12);}else P.abs={v,max:v,until:T+12,id:'proc'};
+      addBuff('sh_abs',pr.n,pr.ic,12,{});shieldFx(true);break;}}
+  if(SIMST)SIMST.procs=(SIMST.procs||0)+1;}
+function procRoll(trig,e){if(P.dead||!P.procs)return;for(const s of [1,2]){const pr=procSlotted(s);if(!pr||pr.trig!==trig||T<PR_ST.cd[s])continue;
+  if(Math.random()<(trig==='hurt'?PR_CH.hurt:PR_CH[s])){PR_ST.cd[s]=T+PR_ICD[s];try{procFire(pr,e);}catch(err){}}}}
+{const _de=dmgEnemy;dmgEnemy=function(e,mult,silent){const alive=e&&!e.dead;const r=_de.apply(this,arguments);
+  if(alive&&DA.out&&!PR_ST.inProc&&!PR_ST.busy){PR_ST.busy=1;try{procRoll('hit',e);}finally{PR_ST.busy=0;}}return r;};}
+{const _dp=dmgPlayer;dmgPlayer=function(amt,src){const h0=P.hp,a0=P.abs?P.abs.v:0;const r=_dp.apply(this,arguments);
+  if(src&&src.T&&!P.dead&&(P.hp<h0||(P.abs?P.abs.v:0)<a0))procRoll('hurt',src);return r;};}
+{const _gx=gainXp;gainXp=function(){const L0=P.level;const r=_gx.apply(this,arguments);if(P.level!==L0)procAuto();return r;};}
+{const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{PR_ST.cd={1:0,2:0};procAuto();}catch(e){}return r;};}
+// 🔬 Research panel: the proc slots
+function procHtml(){if(!P.prof)return '';const R=procI();let h=`<div class="h4" style="margin-top:12px">⚡ Procs</div><div class="stats" style="margin-bottom:6px">Slot one proc of each type. Procs fire on their own during a fight (Type 1: ${Math.round(PR_CH[1]*100)}% of hits, at most every ${PR_ICD[1]}s; Type 2: ${Math.round(PR_CH[2]*100)}%, every ${PR_ICD[2]}s; "when you are hit" procs ${Math.round(PR_CH.hurt*100)}%).</div>`;
+  for(const s of [1,2]){const open=P.level>=PROC_SLOT[s];const cur=s===1?R.a:R.b;
+    h+=`<div style="font-weight:600;margin:6px 0 2px">Type ${s} ${open?'':'<small style="opacity:.7">· opens at level '+PROC_SLOT[s]+'</small>'}</div>`;
+    for(const pr of procsOf(P.prof,s)){const ok=procOk(pr),on=cur===pr.key&&ok;
+      h+=`<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:default${on?';border-color:#ffd25a':''}"><div>${pr.ic} <b>${esc(pr.n)}</b><br><small style="opacity:.8">${esc(procDesc(pr))}</small></div>
+        ${on?'<span class="chip on" style="min-height:0">Slotted</span>':ok?`<button class="sbtn alt" data-act="procsel" data-s="${s}" data-k="${pr.key}">Slot</button>`:`<small style="opacity:.6;white-space:nowrap">Lv ${Math.max(pr.lv,PROC_SLOT[s])}</small>`}</div>`;}}
+  return h;}
+{const _or=openResearch;openResearch=function(){const r=_or.apply(this,arguments);try{const b=pbody;if(b)b.insertAdjacentHTML('beforeend',procHtml());}catch(e){}return r;};}
+{const _sa=stage3Act;stage3Act=function(a,b){if(a==='procsel'){const D=b.dataset,pr=PROCS[D.k];if(pr&&procOk(pr)){const R=procI();if(pr.slot===1)R.a=pr.key;else R.b=pr.key;save();toast('⚡ '+pr.n+' slotted');}openResearch();return true;}return _sa.apply(this,arguments);};}
+function procExports(){return {PROCS,PROC_ROWS,PROC_SLOT,PR_CH,PR_ICD,PR_ST,procsOf,procI,procOk,procSlotted,procFire,procRoll,procAuto,procDesc,procHtml};}
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -11551,7 +11801,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>

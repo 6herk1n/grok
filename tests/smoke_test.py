@@ -646,6 +646,30 @@ async def main():
         print("  ok  conduit splice" if not any(x.startswith("[conduit splice]") for x in problems) else "  FAIL conduit splice")
         await ctx.close()
 
+        # damage types + armour classes (game67), absorb / damage shields (game68), procs (game69)
+        where[0] = "damage types"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke dt"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',60,2,undefined,'Smoke dt'));const P=d.P;
+              for(const e of d.enemies.slice())d.removeEnemy(e);P.pos.set(60,P.pos.y,60);
+              const ac=d.statsFor(P).ac;o.ac=!!ac&&d.DTK.every(t=>ac[t]>0)&&ac.melee>ac.rad;
+              const f=d.makeEnemy('frostcaller',P.pos.x+5,P.pos.z,30,true);o.cold=d.incomingDt(f)==='cold'&&d.resK(f,'fire')>1&&d.resK(f,'cold')<1;
+              const k=d.makeEnemy('skitter',P.pos.x+2,P.pos.z,30,true);d.hitFoe(P,1,k);o.melee=d.DA.last&&d.DA.last.dt==='melee';
+              d.openDoor('mine');o.door=!!document.getElementById('dunDt');d.closePanel();
+              d.KIND.absorb(null,d.WEAVES.sh_kinbarrier);const a0=d.shAbsLeft(),h0=P.hp;d.dmgPlayer(5,k,true);o.absorb=a0>0&&P.hp===h0&&d.shAbsLeft()<a0;
+              d.KIND.dshield(null,d.WEAVES.sh_spikeplate);k.maxHp=k.hp=1e6;P.abs=null;d.dmgPlayer(5,k,true);o.ds=k.hp<1e6;
+              P.level=85;d.procAuto();o.procs=!!(P.procs.a&&P.procs.b);d.openResearch();o.procUi=document.querySelectorAll('#pbody [data-act="procsel"]').length>0;d.closePanel();
+              const c1=d.PR_CH[1];d.PR_CH[1]=1;d.PR_ST.cd[1]=0;d.DA.out='proj';d.dmgEnemy(k,1);d.DA.out=null;d.PR_CH[1]=c1;o.procFired=d.PR_ST.cd[1]>d.T;
+              for(const e of d.enemies.slice())d.removeEnemy(e);return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[damage types] {r}")
+        except Exception as e:
+            problems.append(f"[damage types] {str(e)[:200]}")
+        print("  ok  damage types, shields, procs" if not any(x.startswith("[damage types]") for x in problems) else "  FAIL damage types")
+        await ctx.close()
+
         for (w, h) in PHONE_VIEWS:
             where[0] = f"phone {w}x{h}"
             ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,
