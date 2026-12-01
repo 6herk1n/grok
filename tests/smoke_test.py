@@ -731,6 +731,24 @@ async def main():
         print("  ok  the maw" if not any(x.startswith("[the maw]") for x in problems) else "  FAIL the maw")
         await ctx.close()
 
+        # Legion levels (game73): Legion kills level the Legion bar, Generals give Breach Keys, perks, the Breach Forge, boarding a Breachship and leaving it
+        where[0] = "legion"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke legion"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',120,2,undefined,'Smoke legion'));const P=d.P,L=d.legi();
+              for(let i=0;i<30;i++){const e=d.makeEnemy('raider',P.pos.x+5,P.pos.z,120,true);e.inv=true;if(i%10===0)e.elite=true;e.hp=1;d.killEnemy(e);}
+              o.level=L.lv>0&&L.keys>=1;L.lv=12;L.cores=100;d.openLegion('perk');const u=document.querySelector('#pbody [data-act="lgup"]');if(u)u.click();o.perk=d.LEG_PERKS&&Object.values(L.up).some(v=>v>0);
+              d.openLegion('forge');const f=document.querySelector('#pbody [data-act="lgforge"]');if(f)f.click();o.forge=P.inv.some(x=>x.hollow);d.closePanel();
+              const x0=P.pos.x,z0=P.pos.z;o.board=d.legBoard()&&d.DUN&&d.DUN.D.breach===true;d.exitDungeon();o.back=!d.DUN&&Math.hypot(P.pos.x-x0,P.pos.z-z0)<2;return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[legion] {r}")
+        except Exception as e:
+            problems.append(f"[legion] {str(e)[:200]}")
+        print("  ok  legion" if not any(x.startswith("[legion]") for x in problems) else "  FAIL legion")
+        await ctx.close()
+
         for (w, h) in PHONE_VIEWS:
             where[0] = f"phone {w}x{h}"
             ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,
