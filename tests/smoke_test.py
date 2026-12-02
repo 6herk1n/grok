@@ -778,8 +778,9 @@ async def main():
               d.openOrg('hall');const a=document.querySelector('#pbody [data-act="orgadv"][data-a="power"]');if(a)a.click();o.adv=d.orgLoad().adv.includes('power');
               o.city=d.orgEnter()&&d.DUN&&d.DUN.org===true&&P.buffs.some(b=>b.id==='orgbless');d.openOrg('depot');const s0=P.stims;const dp=document.querySelector('#pbody [data-act="orgdepot"]');if(dp)dp.click();o.depot=P.stims>s0;
               o.raid=d.orgRaidStart();return o;})()""")
-            for _ in range(12):
-                done = await pg.evaluate("(()=>{const d=window.__dr;if(!d.ORG.raid)return true;for(const e of d.ORG.raid.live.slice()){e.hp=1;d.killEnemy(e);}d.ORG.raid.t=0;return false;})()")
+            # the raid moves on one stage per game tick; slow CI frames need more than a few seconds, and the player is kept alive
+            for _ in range(45):
+                done = await pg.evaluate("(()=>{const d=window.__dr;if(!d.ORG.raid)return true;d.P.hp=d.S.maxHp;for(const e of d.ORG.raid.live.slice()){e.hp=1;d.killEnemy(e);}d.ORG.raid.t=0;return false;})()")
                 if done: break
                 await pg.wait_for_timeout(600)
             r['won'] = await pg.evaluate("window.__dr.orgLoad().won===1")
