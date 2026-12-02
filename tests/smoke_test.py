@@ -807,6 +807,7 @@ async def main():
               for(const e of d.enemies)if(!e.dead){e.pos.x=R.pos.x+0.5;e.pos.z=R.pos.z+0.5;e.hp=e.maxHp;}d.KIND.aoeSelf(null,d.WEAVES.shellburst3);
               o.taunt=d.enemies.some(e=>!e.dead&&e.tauntUntil>d.T)||('no taunt: '+JSON.stringify(d.enemies.filter(e=>!e.dead).map(e=>[e.tauntUntil,d.T,e.state])).slice(0,160)+' state '+d.state);d.exitDungeon(true);
               const h=d.simChar('harm',30,2,undefined,'Smoke old');h.id='old_smoke';h.eq.weapon=d.genItem(30,'weapon',2,{wt:'pistol'});d.startGame(h);d.djMigrate();o.migrate=d.P.eq.weapon.wt==='blade'&&d.P.inv.some(x=>x.wt==='pistol')&&JSON.stringify(d.P.ab)==='{}';
+              o.models=d.dkOathblade().children.length>8&&d.dkCleaver().children.length>8&&d.DK_HDW.harm.blade==='oathblade'&&d.DK_HDW.siege.blade==='cleaver';
               return o;})()""")
             if not all(v is True for v in r.values()):
                 problems.append(f"[AO professions] {r}")
