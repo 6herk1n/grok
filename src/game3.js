@@ -385,7 +385,7 @@ function openBook(){
       <div class="h4" style="margin:6px 0 2px">Requirements (your current skills, including buffs)</div>${reqHtml(d)}
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="sbtn${ok?'':' locked'}" data-act="learn" data-id="${d.id}">Learn</button>${ok?'<span class="up">Ready to learn</span>':`<span class="down"><b>${miss}</b></span>`}</div></div>`;};
   // unlearned Weaves whose disc already sits in the shared bank (or your pack) are flagged and listed first
-  const inBank=new Set(((typeof loadBank==='function'?loadBank():null)||{items:[]}).items.filter(x=>x&&x.kind==='disk').map(x=>x.wid));const inPack=new Set(disks.map(x=>x.wid));
+  const inBank=new Set(typeof bankDiscIds==='function'?bankDiscIds():[]);const inPack=new Set(disks.map(x=>x.wid));
   const toFind=Object.values(WEAVES).filter(w=>!w.starter&&(w.prof===P.prof||w.prof==='any')&&!P.known.includes(w.id)).sort((a,b)=>((inBank.has(b.id)||inPack.has(b.id))-(inBank.has(a.id)||inPack.has(a.id)))||a.lvl-b.lvl);
   const nBank=toFind.filter(w=>inBank.has(w.id)).length;
   const html=`<div class="h4">Loadout: ${NSLOTS} slots on your HUD ${bookSel?'· <span style="color:#5ff2ff">tap a slot to place '+esc(WEAVES[bookSel].name)+'</span>':'· tap a Weave below, then a slot'}</div><div class="wslots">${load}</div>

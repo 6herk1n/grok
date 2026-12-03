@@ -122,7 +122,7 @@ openBook=function(){const pr=PROFS[P.prof],v=wvi();
     return `<div class="mis" style="border-color:${RAR[d.r].c}"><div style="display:flex;gap:10px;align-items:center"><span class="ico" style="font-size:24px">📀</span><div style="flex:1"><b style="color:${RAR[d.r].c}">${esc(w.name)}</b> <span style="opacity:.7;font-size:12px">${profName(w.prof)} · tier level ${w.lvl} · ${WV_FAMN[wvFam(w)][1]}</span><div class="st" style="font-size:13px">${esc(w.desc)} <span style="opacity:.6">(${weaveStats(w)})</span></div></div></div>
       <div class="h4" style="margin:6px 0 2px">Requirements to learn and cast (your current skills, including buffs)</div>${reqHtml(d)}
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="sbtn${ok?'':' locked'}" data-act="learn" data-id="${d.id}">Learn</button>${ok?'<span class="up">Ready to learn</span>':`<span class="down"><b>${miss}</b></span>`}</div></div>`;};
-  const inBank=new Set(((typeof loadBank==='function'?loadBank():null)||{items:[]}).items.filter(x=>x&&x.kind==='disk').map(x=>x.wid));const inPack=new Set(disks.map(x=>x.wid));
+  const inBank=new Set(typeof bankDiscIds==='function'?bankDiscIds():[]);const inPack=new Set(disks.map(x=>x.wid));
   const toFind=mine.filter(w=>!w.starter&&!P.known.includes(w.id)&&inF(w)).sort((a,b)=>((inBank.has(b.id)||inPack.has(b.id))-(inBank.has(a.id)||inPack.has(a.id)))||a.lvl-b.lvl);
   const nBank=toFind.filter(w=>inBank.has(w.id)).length;const kF=known.filter(inF);
   const html=`${wvMxBar()}<div class="h4" style="margin-top:6px">🗂 Loadouts <span style="opacity:.6;font-weight:400">· tap to switch (or 🗂 on the HUD, key V) · 💾 saves your current bars into it</span></div><div class="wvlos">${los}</div>

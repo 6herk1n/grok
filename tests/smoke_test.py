@@ -817,6 +817,29 @@ async def main():
         print("  ok  AO professions" if not any(x.startswith("[AO professions]") for x in problems) else "  FAIL AO professions")
         await ctx.close()
 
+        # Disc Library + bank grid + Matrix Belt (game78)
+        where[0] = "Disc Library"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke disc lib"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',40,2,undefined,'Smoke dl'));const P=d.P;
+              const B=d.loadBank();const a=d.genDisk('mend2');a.n=3;B.items.push(a,d.genDisk('mend2'),d.genItem(10,'weapon',1));const m=d.genDisk('mend2');m.mythic=true;B.items.push(m);d.writeBank(B);
+              d.openBank('items');const C=d.loadBank();o.migrate=C.disc.mend2===4&&C.items.length===2&&C.items.some(x=>x.mythic);
+              o.grid=document.querySelectorAll('#pbody .bkgrid .ivt[data-act="bksel"]').length===2;
+              P.inv.push(d.genDisk('mend2'));d.dlStore(false);o.store=d.loadBank().disc.mend2===5&&!P.inv.some(x=>x.wid==='mend2');
+              o.take=d.dlTake('mend2',2)===true&&d.loadBank().disc.mend2===3&&P.inv.some(x=>x.wid==='mend2'&&x.n===2);
+              d.openBank('disc');o.discTab=document.querySelectorAll('#pbody .ivt[data-act="dlsel"]').length>=1;d.closePanel();
+              const c0=d.S.mxCap;const bt=d.genBelt(200,1),ch=d.genChip(200,1);P.inv.push(bt,ch);o.belt=d.equip(bt.id)===true&&d.equip(ch.id)===true&&d.S.mxCap===c0+d.beltMx(P)&&d.beltMx(P)>0&&P.mbelt.chips.length===1;
+              d.invTab='char';d.openInventory();o.doll=!!document.querySelector('#pbody .sockets .ivt:not(.empty)');d.closePanel();
+              return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[Disc Library] {r}")
+        except Exception as e:
+            problems.append(f"[Disc Library] {str(e)[:200]}")
+        print("  ok  Disc Library" if not any(x.startswith("[Disc Library]") for x in problems) else "  FAIL Disc Library")
+        await ctx.close()
+
         for (w, h) in PHONE_VIEWS:
             where[0] = f"phone {w}x{h}"
             ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,
