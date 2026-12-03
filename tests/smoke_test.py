@@ -604,7 +604,7 @@ async def main():
               o.parry=Q.parries>5;d.removeEnemy(e3);
               Q.hp=10;Q.lastCombat=-100;Q.scd={};o.aid=d.firstAid()&&!!Q.cast;if(Q.cast)Q.cast.done();o.aidHeal=Q.hp>50&&Q.scd.faid>d.T;d.cancelCast();
               o.btns=!!document.querySelector('#quick #bAid')&&!!document.querySelector('#quick #bSneak');
-              d.openSkills();o.grp=document.querySelectorAll('#pbody .skgrp').length===5;d.closePanel();
+              d.openSkills();o.grp=document.querySelectorAll('#pbody .aocat').length>=9;d.closePanel();
               return o;})()""")
             bad = [k for k, v in r.items() if v is not True]
             if bad:
@@ -831,13 +831,35 @@ async def main():
               o.take=d.dlTake('mend2',2)===true&&d.loadBank().disc.mend2===3&&P.inv.some(x=>x.wid==='mend2'&&x.n===2);
               d.openBank('disc');o.discTab=document.querySelectorAll('#pbody .ivt[data-act="dlsel"]').length>=1;d.closePanel();
               const c0=d.S.mxCap;const bt=d.genBelt(200,1),ch=d.genChip(200,1);P.inv.push(bt,ch);o.belt=d.equip(bt.id)===true&&d.equip(ch.id)===true&&d.S.mxCap===c0+d.beltMx(P)&&d.beltMx(P)>0&&P.mbelt.chips.length===1;
-              d.invTab='char';d.openInventory();o.doll=!!document.querySelector('#pbody .sockets .ivt:not(.empty)');d.closePanel();
+              d.invTab='char';d.openInventory();o.doll=document.querySelectorAll('#pbody .wpane[data-t="weap"] .ivt:not(.empty)').length>=3;d.closePanel();
               return o;})()""")
             if not all(v is True for v in r.values()):
                 problems.append(f"[Disc Library] {r}")
         except Exception as e:
             problems.append(f"[Disc Library] {str(e)[:200]}")
         print("  ok  Disc Library" if not any(x.startswith("[Disc Library]") for x in problems) else "  FAIL Disc Library")
+        await ctx.close()
+
+        # AO Wear window + new gear/implant slots + AO Skills window with Suggested distribution (game79)
+        where[0] = "AO wear + skills"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke wear"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('mender',50,2,undefined,'Smoke wear'));const P=d.P;
+              const a0=d.S.armor;let n=0;for(const k of d.XS_KEYS){const it=d.genX(50,k,1);it.req=[];P.inv.push(it);if(d.equip(it.id))n++;}o.gear=n===d.XS_KEYS.length&&d.S.armor>a0;
+              o.imps=Object.keys(d.XIMP).every(k=>!!P.imps[k]);
+              d.invTab='char';d.openInventory();o.tabs=document.querySelectorAll('#pbody .wpane').length===4&&document.querySelectorAll('#pbody .wpane[data-t="cloth"] .ivt:not(.empty)').length===15
+                &&document.querySelectorAll('#pbody .wpane[data-t="impl"] .ivt:not(.empty)').length===13;d.closePanel();
+              P.ab={};P.sb={};P.sp=d.spTotal(P.level);d.calcStats();const sp0=P.sp;d.openSkills();o.cats=document.querySelectorAll('#pbody .aocat').length>=9;
+              const g=d.ipSuggest();o.sug=P.sp<sp0*0.05&&Object.keys(g).length>=8&&g.treat>0;d.ipUndo(true);o.undo=P.sp===sp0&&!Object.keys(P.sb).length;
+              d.ipSuggest();d.ipCommit();o.commit=!Object.keys(d.SKW.pend).length&&P.sp<sp0;d.closePanel();
+              return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[AO wear + skills] {r}")
+        except Exception as e:
+            problems.append(f"[AO wear + skills] {str(e)[:200]}")
+        print("  ok  AO wear + skills" if not any(x.startswith("[AO wear + skills]") for x in problems) else "  FAIL AO wear + skills")
         await ctx.close()
 
         for (w, h) in PHONE_VIEWS:
