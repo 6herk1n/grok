@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261203T120129-ab6ed285">
+<meta name="dr-build" content="20261203T192556-02c48e45">
 <script>
 (function(){
-var BUILD='20261203T120129-ab6ed285';window.DR_BUILD=BUILD;
+var BUILD='20261203T192556-02c48e45';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -9107,10 +9107,13 @@ function wvHudInit(){const pg=$('#bPg'),lo=$('#bLo'),pop=$('#loPop');if(!pg||pg.
   addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y,dt=performance.now()-sw.t;sw=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5&&dt<700){wvPage(dx<0?1:0);}},{capture:true,passive:true});
   addEventListener('pointerdown',e=>{const p=$('#loPop');if(p&&!p.classList.contains('hidden')&&!(e.target.closest&&e.target.closest('#loPop,#bLo')))p.classList.add('hidden');},{capture:true,passive:true});}
 function wvHudLock(el,w){const m=w&&WEAVES[w.id]?wvReqMiss(w):null;el.classList.toggle('wlock',!!m);}
-/* ---- Weave Book ---- */
-let wvFilt='all';
+/* ---- Weave Book (Build CW, 2026-12-03: AO Nano window style) ----
+   Two tabs: Known (an icon grid of the Weaves you know) and Learn (discs in your pack + an icon grid of what's still to find).
+   The family chips (wvFilt) filter both. Tap a tile to see it once in the detail panel under the grid (no long description cards).
+   Known tiles keep data-act="bsel" (tap, then tap a bar slot to place it); to-find tiles use "wvfind". wvTab remembers the tab. */
+let wvFilt='all',wvTab='known',wvFindSel=null;
 openBook=function(){const pr=PROFS[P.prof],v=wvi();
-  const slotBtn=i=>{const id=wvSlotGet(i),w=abDef(id);const m=w&&WEAVES[w.id]?wvReqMiss(w):null;return `<button class="wslot${bookSel?' pick':''}${m?' wlock':''}" data-act="slot" data-i="${i}"><span class="n">${i<NSLOTS?i+1:'²'+(i-NSLOTS+1)}</span><span class="ic">${w?w.icon:'＋'}</span><span class="wn">${w?esc(w.name):'Empty'}</span>${w?`<span class="x" data-act="clrslot" data-i="${i}">✕</span>`:''}</button>`;};
+  const slotBtn=i=>{const id=wvSlotGet(i),w=abDef(id);const m=w&&WEAVES[w.id]?wvReqMiss(w):null;return `<button class="wslot${bookSel?' pick':''}${m?' wlock':''}" data-act="slot" data-i="${i}" title="${w?esc(w.name):'Empty slot'}"><span class="n">${i<NSLOTS?i+1:'²'+(i-NSLOTS+1)}</span><span class="ic">${w?w.icon:'＋'}</span></button>`;};
   const p1=[0,1,2,3,4,5].map(slotBtn).join(''),p2=[6,7,8,9,10,11].map(slotBtn).join('');
   const los=v.lo.map((lo,i)=>`<span class="wvlo${i===v.cur?' on':''}"><button class="lochip${i===v.cur?' on':''}" data-act="wvlo" data-i="${i}">${lo.ic} ${esc(lo.n)}${lo.auto&&!(lo.s1||[]).some(Boolean)?' <i style="opacity:.6">auto</i>':''}</button><button class="lomini" data-act="wvlosave" data-i="${i}" title="Save your current bars to ${esc(lo.n)}">💾</button><button class="lomini" data-act="wvloren" data-i="${i}" title="Rename">✎</button>${v.lo.length>1?`<button class="lomini" data-act="wvlodel" data-i="${i}" title="Delete">✕</button>`:''}</span>`).join('')+(v.lo.length<WV_LO_MAX?'<button class="lochip alt" data-act="wvlonew">＋ New from current bars</button>':'');
   const mine=Object.values(WEAVES).filter(w=>w.prof===P.prof||w.prof==='any');const famsHere=new Set(mine.map(wvFam).concat(P.known.map(id=>WEAVES[id]).filter(Boolean).map(wvFam)));
@@ -9119,24 +9122,37 @@ openBook=function(){const pr=PROFS[P.prof],v=wvi();
   const known=P.known.map(id=>WEAVES[id]).filter(Boolean).sort((a,b)=>a.line<b.line?-1:a.line>b.line?1:a.tier-b.tier);
   const bestU={};for(const w of known){if(wvReqMiss(w))continue;const k=w.line||w.id;if(!bestU[k]||w.tier>bestU[k].tier)bestU[k]=w;}
   const tm=comps().filter(a=>!a.dead).length;
-  const krow=w=>{const best=knownBest(w.line);const sup=best&&best.tier>w.tier;const sl=wvSlotIdx(w.id);const m=wvReqMiss(w);const isBest=bestU[w.line||w.id]===w&&!m;const f=WV_FAMN[wvFam(w)];
-    return `<button class="item${bookSel===w.id?' sel':''}${sup?' sup':''}${isBest?' wbest':''}${m?' wlock':''}" data-act="bsel" data-w="${w.id}"><span class="ico">${w.icon}</span><span style="min-width:0;flex:1"><div class="nm">${esc(w.name)} <span class="tag wf">${f[2]} ${f[1]}</span>${isBest?'<span class="tag wb">★ best usable</span>':''}${wvIsBuff(w)?`<span class="tag b">◇ ${wvMx(w)}</span>`:''}${w.prof==='any'?'<span class="tag g">GENERIC</span>':''}</div><div class="st">${esc(w.desc)}</div><div class="st" style="opacity:.6">${weaveStats(w)}${sup?' · superseded by '+esc(best.name):''}</div>${m?`<div class="st down">🔒 Can't cast: ${wvMissTxt(m)}</div>`:''}${wvIsBuff(w)&&tm?`<div class="st"><span class="sbtn alt wvtc" data-act="wvteam" data-w="${w.id}">👥 Cast on teammates</span></div>`:''}</span><span class="pr">${sl>=0?(sl<NSLOTS?'Slot '+(sl+1):'Page 2 · '+(sl-NSLOTS+1)):''}</span></button>`;};
   const disks=P.inv.filter(isDisk);
-  const drow=d=>{const w=WEAVES[d.wid];const known=P.known.includes(w.id);const ok=reqMet(d)&&!known;const miss=!profOk(d)?profName(d.prof)+' only':known?'Already known':!tierOk(d)?tierMiss(d):(()=>{const m=(d.req||[]).find(r=>eff(r.s)<r.v);return m?'Need '+(m.v-eff(m.s))+' more '+STATN[m.s]:'';})();
-    return `<div class="mis" style="border-color:${RAR[d.r].c}"><div style="display:flex;gap:10px;align-items:center"><span class="ico" style="font-size:24px">📀</span><div style="flex:1"><b style="color:${RAR[d.r].c}">${esc(w.name)}</b> <span style="opacity:.7;font-size:12px">${profName(w.prof)} · tier level ${w.lvl} · ${WV_FAMN[wvFam(w)][1]}</span><div class="st" style="font-size:13px">${esc(w.desc)} <span style="opacity:.6">(${weaveStats(w)})</span></div></div></div>
-      <div class="h4" style="margin:6px 0 2px">Requirements to learn and cast (your current skills, including buffs)</div>${reqHtml(d)}
-      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="sbtn${ok?'':' locked'}" data-act="learn" data-id="${d.id}">Learn</button>${ok?'<span class="up">Ready to learn</span>':`<span class="down"><b>${miss}</b></span>`}</div></div>`;};
   const inBank=new Set(typeof bankDiscIds==='function'?bankDiscIds():[]);const inPack=new Set(disks.map(x=>x.wid));
   const toFind=mine.filter(w=>!w.starter&&!P.known.includes(w.id)&&inF(w)).sort((a,b)=>((inBank.has(b.id)||inPack.has(b.id))-(inBank.has(a.id)||inPack.has(a.id)))||a.lvl-b.lvl);
   const nBank=toFind.filter(w=>inBank.has(w.id)).length;const kF=known.filter(inF);
-  const html=`${wvMxBar()}<div class="h4" style="margin-top:6px">🗂 Loadouts <span style="opacity:.6;font-weight:400">· tap to switch (or 🗂 on the HUD, key V) · 💾 saves your current bars into it</span></div><div class="wvlos">${los}</div>
-  <div class="h4">Action bar ${bookSel?'· <span style="color:#5ff2ff">tap a slot to place '+esc((abDef(bookSel)||{}).name||'')+'</span>':'· tap a Weave below, then a slot'}</div><div class="wslots">${p1}</div><div class="h4" style="margin-top:4px">Page 2 <span style="opacity:.6;font-weight:400">· swipe beside the buttons, tap the page chip or press \` to flip</span></div><div class="wslots">${p2}</div>
-  <div class="wvfams">${chips}</div>
-  <div class="cols" style="margin-top:8px"><div><div class="h4">Known Weaves (${kF.length}${wvFilt==='all'?'':' of '+known.length})</div>${kF.map(krow).join('')||'<div style="opacity:.6">None in this family yet.</div>'}</div>
-  <div><div class="h4">Weave Disks in your pack (${disks.length})</div>${disks.map(drow).join('')||'<div style="opacity:.6;margin-bottom:8px">No disks. Enemies (tougher ones drop better), the trader and mission rewards have them.</div>'}
-  <div class="h4" style="margin-top:12px">Still to find (${pr.name} + generic)${nBank?` · <span style="color:#ffd34a">${nBank} disc${nBank>1?'s':''} waiting in your bank</span>`:''}</div>${toFind.map(w=>`<div class="slot${inBank.has(w.id)?' inbank':''}" data-wid="${w.id}"${inBank.has(w.id)?' data-bank="1"':''} style="opacity:${inBank.has(w.id)||inPack.has(w.id)?1:.75}${inBank.has(w.id)?';border-color:#ffd34a':''}"><span class="ico">${w.icon}</span><span style="flex:1"><div class="nm">${esc(w.name)} <span style="opacity:.6;font-size:11px">· level ${diskLvlReq(w)}+ · ${WV_FAMN[wvFam(w)][2]} ${WV_FAMN[wvFam(w)][1]}</span>${inBank.has(w.id)?' <span class="tag bankd" style="background:#ffd34a;color:#2a1a00">📦 Disc in bank - collect to learn</span>':inPack.has(w.id)?' <span class="tag bankd" style="background:#6dff8a;color:#062a10">📀 Disc in your pack - learn it above</span>':''}${w.excl?' <span class="tag l">'+esc(dunName(w.excl))+' only</span>':''}${w.rare?' <span class="tag m">ULTRA-RARE DROP</span>':''}</div><div class="st">${esc(w.desc)}</div><div class="st wvwh">📍 ${esc(wvWhere(w))}</div><div class="rqs">${w.req.map(r=>`<span class="rq ${eff(r.s)>=r.v?'ok':'no'}">${SHORT[r.s]} ${r.v}</span>`).join('')}</div></span></div>`).join('')}</div></div>`;
+  const tile=w=>{const best=knownBest(w.line);const sup=best&&best.tier>w.tier;const sl=wvSlotIdx(w.id);const m=wvReqMiss(w);const isBest=bestU[w.line||w.id]===w&&!m;
+    return `<button class="wvt${bookSel===w.id?' sel':''}${sup?' sup':''}${isBest?' wbest':''}${m?' wlock':''}" data-act="bsel" data-w="${w.id}" title="${esc(w.name)}"><span class="wi">${w.icon}</span><span class="wtn">${esc(w.name)}</span>${sl>=0?`<span class="wsl">${sl<NSLOTS?sl+1:'²'+(sl-NSLOTS+1)}</span>`:''}${isBest?'<span class="wbs">★</span>':''}${m?'<span class="wlk">🔒</span>':''}</button>`;};
+  const detKnown=w=>{const best=knownBest(w.line);const sup=best&&best.tier>w.tier;const sl=wvSlotIdx(w.id);const m=wvReqMiss(w);const isBest=bestU[w.line||w.id]===w&&!m;const f=WV_FAMN[wvFam(w)];
+    return `<div class="det wvdet"><div class="wvdh"><span class="wi">${w.icon}</span><span><b>${esc(w.name)}</b> <span class="tag wf">${f[2]} ${f[1]}</span>${isBest?'<span class="tag wb">★ best usable</span>':''}${wvIsBuff(w)?`<span class="tag b">◇ ${wvMx(w)}</span>`:''}${w.prof==='any'?'<span class="tag g">GENERIC</span>':''}</span></div>
+      <div class="st">${esc(w.desc)}</div><div class="st" style="opacity:.7">${weaveStats(w)}${sup?' · superseded by '+esc(best.name):''}</div>${m?`<div class="st down">🔒 Can't cast: ${wvMissTxt(m)}</div>`:''}
+      <div class="st" style="margin-top:4px">${sl>=0?'On your bar: '+(sl<NSLOTS?'slot '+(sl+1):'page 2 · slot '+(sl-NSLOTS+1))+'. ':''}<span style="color:#5ff2ff">Tap a bar slot above to place it.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${sl>=0?`<button class="sbtn alt" data-act="clrslot" data-i="${sl}">✕ Remove from bar</button>`:''}${wvIsBuff(w)&&tm?`<button class="sbtn alt" data-act="wvteam" data-w="${w.id}">👥 Cast on teammates</button>`:''}</div></div>`;};
+  const drow=d=>{const w=WEAVES[d.wid];const kn=P.known.includes(w.id);const ok=reqMet(d)&&!kn;const miss=!profOk(d)?profName(d.prof)+' only':kn?'Already known':!tierOk(d)?tierMiss(d):(()=>{const m=(d.req||[]).find(r=>eff(r.s)<r.v);return m?'Need '+(m.v-eff(m.s))+' more '+STATN[m.s]:'';})();
+    return `<div class="wvdisk" style="border-color:${RAR[d.r].c}"><span class="wi">${w.icon}</span><span class="wvdn"><b style="color:${RAR[d.r].c}">${esc(w.name)}</b> <small>${WV_FAMN[wvFam(w)][2]} · tier level ${w.lvl}</small><br><small class="${ok?'up':'down'}">${ok?'Ready to learn':esc(miss)}</small></span><button class="sbtn${ok?'':' locked'}" data-act="learn" data-id="${d.id}">Learn</button></div>`;};
+  const ftile=w=>`<button class="wvt${wvFindSel===w.id?' sel':''}${inBank.has(w.id)?' inbank':''}${inPack.has(w.id)?' inpack':''}" data-act="wvfind" data-w="${w.id}" data-wid="${w.id}"${inBank.has(w.id)?' data-bank="1"':''} title="${esc(w.name)}"><span class="wi">${w.icon}</span><span class="wtn">${esc(w.name)}</span><span class="wsl">${diskLvlReq(w)}</span>${inBank.has(w.id)?'<span class="wbs">📦</span>':inPack.has(w.id)?'<span class="wbs">📀</span>':''}</button>`;
+  const detFind=w=>`<div class="det wvdet"><div class="wvdh"><span class="wi">${w.icon}</span><span><b>${esc(w.name)}</b> <span class="tag wf">${WV_FAMN[wvFam(w)][2]} ${WV_FAMN[wvFam(w)][1]}</span> <span style="opacity:.7;font-size:12px">level ${diskLvlReq(w)}+</span>${w.excl?' <span class="tag l">'+esc(dunName(w.excl))+' only</span>':''}${w.rare?' <span class="tag m">ULTRA-RARE DROP</span>':''}</span></div>
+    <div class="st">${esc(w.desc)}</div><div class="st wvwh">📍 ${esc(wvWhere(w))}</div>${inBank.has(w.id)?'<div class="st" style="color:#ffd34a">📦 You have this disc in your bank: collect it to learn.</div>':inPack.has(w.id)?'<div class="st up">📀 The disc is in your pack: learn it above.</div>':''}<div class="rqs">${w.req.map(r=>`<span class="rq ${eff(r.s)>=r.v?'ok':'no'}">${SHORT[r.s]} ${r.v}</span>`).join('')}</div></div>`;
+  if(wvTab!=='learn')wvTab='known';
+  const tabs=`<div class="tabs wvtabs"><button data-act="wvtab" data-t="known" class="${wvTab==='known'?'on':''}">📖 Known (${kF.length}${wvFilt==='all'?'':'/'+known.length})</button><button data-act="wvtab" data-t="learn" class="${wvTab==='learn'?'on':''}">📀 Learn (${disks.length} disc${disks.length===1?'':'s'} · ${toFind.length} to find${nBank?` · ${nBank} in bank`:''})</button></div>`;
+  let body;
+  if(wvTab==='known'){const sel=bookSel&&WEAVES[bookSel]&&P.known.includes(bookSel)&&inF(WEAVES[bookSel])?WEAVES[bookSel]:null;
+    body=`<div class="wvgrid">${kF.map(tile).join('')||'<div style="opacity:.6">None in this family yet.</div>'}</div>${sel?detKnown(sel):'<div class="det wvdet" style="opacity:.8">Tap a Weave to see it here, then tap a bar slot above to place it. ★ best usable rank · 🔒 can\'t cast yet · the number is its bar slot.</div>'}`;}
+  else{const fs=wvFindSel&&WEAVES[wvFindSel]&&toFind.includes(WEAVES[wvFindSel])?WEAVES[wvFindSel]:null;
+    body=`${disks.length?`<div class="h4">Discs in your pack (${disks.length})</div><div class="wvdisks">${disks.map(drow).join('')}</div>`:'<div class="st" style="opacity:.7;margin:4px 0 8px">No discs in your pack. Enemies (tougher ones drop better), the trader and mission rewards have them.</div>'}
+      <div class="h4" style="margin-top:8px">Still to find (${pr.name} + generic)${nBank?` · <span style="color:#ffd34a">${nBank} disc${nBank>1?'s':''} waiting in your bank</span>`:''} <span style="opacity:.6;font-weight:400">· the number is the level you need</span></div>
+      <div class="wvgrid">${toFind.map(ftile).join('')||'<div style="opacity:.6">Nothing left to find in this family.</div>'}</div>${fs?detFind(fs):''}`;}
+  const html=`${wvMxBar()}<div class="wvtop"><div class="wvlos">${los}</div></div>
+  <div class="h4">Action bar ${bookSel&&wvTab==='known'?'· <span style="color:#5ff2ff">tap a slot to place '+esc((abDef(bookSel)||{}).name||'')+'</span>':'· page 1 | page 2 (swipe beside the buttons, the page chip or `)'}</div><div class="wslots wslots12">${p1}${p2}</div>
+  ${tabs}<div class="wvfams">${chips}</div>${body}`;
   openPanel('📖 WEAVE BOOK · '+pr.name.toUpperCase(),html,'book');};
 function wvAct(a,b){const D=b.dataset;
+  if(a==='wvtab'){wvTab=D.t==='learn'?'learn':'known';openBook();return true;}
+  if(a==='wvfind'){wvFindSel=wvFindSel===D.w?null:D.w;openBook();return true;}
   if(a==='wvfam'){wvFilt=WV_FAMN[D.f]?D.f:'all';openBook();return true;}
   if(a==='wvlo'){wvLoSwitch(+D.i);openBook();return true;}
   if(a==='wvlosave'){wvLoSave(+D.i);openBook();return true;}
@@ -9148,6 +9164,23 @@ function wvAct(a,b){const D=b.dataset;
   if(a==='matrix'){openMatrix();return true;}
   return false;}
 function wvExports(){return {WV_FAMS,wvFam,wvMx,mxCapFor,mxUsed,mxCap,mxNeed,normWv,wvFields,wvi,wvReqMiss,wvSlotGet,wvSlotSet,wvSlotIdx,wvPage,wvAutoBar,wvLoSwitch,wvLoSave,wvLoNew,wvLoDel,wvLoRen,wvLoCycle,wvSupersede,wvDropBuff,openMatrix,wvTeamCast,wvAllyBoost,wvWhere,wvOfBuff,wvLoPop,get wvFilt(){return wvFilt;},set wvFilt(v){wvFilt=v;},get wvPend(){return wvPend;}};}
+// Build CW Weave Book styles (icon grid, detail panel, compact action bar)
+(function(){if(document.getElementById('wvbcss'))return;const st=document.createElement('style');st.id='wvbcss';st.textContent=`
+.wslots12{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}.wslots12 .wslot{padding:6px 2px 4px;min-height:52px}.wslots12 .wslot .ic{font-size:20px}
+.wslots12 .wslot:nth-child(7){margin-left:8px}
+.wslots12 .wslot .n{left:4px;top:2px;font-size:10px}
+@media (max-width:760px){.wslots12{grid-template-columns:repeat(6,minmax(0,1fr))}.wslots12 .wslot:nth-child(7){margin-left:0}}
+.wvtabs{margin:10px 0 6px}.wvfams{margin-top:4px}.wvfam{min-height:36px}
+.wvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:8px}
+.wvt{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 3px 5px;border-radius:10px;background:rgba(255,255,255,.06);border:2px solid rgba(255,190,110,.22);color:inherit;min-height:74px}
+.wvt .wi{font-size:24px;line-height:1}.wvt .wtn{font-size:10.5px;line-height:1.15;text-align:center;max-height:2.3em;overflow:hidden}
+.wvt .wsl{position:absolute;left:3px;top:2px;font-size:10px;font-weight:900;color:#5ff2ff}.wvt .wbs{position:absolute;right:3px;top:1px;font-size:11px;color:#ffc85a}.wvt .wlk{position:absolute;right:3px;bottom:2px;font-size:10px}
+.wvt.sel{border-color:#5ff2ff;box-shadow:0 0 10px rgba(95,242,255,.5)}.wvt.wbest{border-color:rgba(255,200,90,.7)}.wvt.sup{opacity:.55}.wvt.wlock{opacity:.6}
+.wvt.inbank{border-color:#ffd34a}.wvt.inpack{border-color:#6dff8a}
+.wvdet{margin-top:10px}.wvdh{display:flex;gap:10px;align-items:center;margin-bottom:4px}.wvdh .wi{font-size:28px}
+.wvdisks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}
+.wvdisk{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1px solid;background:rgba(255,255,255,.04)}.wvdisk .wi{font-size:22px}.wvdisk .wvdn{flex:1;min-width:0;font-size:13px}.wvdisk small{font-size:11px;opacity:.85}
+`;document.head.appendChild(st);})();
 
 /* ================= CLOUD BACKUP (2026-11-23) =================
    The game's own Export save file (exportText(), game20) is uploaded to Dan's server so a cleared iPad can restore.
