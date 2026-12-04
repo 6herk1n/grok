@@ -35,6 +35,7 @@ function profKData(){if(profKData.c)return profKData.c;
     case 'summon':return w.petDesc;
     case 'petheal':return 'Mends your construct for '+pc(w.pct)+' of its health, plus '+pc(w.hot)+' per second for 6s.';
     case 'petbuff':return 'Construct buff ('+Math.round(w.dur/60)+' min): +'+Math.round((w.dmg-1)*100)+'% construct damage, faster attacks and '+Math.round(w.hp*100)+'% more health.';
+    case 'provoke':return 'Ranged taunt: a light hit ('+pc(w.mult)+') and the target attacks you for '+w.taunt+'s, then stays on you (it puts you at the top of its hate list)'+(w.radius?'. Enemies within '+w.radius+'m of it are taunted too':'')+'.';
     case 'taunt':return 'Your construct roars: every enemy within '+w.radius+'m attacks it for '+w.dur+'s, and it takes 25% less damage meanwhile.';
     case 'battery':return 'Restores '+pc(w.pct)+' of your energy.';
   }return '';};
@@ -87,6 +88,7 @@ function profKData(){if(profKData.c)return profKData.c;
    // ---------- Siegebreaker (Build DJ, AO Enforcer): two-handed melee brute tank; ids kept so old saves keep their Weaves ----------
    ['siege','slug',{name:'Crushing Blow',icon:'🔨',cost:20,cd:6,range:4,needTarget:true,kind:'strike',mult:2.6,color:0xffa040},[[3,'Crushing Blow II'],[13,'Skullcrusher'],[25,'Bonebreaker'],[37,'Titan Blow']],{mult:'x1.3',cost:'x1.15'}],
    ['siege','shellburst',{name:'Rampage',icon:'💢',cost:22,cd:7,range:0,needTarget:false,kind:'aoeSelf',radius:5,mult:1.6,taunt:6,color:0xff8a2a},[[5,'Rampage II'],[15,'Brutal Rampage'],[27,'Savage Rampage'],[39,'Unstoppable Rampage'],[49,'Rampage of the Behemoth']],{mult:'x1.3',radius:0.5,cost:'x1.14'}],
+   ['siege','provoke',{lvl:2,name:'Provoke',icon:'😤',cost:12,cd:4,range:26,needTarget:true,kind:'provoke',mult:0.4,taunt:8,radius:0,color:0xff5a3a},[],{}],
    ['siege','reflector',{name:'Behemoth Hide',icon:'🦏',cost:25,cd:22,range:0,needTarget:false,kind:'dr',dur:8,amt:0.35},[[12,'Behemoth Hide II'],[29,'Ironhide'],[43,'Unbreakable Hide']],{amt:0.05,dur:1,cost:'x1.12'}],
    ['siege','ironstance',{name:'Challenger',icon:'💪',cost:20,cd:5,range:0,needTarget:false,kind:'teambuff',dur:180,tmods:{body:[4,1.5],str:[3,1],dr:[2,0.05]}},[[18,'Challenger II'],[44,'Champion\'s Challenge']],{}],
    ['siege','hailfire',{lvl:8,name:'Earthshaker',icon:'🌋',cost:35,cd:12,range:12,needTarget:true,kind:'barrage',radius:5,mult:0.9,delay:0.6,waves:3,gap:0.45,color:0xffa040},[[21,'Earthshaker II'],[35,'Worldbreaker Slam'],[47,'Cataclysm Slam']],{mult:'x1.35',radius:0.5,cost:'x1.12'}],
