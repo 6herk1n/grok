@@ -7,7 +7,7 @@
      enemy already fighting within 40 m. That's AO's healer aggro.
    - Taunts: while e.tauntUntil is running the taunter is held (Rampage, Provoke, a construct's roar, a companion tank's taunt), and their
      hate is kept at the top of the list plus 15%, so the enemy stays on them after the taunt ends. Provoke is a new Siegebreaker
-     single-target taunt Weave (game31, one rank: the W3 test caps Siegebreaker at 60 Weaves).
+     single-target taunt line (game31): Provoke, Insult, Scorn, Ridicule, Mongo's Contempt; the later ranks also taunt enemies near the target.
    - Target choice (foeOf wrapper): the highest hate among you and allies within 40 m; no random flips. An enemy that evades back home
      or respawns starts a fresh list.
    - The target frame says who the enemy is on ("⚔ on you" / "⚔ on Ilsa"), so a tank can see what's slipping.
