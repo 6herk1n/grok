@@ -862,6 +862,31 @@ async def main():
         print("  ok  AO wear + skills" if not any(x.startswith("[AO wear + skills]") for x in problems) else "  FAIL AO wear + skills")
         await ctx.close()
 
+        # Build DN: the 🧰 Tools (AO fan tools) with per-tool on/off switches (game80)
+        where[0] = "tools"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke tools"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('weaver',40,2,undefined,'Smoke tools'));const P=d.P;
+              const keys=d.TL.map(t=>t.k);const btn=()=>getComputedStyle(document.getElementById('bTools')).display!=='none';
+              keys.forEach(k=>d.tlSet(k,false));o.allOff=!btn();keys.forEach(k=>d.tlSet(k,true));o.on=btn();
+              d.openMenu();o.menu=document.querySelectorAll('#pbody .tlset').length===keys.length+1;d.closePanel();
+              let ok=0;for(const k of keys){d.openTools(k);if(d.panelOpen==='tools'&&document.querySelector('#pbody .tltabs')&&!/hit an error/.test(document.getElementById('pbody').innerHTML))ok++;}o.tabs=ok===keys.length;
+              const rows=d.ifCollect();d.openTools('items');o.items=rows.length>5&&document.querySelectorAll('#pbody .ifr').length===rows.length;d.IFX.q=rows[0].nm;const n=d.ifFilter();o.filter=n>=1&&n<rows.length;d.IFX.q='';
+              P.credits=1e7;d.TOOLS.ms.types=['hunt'];d.TOOLS.ms.item=false;d.TOOLS.ms.rolls=50;const ms=d.msSearch();o.ms=ms.found&&d.P.rmis.offers.some(x=>x.type==='hunt');d.TOOLS.ms.types=[];d.TOOLS.ms.item=true;d.TOOLS.ms.rolls=10;
+              const e=d.enemies.find(x=>!x.dead);d.dmgEnemy(e,1);o.meter=!!d.DMX.cur&&d.DMX.cur.tot>0;
+              const x0=d.SESX.xp;d.gainXp(500);o.ses=d.SESX.xp>=500-1+x0-x0&&d.SESX.xp>x0;
+              d.IPLX.pri=['treat','sta','agi'];const pl=d.iplPlan();o.ipl=pl.length===13&&pl.some(p=>p.clu.length>=2)&&pl.every(p=>p.req.length===2);
+              o.mw=d.mwList(P.prof).length>5;o.lvl=d.lcToLevel(P.level+2)>0;d.closePanel();
+              return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[tools] {r}")
+        except Exception as e:
+            problems.append(f"[tools] {str(e)[:200]}")
+        print("  ok  tools" if not any(x.startswith("[tools]") for x in problems) else "  FAIL tools")
+        await ctx.close()
+
         for (w, h) in PHONE_VIEWS:
             where[0] = f"phone {w}x{h}"
             ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=2,
