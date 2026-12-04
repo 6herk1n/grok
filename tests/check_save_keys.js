@@ -20,6 +20,7 @@ const DEVICE_ONLY={
   dustreach_firstseen_v1:'when this device first ran the game (save reminder)',
   dustreach_exportnag_v1:'save reminder snooze on this device',
   dustreach_look_v1:'Classic/HD look setting for this device',
+  dustreach_tools_v1:'Build DN tool on/off switches and Mission Search filters for this device',
   dustreach_cloud_v1:'this device\'s cloud backup code (must never go into an export file)',
 };
 
