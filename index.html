@@ -29,7 +29,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 .btn{display:block;min-width:260px;margin:8px auto;padding:15px 26px;border-radius:12px;background:linear-gradient(180deg,rgba(255,170,70,.95),rgba(200,90,30,.95));color:#1b0d05;font-weight:800;font-size:18px;letter-spacing:.06em;box-shadow:0 4px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4)}
 .btn.alt{background:rgba(30,18,12,.75);color:#f3e6d3;border:1px solid rgba(255,190,110,.45)}
 .btn:active{transform:scale(.97)}
-.roster{width:min(560px,92vw);margin:6px auto 8px;padding:10px;border-radius:14px;background:rgba(20,10,5,.7);border:1px solid rgba(255,190,110,.3);max-height:34vh;overflow-y:auto;touch-action:pan-y}
+.roster{width:min(560px,92vw);margin:6px auto 8px;padding:10px;border-radius:14px;background:rgba(20,10,5,.7);border:1px solid rgba(255,190,110,.3);max-height:44vh;overflow-y:auto;touch-action:pan-y}
 .rhead{font-size:11px;letter-spacing:.2em;opacity:.7;margin:0 4px 6px;font-weight:800}
 .rslot{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:rgba(255,255,255,.05);margin-bottom:6px}.rslot.last{border:1px solid rgba(95,242,255,.5)}
 .rslot .sw{width:14px;height:34px;border-radius:4px;flex:none}.ri{flex:1;display:flex;flex-direction:column;text-align:left}.ri span{font-size:12px;opacity:.75}
@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261209T181117-f186917a">
+<meta name="dr-build" content="20261209T181352-a23ceaa2">
 <script>
 (function(){
-var BUILD='20261209T181117-f186917a';window.DR_BUILD=BUILD;
+var BUILD='20261209T181352-a23ceaa2';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -14084,7 +14084,7 @@ function drawMini(dt){miniAcc+=dt;if(miniAcc<0.08)return;miniAcc=0;const W=300,R
   CharSheet (v:2) is fully self-contained: identity (id,name,prof), progression (level,xp,sp,ab,sb), kit (eq,imps,inv,consum,stims),
   state (credits,mission,pos,hp,en,buffs[{id,name,icon,rem,mods}]) and party:{ai,role} for future team missions.
   partySnapshot(id) turns any sheet into a ready-to-spawn party member (stats computed from its own gear/implants). */
-const ROSTER_KEY='dustreach_roster_v1',MAX_SLOTS=6;
+const ROSTER_KEY='dustreach_roster_v1',MAX_SLOTS=20;// Build DE2: was 6
 const ROLE={vanguard:'tank',weaver:'dps',mender:'healer',flux:'dps',runner:'dps',wright:'pet',wild:'dps',binder:'pet',mind:'control',harm:'support',exact:'support',fist:'dps',shade:'dps',siege:'tank'};
 function newCharId(){return 'c'+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36);}
 // Weave book migration: older characters know their starters, and get a valid (possibly empty) book and 6-slot loadout

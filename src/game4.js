@@ -221,7 +221,7 @@ function drawMini(dt){miniAcc+=dt;if(miniAcc<0.08)return;miniAcc=0;const W=300,R
   CharSheet (v:2) is fully self-contained: identity (id,name,prof), progression (level,xp,sp,ab,sb), kit (eq,imps,inv,consum,stims),
   state (credits,mission,pos,hp,en,buffs[{id,name,icon,rem,mods}]) and party:{ai,role} for future team missions.
   partySnapshot(id) turns any sheet into a ready-to-spawn party member (stats computed from its own gear/implants). */
-const ROSTER_KEY='dustreach_roster_v1',MAX_SLOTS=6;
+const ROSTER_KEY='dustreach_roster_v1',MAX_SLOTS=20;// Build DE2: was 6
 const ROLE={vanguard:'tank',weaver:'dps',mender:'healer',flux:'dps',runner:'dps',wright:'pet',wild:'dps',binder:'pet',mind:'control',harm:'support',exact:'support',fist:'dps',shade:'dps',siege:'tank'};
 function newCharId(){return 'c'+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36);}
 // Weave book migration: older characters know their starters, and get a valid (possibly empty) book and 6-slot loadout
