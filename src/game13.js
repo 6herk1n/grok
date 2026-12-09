@@ -123,8 +123,8 @@ function normWp(w){if(!w||typeof w!=='object')return null;const x=+w.x,z=+w.z;if
 const uwpBeam=makeBeam(0x59c8ff,90,1.1,0.32);uwpBeam.visible=false;
 const uwpRing=(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(2.4,0.18,6,32),MB(0x9fe8ff));m.rotation.x=Math.PI/2;m.visible=false;scene.add(m);return m;})();
 const uwpGem=(()=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(0.9,0),MB(0x59c8ff));m.visible=false;scene.add(m);return m;})();
-function setUwp(x,z){P.uwp=normWp({x,z});MAP.dirty=true;save();if(P.uwp)toast('📍 Waypoint set · '+Math.round(dist2D(P.uwp,P.pos))+' m');}
-function clearUwp(silent){if(!P.uwp)return;P.uwp=null;MAP.dirty=true;save();if(!silent)toast('📍 Waypoint cleared');}
+function setUwp(x,z){P.uwp=normWp({x,z});P.uwpAuto=false;MAP.dirty=true;save();if(P.uwp)toast('📍 Waypoint set · '+Math.round(dist2D(P.uwp,P.pos))+' m');}
+function clearUwp(silent){if(!P.uwp)return;P.uwp=null;P.uwpAuto=false;MAP.dirty=true;save();if(!silent)toast('📍 Waypoint cleared');}
 const uwpEl=(()=>{const d=document.createElement('div');d.id='uwp';d.className='hidden';d.innerHTML='<div class="arr">▼</div><span></span>';$('#wp').parentNode.appendChild(d);return d;})();
 function updUwp(){const w=P.uwp;if(!w||DUN||P.dead||state!=='play'){uwpBeam.visible=uwpRing.visible=uwpGem.visible=false;uwpEl.classList.add('hidden');return;}
   const d=dist2D(w,P.pos);if(d<5){clearUwp(true);toast('📍 Waypoint reached');SFX.quest();return;}

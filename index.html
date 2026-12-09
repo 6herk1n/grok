@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261206T145406-0678c216">
+<meta name="dr-build" content="20261209T075334-dcf1f03d">
 <script>
 (function(){
-var BUILD='20261206T145406-0678c216';window.DR_BUILD=BUILD;
+var BUILD='20261209T075334-dcf1f03d';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -2671,7 +2671,7 @@ const FUTURE={
   clothing:{slots:['hat','coat','boots'],social:true},
   apartment:{storageSlots:40}
 };
-function futureFields(s){return {tier:tierOfLv(s.level||1),perkMeta:normPerkMeta(s.perkMeta),fz:normFz(s.fz),lootF:normLootF(s.lootF),lootHint:!!s.lootHint,vsel:s.vsel||null,breed:BREEDS[s.breed]?s.breed:'settler',faction:s.faction||{side:null,rep:{}},vehicles:s.vehicles||[],pets:s.pets||[],tradeskills:s.tradeskills||{},clothing:normCloth(s.clothing),bag:normBag(s.bag),tsBonus:!!s.tsBonus||s.sp==null,apartment:s.apartment||{storage:[]},runSp:!!s.runSp,story:normStory(s),explored:typeof s.explored==='string'?s.explored:'',uwp:normWp(s.uwp),raidLock:normRaidLock(s.raidLock),sigils:Math.max(0,s.sigils|0),raidClears:s.raidClears&&typeof s.raidClears==='object'?s.raidClears:{},raidTeam:Array.isArray(s.raidTeam)?s.raidTeam.filter(x=>typeof x==='string').slice(0,5):null,team:normTeam(s.team),tg:normTG(s.tg,s.level||1),ppBonus:Math.max(0,s.ppBonus|0),quests:normQuests(s.quests,s.mission),qdone:s.qdone&&typeof s.qdone==='object'?s.qdone:{},qfocus:typeof s.qfocus==='string'?s.qfocus:null,qAutoWp:!!s.qAutoWp,dynaSeen:Array.isArray(s.dynaSeen)?s.dynaSeen.filter(x=>typeof x==='string'):[],...sunFields(s),...xpFields(s),...craftFields(s),...rmFields(s),...hmFields(s),...homeFields(s),...achFields(s),...vgFields(s),...wvFields(s),...symFields(s),...invFields(s),...rschFields(s),...aggFields(s),...bxFields(s),...zFields(s)};}
+function futureFields(s){return {tier:tierOfLv(s.level||1),perkMeta:normPerkMeta(s.perkMeta),fz:normFz(s.fz),lootF:normLootF(s.lootF),lootHint:!!s.lootHint,vsel:s.vsel||null,breed:BREEDS[s.breed]?s.breed:'settler',faction:s.faction||{side:null,rep:{}},vehicles:s.vehicles||[],pets:s.pets||[],tradeskills:s.tradeskills||{},clothing:normCloth(s.clothing),bag:normBag(s.bag),tsBonus:!!s.tsBonus||s.sp==null,apartment:s.apartment||{storage:[]},runSp:!!s.runSp,story:normStory(s),explored:typeof s.explored==='string'?s.explored:'',uwp:normWp(s.uwp),raidLock:normRaidLock(s.raidLock),sigils:Math.max(0,s.sigils|0),raidClears:s.raidClears&&typeof s.raidClears==='object'?s.raidClears:{},raidTeam:Array.isArray(s.raidTeam)?s.raidTeam.filter(x=>typeof x==='string').slice(0,5):null,team:normTeam(s.team),tg:normTG(s.tg,s.level||1),ppBonus:Math.max(0,s.ppBonus|0),quests:normQuests(s.quests,s.mission),qdone:s.qdone&&typeof s.qdone==='object'?s.qdone:{},qfocus:typeof s.qfocus==='string'?s.qfocus:null,qAutoWp:!!s.qAutoWp,uwpAuto:!!s.uwpAuto,dynaSeen:Array.isArray(s.dynaSeen)?s.dynaSeen.filter(x=>typeof x==='string'):[],...sunFields(s),...xpFields(s),...craftFields(s),...rmFields(s),...hmFields(s),...homeFields(s),...achFields(s),...vgFields(s),...wvFields(s),...symFields(s),...invFields(s),...rschFields(s),...aggFields(s),...bxFields(s),...zFields(s)};}
 
 /* ================= STAGE 2: breeds UI, factions + reputation, faction vendors, capturable towers + assaults,
    hover vehicles, ally/pet system (Dronewright bots, reusable for AI party members) ================= */
@@ -3941,8 +3941,8 @@ function normWp(w){if(!w||typeof w!=='object')return null;const x=+w.x,z=+w.z;if
 const uwpBeam=makeBeam(0x59c8ff,90,1.1,0.32);uwpBeam.visible=false;
 const uwpRing=(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(2.4,0.18,6,32),MB(0x9fe8ff));m.rotation.x=Math.PI/2;m.visible=false;scene.add(m);return m;})();
 const uwpGem=(()=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(0.9,0),MB(0x59c8ff));m.visible=false;scene.add(m);return m;})();
-function setUwp(x,z){P.uwp=normWp({x,z});MAP.dirty=true;save();if(P.uwp)toast('📍 Waypoint set · '+Math.round(dist2D(P.uwp,P.pos))+' m');}
-function clearUwp(silent){if(!P.uwp)return;P.uwp=null;MAP.dirty=true;save();if(!silent)toast('📍 Waypoint cleared');}
+function setUwp(x,z){P.uwp=normWp({x,z});P.uwpAuto=false;MAP.dirty=true;save();if(P.uwp)toast('📍 Waypoint set · '+Math.round(dist2D(P.uwp,P.pos))+' m');}
+function clearUwp(silent){if(!P.uwp)return;P.uwp=null;P.uwpAuto=false;MAP.dirty=true;save();if(!silent)toast('📍 Waypoint cleared');}
 const uwpEl=(()=>{const d=document.createElement('div');d.id='uwp';d.className='hidden';d.innerHTML='<div class="arr">▼</div><span></span>';$('#wp').parentNode.appendChild(d);return d;})();
 function updUwp(){const w=P.uwp;if(!w||DUN||P.dead||state!=='play'){uwpBeam.visible=uwpRing.visible=uwpGem.visible=false;uwpEl.classList.add('hidden');return;}
   const d=dist2D(w,P.pos);if(d<5){clearUwp(true);toast('📍 Waypoint reached');SFX.quest();return;}
@@ -4556,7 +4556,7 @@ function updQuests(dt){if(state!=='play')return;const L=P.quests||[];QS.acc+=dt;
   if(!DUN&&(QS.acc>0.5||QS.dirty)){QS.acc=0;QS.dirty=false;for(const g of GIVERS){const st=g.st=giverState(g);g.R.g.visible=Math.hypot(P.pos.x-g.x,P.pos.z-g.z)<120;const col=st==='return'?0x6dff8a:st==='offer'?0xffd25a:st==='step'?0x59c8ff:0x777777;g.mk.material.color.setHex(col);g.mk2.material.color.setHex(col);g.mk.visible=g.mk2.visible=st!=='none';}}
   if(!DUN)for(const g of GIVERS){if(!g.R.g.visible)continue;g.mk.position.y=3.25+Math.sin(T*2.5)*0.08;if(Math.hypot(P.pos.x-g.x,P.pos.z-g.z)<9){const tr=Math.atan2(P.pos.x-g.x,P.pos.z-g.z);let d=tr-g.R.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.R.g.rotation.y+=d*Math.min(1,dt*4);}g.R.anim(T,0,0);}
   // auto-waypoint for the focused objective
-  QS.wpAcc+=dt;if(P.qAutoWp&&QS.wpAcc>1&&!DUN){QS.wpAcc=0;const w=missionWaypoint();if(w&&Math.hypot(w.x-P.pos.x,w.z-P.pos.z)>10&&(!P.uwp||Math.hypot(P.uwp.x-w.x,P.uwp.z-w.z)>3)){P.uwp=normWp(w);MAP.dirty=true;}}}
+  QS.wpAcc+=dt;if(P.qAutoWp&&QS.wpAcc>1&&!DUN){QS.wpAcc=0;const w=missionWaypoint();if(w&&Math.hypot(w.x-P.pos.x,w.z-P.pos.z)>10&&(!P.uwp||(P.uwpAuto&&Math.hypot(P.uwp.x-w.x,P.uwp.z-w.z)>3))){P.uwp=normWp(w);P.uwpAuto=true;MAP.dirty=true;}}}
 // leaving the open world resets escorts/defends (they can't follow you underground)
 function questOnEnterDungeon(){for(const q of P.quests||[]){const r=QRT[q.id];if(!r||!r.ally)continue;if(allies.includes(r.ally))removeAlly(r.ally);r.ally=null;if(q.s){q.s.wave=0;r.wt=0;}}}
 function giverState(g){const L=(P.quests||[]).filter(q=>q.src==='side');if(L.some(q=>q.giver===g.id&&q.stage==='return'))return 'return';
@@ -4611,7 +4611,7 @@ function questTrackHtml(){const L=(P.quests||[]).filter(q=>q.track);if(!L.length
 function questAct(a,b){const D=b.dataset;if(a==='qacc'){if(acceptQuest(D.q))closePanel();}else if(a==='qfull')warn('Mission log full ('+MAXQ+')');else if(a==='qclaim'){claimQuest(D.q);openGiver(D.g);}
   else if(a==='qch'){if(chooseQuest(D.q,+D.o))closePanel();}else if(a==='qchoose')openChoice(D.q);else if(a==='qtrk'){const q=P.quests.find(x=>x.id===D.q);if(q){q.track=!q.track;save();openJournal('missions');}}
   else if(a==='qfoc'){const q=P.quests.find(x=>x.id===D.q);if(q){q.track=true;P.qfocus=q.id;save();toast('📍 Waypoint: '+q.title);openJournal('missions');}}else if(a==='qab'){abandonQuest(D.q);openJournal('missions');}
-  else if(a==='qretry'){qRetry(D.q);openJournal('missions');}else if(a==='qauto'){P.qAutoWp=!P.qAutoWp;if(!P.qAutoWp&&P.uwp)clearUwp(true);save();openJournal('missions');}else return false;return true;}
+  else if(a==='qretry'){qRetry(D.q);openJournal('missions');}else if(a==='qauto'){P.qAutoWp=!P.qAutoWp;if(!P.qAutoWp&&P.uwp&&P.uwpAuto)clearUwp(true);save();openJournal('missions');}else return false;return true;}
 $('#mtrack').addEventListener('pointerup',e=>{const t=e.target.closest('.qtrk');if(t&&state==='play'){SFX.ui();if(t.dataset.q)P.qfocus=t.dataset.q;openJournal('missions');}});
 /* ---------- map + minimap ---------- */
 function questMap(c,w2s,lab,vis){for(const g of GIVERS){if(!vis(g.x,g.z)&&!inTown(g))continue;const st=giverState(g);const q=w2s(g.x,g.z);c.fillStyle=st==='return'?'#6dff8a':st==='offer'?'#ffd25a':st==='step'?'#59c8ff':'#9a9a9a';c.strokeStyle='#000';c.lineWidth=2;

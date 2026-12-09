@@ -263,7 +263,7 @@ function updQuests(dt){if(state!=='play')return;const L=P.quests||[];QS.acc+=dt;
   if(!DUN&&(QS.acc>0.5||QS.dirty)){QS.acc=0;QS.dirty=false;for(const g of GIVERS){const st=g.st=giverState(g);g.R.g.visible=Math.hypot(P.pos.x-g.x,P.pos.z-g.z)<120;const col=st==='return'?0x6dff8a:st==='offer'?0xffd25a:st==='step'?0x59c8ff:0x777777;g.mk.material.color.setHex(col);g.mk2.material.color.setHex(col);g.mk.visible=g.mk2.visible=st!=='none';}}
   if(!DUN)for(const g of GIVERS){if(!g.R.g.visible)continue;g.mk.position.y=3.25+Math.sin(T*2.5)*0.08;if(Math.hypot(P.pos.x-g.x,P.pos.z-g.z)<9){const tr=Math.atan2(P.pos.x-g.x,P.pos.z-g.z);let d=tr-g.R.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.R.g.rotation.y+=d*Math.min(1,dt*4);}g.R.anim(T,0,0);}
   // auto-waypoint for the focused objective
-  QS.wpAcc+=dt;if(P.qAutoWp&&QS.wpAcc>1&&!DUN){QS.wpAcc=0;const w=missionWaypoint();if(w&&Math.hypot(w.x-P.pos.x,w.z-P.pos.z)>10&&(!P.uwp||Math.hypot(P.uwp.x-w.x,P.uwp.z-w.z)>3)){P.uwp=normWp(w);MAP.dirty=true;}}}
+  QS.wpAcc+=dt;if(P.qAutoWp&&QS.wpAcc>1&&!DUN){QS.wpAcc=0;const w=missionWaypoint();if(w&&Math.hypot(w.x-P.pos.x,w.z-P.pos.z)>10&&(!P.uwp||(P.uwpAuto&&Math.hypot(P.uwp.x-w.x,P.uwp.z-w.z)>3))){P.uwp=normWp(w);P.uwpAuto=true;MAP.dirty=true;}}}
 // leaving the open world resets escorts/defends (they can't follow you underground)
 function questOnEnterDungeon(){for(const q of P.quests||[]){const r=QRT[q.id];if(!r||!r.ally)continue;if(allies.includes(r.ally))removeAlly(r.ally);r.ally=null;if(q.s){q.s.wave=0;r.wt=0;}}}
 function giverState(g){const L=(P.quests||[]).filter(q=>q.src==='side');if(L.some(q=>q.giver===g.id&&q.stage==='return'))return 'return';
@@ -318,7 +318,7 @@ function questTrackHtml(){const L=(P.quests||[]).filter(q=>q.track);if(!L.length
 function questAct(a,b){const D=b.dataset;if(a==='qacc'){if(acceptQuest(D.q))closePanel();}else if(a==='qfull')warn('Mission log full ('+MAXQ+')');else if(a==='qclaim'){claimQuest(D.q);openGiver(D.g);}
   else if(a==='qch'){if(chooseQuest(D.q,+D.o))closePanel();}else if(a==='qchoose')openChoice(D.q);else if(a==='qtrk'){const q=P.quests.find(x=>x.id===D.q);if(q){q.track=!q.track;save();openJournal('missions');}}
   else if(a==='qfoc'){const q=P.quests.find(x=>x.id===D.q);if(q){q.track=true;P.qfocus=q.id;save();toast('📍 Waypoint: '+q.title);openJournal('missions');}}else if(a==='qab'){abandonQuest(D.q);openJournal('missions');}
-  else if(a==='qretry'){qRetry(D.q);openJournal('missions');}else if(a==='qauto'){P.qAutoWp=!P.qAutoWp;if(!P.qAutoWp&&P.uwp)clearUwp(true);save();openJournal('missions');}else return false;return true;}
+  else if(a==='qretry'){qRetry(D.q);openJournal('missions');}else if(a==='qauto'){P.qAutoWp=!P.qAutoWp;if(!P.qAutoWp&&P.uwp&&P.uwpAuto)clearUwp(true);save();openJournal('missions');}else return false;return true;}
 $('#mtrack').addEventListener('pointerup',e=>{const t=e.target.closest('.qtrk');if(t&&state==='play'){SFX.ui();if(t.dataset.q)P.qfocus=t.dataset.q;openJournal('missions');}});
 /* ---------- map + minimap ---------- */
 function questMap(c,w2s,lab,vis){for(const g of GIVERS){if(!vis(g.x,g.z)&&!inTown(g))continue;const st=giverState(g);const q=w2s(g.x,g.z);c.fillStyle=st==='return'?'#6dff8a':st==='offer'?'#ffd25a':st==='step'?'#59c8ff':'#9a9a9a';c.strokeStyle='#000';c.lineWidth=2;
