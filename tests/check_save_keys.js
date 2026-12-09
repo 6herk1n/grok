@@ -11,6 +11,7 @@ const SRC=path.join(path.dirname(__dirname),'src');
 // Keys that belong to this device/browser, not to the player's progress. Add new ones here only with a reason.
 const DEVICE_ONLY={
   dustreach_gfx_v1:'graphics quality setting for this device',
+  dustreach_night_v1:'night brightness and mob-name settings for this device',
   dustreach_fps30_v1:'30 fps cap setting for this device',
   dustreach_cam_v1:'camera zoom setting for this device',
   dustreach_bal_o:'debug switch for the Build O balance retune',
