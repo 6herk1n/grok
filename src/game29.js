@@ -38,7 +38,7 @@ function tgOf(c){if(!c.tg||typeof c.tg!=='object'||!('b1' in c.tg))c.tg=normTG(c
 // highest level this character may reach right now (band edge until the band's team dungeon is cleared)
 function bandCapOf(c){const tg=tgOf(c);for(let i=0;i<TD_BANDS.length;i++){const E=TD_BANDS[i];if((c.level||1)<=E&&!tg['b'+(i+1)])return E;}return 999;}
 function bandCapMsg(E,quiet){const b=TD_BANDS.indexOf(E)+1,td=bandTD(b);const msg='Level '+(E+1)+'+ unlocks after one team clear of '+(td?td.name:'this region\'s team dungeon')+' (team of '+(td?td.minTeam:3)+'+'+(td&&td.req.length?', needs '+td.req.map(reqLabel).join(' + '):'')+')';
-  if(quiet)return msg;if(T-TDS.capT>25){TDS.capT=T;banner('XP CAPPED AT LEVEL '+E,msg);log('🔒 <b>XP capped at level '+E+'.</b> '+esc(msg)+'. Open 👥 Team to see what you need.');}return msg;}
+  if(quiet)return msg;if(T-TDS.capT>25){TDS.capT=T;banner('LEVEL CAP '+E+': XP BANKED',msg+'. Your XP is saved in the XP bank and paid out when the cap lifts');log('🔒 <b>Level cap '+E+'.</b> '+esc(msg)+'. XP you earn now goes into your 🏦 XP bank (after your research %) and is paid out once you clear it. Open 👥 Team to see what you need.');}return msg;}
 function tgClear(b,c){c=c||P;const tg=tgOf(c);tg['b'+b]='clear';}
 /* ---------- level sync ---------- */
 function syncCalc(){if(state!=='play'||!teamActive()||inRaid())return 0;const lv=[P.level];for(const id of teamPicks()){const c=roster.chars.find(x=>x.id===id);if(c)lv.push(c.level);}

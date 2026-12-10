@@ -24,8 +24,37 @@ function rschAdd(n){const R=rschi();if(n<=0||rschDone())return 0;R.pool+=n;let u
     const L=RSCH[R.sel];toast('🔬 Research: '+L.n+' rank '+R.r[R.sel]);log('🔬 <b>'+L.n+'</b> rank '+R.r[R.sel]+': '+L.d(R.r[R.sel])+'.');}
   if(rschDone())R.pool=0;if(ups){try{calcStats();}catch(e){}}return n;}
 const _gainXpRsch=gainXp;
-gainXp=function(n){if(!(n>0)||P.xpLock)return _gainXpRsch(n);const R=rschi();if(rschDone())return _gainXpRsch(n);
-  const atCap=P.level>=Math.min(MAXLVL,typeof bandCapOf==='function'?bandCapOf(P):MAXLVL);/* Build DD: a team-gated level counts as the cap */const div=atCap?n:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);return _gainXpRsch(n-div);};
+/* Build DG2 (2026-12-10): at a team-gated level cap (bandCapOf, below MAXLVL) XP no longer all goes to research. Your research %
+   still takes its share; the rest fills the XP bar to just under the next level and everything past that goes into the XP bank
+   (P.xpBank, saved via the futureFields wrapper below), paid out by xbRelease() as soon as the cap lifts (up to the next cap; any
+   remainder stays banked). At the true max level, all XP still goes to research. */
+const XBK={rel:false,acc:0};
+function xbCapL(){return Math.min(MAXLVL,typeof bandCapOf==='function'?bandCapOf(P):MAXLVL);}
+function xbBandCapped(){const c=xbCapL();return c<MAXLVL&&P.level>=c;}
+gainXp=function(n){if(!(n>0)||P.xpLock||XBK.rel)return _gainXpRsch(n);const R=rschi();
+  if(P.level>=MAXLVL){if(!rschDone())rschAdd(n);return _gainXpRsch(n);}
+  const div=rschDone()?0:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);const rest=n-div;
+  if(!xbBandCapped())return _gainXpRsch(rest);
+  const room=Math.max(0,xpNeed(P.level)-1-P.xp),fill=Math.min(rest,room);
+  if(fill>0)_gainXpRsch(fill);else if(rest>0&&typeof bandCapMsg==='function')bandCapMsg(xbCapL());
+  if(rest>fill)P.xpBank=(P.xpBank|0)+(rest-fill);};
+function xbRelease(){const b=P.xpBank|0;if(b<=0||P.xpLock||state!=='play')return 0;const capL=xbCapL();if(P.level>=capL)return 0;
+  let left=b;const L0=P.level;XBK.rel=true;try{let g=0;while(left>0&&P.level<capL&&g++<400){const need=Math.max(1,xpNeed(P.level)-P.xp);const take=Math.min(left,need);left-=take;_gainXpRsch(take);}}finally{XBK.rel=false;}
+  P.xpBank=left;const got=b-left;if(got>0){if(P.level!==L0&&typeof procAuto==='function')try{procAuto();}catch(e){}
+    banner('🏦 BANKED XP PAID OUT','+'+got.toLocaleString()+' XP'+(P.level!==L0?' · now level '+P.level:'')+(left>0?' · '+left.toLocaleString()+' still banked for the next cap':''));save();}
+  return got;}
+{const _ff=futureFields;futureFields=function(s){const r=_ff.apply(this,arguments);r.xpBank=Math.max(0,Math.floor(+(s&&s.xpBank)||0));return r;};}
+// HUD: a line under the XP bar while capped or holding banked XP (and the research split, if any)
+function xbHudText(){const capped=xbBandCapped(),bank=P.xpBank|0,R=rschi();let t='';
+  if(capped){const b=TD_BANDS.indexOf(xbCapL())+1,td=typeof bandTD==='function'?bandTD(b):null;t='🔒 Lv '+xbCapL()+' cap · clear '+(td?td.name:'the team dungeon')+' to go on';}
+  if(bank>0)t+=(t?' · ':'')+'🏦 '+bank.toLocaleString()+' XP banked';
+  if(R.pct>0&&!rschDone()){const c=rschCost(R.r[R.sel]+1);t+=(t?' · ':'')+'🔬 '+R.pct+'% → '+RSCH[R.sel].n+' '+Math.min(99,Math.floor(R.pool/c*100))+'%';}
+  return t;}
+function xbHud(){const bar=bars&&bars.xp;if(!bar)return;let el=document.getElementById('xpcap');if(!el){el=document.createElement('div');el.id='xpcap';bar.insertAdjacentElement('afterend',el);}
+  const t=state==='play'?xbHudText():'';if(el.textContent!==t)el.textContent=t;el.style.display=t?'':'none';bar.classList.toggle('capped',state==='play'&&xbBandCapped());}
+{const _uw=updWorld;updWorld=function(dt){const r=_uw.apply(this,arguments);XBK.acc+=dt;if(XBK.acc>=0.5){XBK.acc=0;try{if((P.xpBank|0)>0)xbRelease();xbHud();}catch(e){}}return r;};}
+(function(){if(document.getElementById('xbcss'))return;const st=document.createElement('style');st.id='xbcss';st.textContent=`#xpcap{font-size:11px;font-weight:700;color:#ffd25a;margin-top:3px;line-height:1.25;text-shadow:0 1px 2px #000}
+.bar.xp.capped i{background:repeating-linear-gradient(135deg,#ffd25a 0 6px,#c8901a 6px 12px)}`;document.head.appendChild(st);})();
 const _statsForRsch=statsFor;
 statsFor=function(c){const s=_statsForRsch(c);if(!c||!c.rsch)return s;const r=k=>rschRank(k,c);
   if(r('dmg'))s.power=(s.power||0)+2*r('dmg');if(r('hp'))s.maxHp=Math.round(s.maxHp*(1+0.03*r('hp')));if(r('armor'))s.armor=Math.round(s.armor*(1+0.03*r('armor')));
@@ -35,8 +64,8 @@ enRegenC=function(){return _enRegenCRsch()*(1+0.04*rschRank('regen'));};
 const _useAbilityRsch=useAbility;
 useAbility=function(i){const before=P.en;const out=_useAbilityRsch.apply(this,arguments);const k=rschRank('cost');if(k&&P.en<before)P.en=Math.min(S.maxEn,P.en+(before-P.en)*0.03*k);return out;};
 function openResearch(){const R=rschi();const cap=P.level>=Math.min(MAXLVL,typeof bandCapOf==='function'?bandCapOf(P):MAXLVL),done=rschDone();
-  let h=`<div class="stats">Divert some of the XP you earn into <b>research</b>: permanent bonuses that keep growing after the level cap. ${cap?'<b style="color:#ffd25a">You are at the level cap: all XP goes to research.</b>':'At the level cap, all XP goes to research automatically.'}</div>`;
-  if(!cap)h+=`<div class="h4" style="margin-top:8px">XP into research</div><div class="tabs" style="margin:0">${[0,25,50,75,100].map(p=>`<button data-act="rspct" data-p="${p}" class="${R.pct===p?'on':''}">${p}%</button>`).join('')}</div>`;
+  let h=`<div class="stats">Divert some of the XP you earn into <b>research</b>: permanent bonuses that keep growing after the level cap. ${P.level>=MAXLVL?'<b style="color:#ffd25a">You are at the max level: all XP goes to research.</b>':cap?'<b style="color:#ffd25a">You are at a level cap: after your research share below, XP goes into your XP bank ('+(P.xpBank|0).toLocaleString()+' banked) and is paid out as soon as the cap lifts.</b>':'At a level cap, XP after your research share is banked and paid out when the cap lifts.'}</div>`;
+  if(P.level<MAXLVL)h+=`<div class="h4" style="margin-top:8px">XP into research</div><div class="tabs" style="margin:0">${[0,25,50,75,100].map(p=>`<button data-act="rspct" data-p="${p}" class="${R.pct===p?'on':''}">${p}%</button>`).join('')}</div>`;
   h+=`<div class="h4" style="margin-top:10px">Lines ${done?'· all complete':'· pool '+R.pool.toLocaleString()+' XP'}</div>`;
   for(const k of RSCH_KEYS){const L=RSCH[k],rk=R.r[k],mx=rk>=RSCH_MAX,c=mx?0:rschCost(rk+1),sel=R.sel===k&&!mx,f=sel?Math.min(1,R.pool/c):0;
     h+=`<div class="item" style="display:block;cursor:default${sel?';border-color:#4affd2':''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div>${L.ic} <b>${L.n}</b> <small style="opacity:.75">rank ${rk}/${RSCH_MAX} · ${rk?L.d(rk):'no bonus yet'}${mx?'':' → next: '+L.d(rk+1)}</small></div>
@@ -50,4 +79,4 @@ try{btn('#bRsch',()=>openResearch());}catch(e){}
 A_('lvl','rs1','Curious Mind','Complete a research rank',10,()=>RSCH_KEYS.reduce((a,k)=>a+rschRank(k),0),1);
 A_('lvl','rs30','Field Researcher','Complete 30 research ranks',20,()=>RSCH_KEYS.reduce((a,k)=>a+rschRank(k),0),30);
 A_('lvl','rs60','The Long Study','Complete every research line',40,()=>RSCH_KEYS.reduce((a,k)=>a+rschRank(k),0),60,{title:'the Learned'});
-function rschExports(){return {RSCH,rschi,rschAdd,rschCost,rschRank,openResearch,rschFields};}
+function rschExports(){return {RSCH,rschi,rschAdd,rschCost,rschRank,openResearch,rschFields,XBK,xbRelease,xbBandCapped,xbHudText};}
