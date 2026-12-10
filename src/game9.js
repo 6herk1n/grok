@@ -175,12 +175,39 @@ function startStep(id){const s=STEP[id];if(!s||stepDone(id))return false;if(P.le
   sto().cur={id,have:0};markSeen(id+':in');SFX.quest();log('📜 Story: <b style="color:#ffd25a">'+esc(s.n)+'</b>: '+esc(s.obj.label));checkInstant();save();return true;}
 function checkInstant(){const c=sto().cur;if(!c)return;const o=STEP[c.id].obj;if(o.k==='faction'&&fac().side)completeStep();}
 function completeStep(){const st=sto(),c=st.cur;if(!c)return;const s=STEP[c.id];st.cur=null;if(!st.done.includes(s.id))st.done.push(s.id);
-  const r=s.rew||{};gainXp(r.xp||0);P.credits+=r.cr||0;const got=[];if(r.xp)got.push('+'+r.xp+' XP');if(r.cr)got.push('+'+r.cr+'¢');
-  const give=it=>{if(!it)return;if(P.inv.length<24)P.inv.push(it);else dropLoot(P.pos.x+1,P.pos.z,it);got.push(it.name);};
-  if(r.gear)give(genItem(Math.max(1,s.lvl),r.gear==='weapon'?'weapon':'gear',2,r.gear==='weapon'?{wt:PROF_WT[P.prof]}:{fam:PROF_FAM[P.prof]}));
-  if(r.disk){const d=genDiskForLevel(Math.min(MAXLVL,s.lvl+1),'mission');if(d)give(d);}
+  const r=stepReward(s),got=[];if(r.xp)got.push('+'+r.xp+' XP');if(r.cr)got.push('+'+r.cr+'¢');got.push(...r.items);
   SFX.level();markSeen(s.id+':out');log('📜 Story complete: <b style="color:#ffd25a">'+esc(s.n)+'</b> · '+got.map(esc).join(', '));refreshBarriers();
   showStoryPop(s,got);save();}
+// pays a step's rewards (XP, credits, gear, disk); items go to the bag, or on the ground beside you when it's full
+function stepReward(s){const r=s.rew||{},items=[];gainXp(r.xp||0);P.credits+=r.cr||0;
+  const give=it=>{if(!it)return;if(P.inv.length<24)P.inv.push(it);else dropLoot(P.pos.x+1,P.pos.z,it);items.push(it.name);};
+  if(r.gear)give(genItem(Math.max(1,s.lvl),r.gear==='weapon'?'weapon':'gear',2,r.gear==='weapon'?{wt:PROF_WT[P.prof]}:{fam:PROF_FAM[P.prof]}));
+  if(r.disk){const d=genDiskForLevel(Math.min(MAXLVL,s.lvl+1),'mission');if(d)give(d);}
+  return {xp:r.xp||0,cr:r.cr||0,items};}
+/* ---------- veteran skip ----------
+   A step another character in the roster has finished can be skipped, up to this character's level. Skipping marks it done,
+   opens its gates and still pays its rewards (the level limit stops a new character jumping levels). The faction choice is
+   never skipped: the run stops there until this character has picked a side with Registrar Hale. */
+function vetDoneBy(id){for(const c of roster.chars){if(c.id===activeId)continue;const d=c.story&&c.story.done;if(Array.isArray(d)&&d.includes(id))return c.name;}return null;}
+function vetSkippable(){const out=[];for(const s of STORY){if(stepDone(s.id))continue;if(s.lvl>P.level||!vetDoneBy(s.id))break;if(s.obj.k==='faction'&&!fac().side)break;out.push(s);}return out;}
+function vetCard(){const L=vetSkippable();if(!L.length)return '';const a=L[0],b=L[L.length-1];
+  return `<div class="mis story"><span class="sbadge">VETERAN SKIP</span><b>Skip ${L.length>1?'steps '+(a.i+1)+'–'+(b.i+1):'step '+(a.i+1)}</b><p>Already done on <b>${esc(vetDoneBy(a.id))}</b>. Skipping opens the areas and still pays the rewards.</p><button class="sbtn" data-act="svet">⏩ Skip ${L.length} step${L.length>1?'s':''}</button></div>`;}
+function vetConfirm(){const L=vetSkippable();if(!L.length){openJournal('story');return;}const un=L.flatMap(s=>(s.unlocks||[]).map(k=>GATES[k].name));
+  const nx=STORY[L[L.length-1].i+1];let why='';if(nx&&!stepDone(nx.id)){if(nx.obj.k==='faction'&&!fac().side&&P.level>=nx.lvl&&vetDoneBy(nx.id))why='Stops at "'+nx.n+'": pick your side with Registrar Hale, then you can skip the rest.';else if(nx.lvl>P.level&&vetDoneBy(nx.id))why='More steps become skippable as you level up (next: level '+nx.lvl+').';}
+  let h=`<div class="sdlg"><div class="sbadge">VETERAN SKIP</div><div class="stitle">Skip ${L.length} story step${L.length>1?'s':''}?</div>`+
+    L.map(s=>`<div class="jrow"><span class="jn">⏩</span><span style="flex:1"><b>${s.i+1}. ${esc(s.n)}</b> <span style="opacity:.7">· Lv ${s.lvl} · done on ${esc(vetDoneBy(s.id))}</span></span></div>`).join('')+
+    (un.length?`<div class="srew">Unlocks: <b>${un.map(esc).join(', ')}</b></div>`:'')+(why?`<div class="stats" style="opacity:.85">${esc(why)}</div>`:'')+
+    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="sbtn sbig" data-act="svetgo">⏩ Skip them</button><button class="sbtn alt" data-act="jtab" data-t="story">Back</button></div></div>`;
+  openPanel('📜 VETERAN SKIP',h,'story');}
+function vetSkip(){const L=vetSkippable();if(!L.length)return 0;const st=sto();let xp=0,cr=0;const items=[],un=[];
+  for(const s of L){if(st.cur&&st.cur.id===s.id)st.cur=null;if(!st.done.includes(s.id))st.done.push(s.id);const r=stepReward(s);xp+=r.xp;cr+=r.cr;items.push(...r.items);
+    (s.unlocks||[]).forEach(k=>un.push(GATES[k].name));markSeen(s.id+':in');markSeen(s.id+':out');markSeen(s.id+':out:shown');}
+  SFX.level();refreshBarriers();const got=['+'+xp+' XP','+'+cr+'¢'].concat(items);
+  log('⏩ Story skipped: <b style="color:#ffd25a">'+L.length+' step'+(L.length>1?'s':'')+'</b> ('+(L[0].i+1)+'–'+(L[L.length-1].i+1)+') · '+got.map(esc).join(', '));
+  const nx=nextStep();openPanel('📜 VETERAN SKIP',`<div class="sdlg"><div class="sbadge">SKIPPED</div><div class="stitle">${L.length} story step${L.length>1?'s':''} done</div>`+
+    (un.length?`<div class="srew">🔓 Unlocked: <b>${un.map(esc).join(', ')}</b></div>`:'')+`<div class="srew">${got.map(esc).join(' · ')}</div>`+
+    (nx?`<div class="stats">Next: <b>${nx.i+1}. ${esc(nx.n)}</b> (level ${nx.lvl}).</div>`:'')+`<button class="sbtn sbig" data-act="jtab" data-t="story">📜 Journal</button></div>`,'story');
+  save();return L.length;}
 // completion popup: rewards, outro, and any areas that just unlocked
 let popT=0;
 function showStoryPop(s,got){const el=$('#storyPop');const un=(s.unlocks||[]).map(k=>GATES[k]);const seen=seenSet().has(s.id+':out:shown');
@@ -199,13 +226,14 @@ function openStoryDialog(id,full){const s=STEP[id];const seen=seenSet().has(id+'
   else h+=lines.map(([w,l])=>`<div class="sline"><b>${esc(w)}</b><p>${esc(l)}</p></div>`).join('');
   h+=`<div class="sobj">🎯 ${esc(s.obj.label)}${s.obj.n?' ('+s.obj.n+')':''}</div><div class="srew">Reward: ${s.rew.xp} XP · ${s.rew.cr}¢${s.rew.gear?' · gear':''}${s.rew.disk?' · Weave Disk':''}${(s.unlocks||[]).length?' · <b>unlocks '+s.unlocks.map(k=>esc(GATES[k].name)).join(', ')+'</b>':''}</div>`;
   h+=lvOk?`<button class="sbtn sbig" data-act="saccept" data-id="${id}">${seen&&!full?'Skip dialogue · Accept':'Accept'}</button>`:`<div class="down" style="margin-top:8px">Requires level ${s.lvl} (you are ${P.level}). Optional contracts at the 📟 terminal are a good way to level up.</div>`;
+  if(vetSkippable().some(x=>x.id===id))h+=`<button class="sbtn alt" data-act="svet" style="margin-top:8px">⏩ Done on ${esc(vetDoneBy(id))}: skip</button>`;
   openPanel('📜 '+npcName(s.giver).toUpperCase(),h+'</div>','story');}
 const npcName=id=>{const n=npcById(id);return n?n.name:id;};
 
 /* ---------- journal ---------- */
 let jTab='story';
 function openJournal(tab){if(tab)jTab=tab;const st=sto();const tabs=`<div class="tabs"><button data-act="jtab" data-t="story" class="${jTab==='story'?'on':''}">📜 Story</button><button data-act="jtab" data-t="areas" class="${jTab==='areas'?'on':''}">🗺 Areas</button><button data-act="jtab" data-t="raids" class="${jTab==='raids'?'on':''}">⚔ Raids</button><button data-act="jtab" data-t="missions" class="${jTab==='missions'||jTab==='opt'?'on':''}">📋 Missions</button></div>`;let h=tabs;
-  if(jTab==='story'){const nx=nextStep();h+=`<div class="stats">Story steps unlock new areas and features. Contracts from the 📟 terminal stay optional (XP and loot). ${st.done.length}/${STORY.length} complete.</div>`;
+  if(jTab==='story'){const nx=nextStep();h+=`<div class="stats">Story steps unlock new areas and features. Contracts from the 📟 terminal stay optional (XP and loot). ${st.done.length}/${STORY.length} complete.</div>`+vetCard();
     if(st.cur){const s=STEP[st.cur.id];h+=`<div class="mis story cur"><span class="sbadge">STORY · ACTIVE</span><b>${s.i+1}. ${esc(s.n)}</b><p>🎯 ${esc(s.obj.label)} ${objProgress()?'· <b>'+objProgress()+'</b>':''}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sbtn" data-act="strack">${st.track?'✔ Tracked on HUD':'Track on HUD'}</button><button class="sbtn alt" data-act="sreplay" data-id="${s.id}">Replay dialogue</button></div></div>`;}
     else if(nx){h+=`<div class="mis story cur"><span class="sbadge">STORY · NEXT</span><b>${nx.i+1}. ${esc(nx.n)}</b><p>${P.level>=nx.lvl?'Talk to <b>'+esc(giverWhere(nx.id))+'</b> (gold marker).':'Reach level '+nx.lvl+' (you are '+P.level+'), then talk to '+esc(npcName(nx.giver))+'.'}</p><button class="sbtn${st.track?'':' alt'}" data-act="strack">${st.track?'✔ Tracked on HUD':'Track on HUD'}</button></div>`;}
     else h+=`<div class="mis story"><b>The chain is complete.</b><p>Kessra is quiet, for now.</p></div>`;
@@ -238,7 +266,7 @@ const lockT={};
 function lockedMsg(k,force){if(!force){if(T-(lockT[k]??-99)<4)return;lockT[k]=T;}const g=GATES[k],s=STEP[g.step];warn(gateMsg(k));banner('🔒 '+g.name.toUpperCase()+' LOCKED','Story step '+(s.i+1)+' · "'+s.n+'" (level '+s.lvl+'). Talk to '+giverWhere(s.id));}
 const GIVER_AT={sela:'Archivist Sela Marr in Halden\'s Rest',odran:'Warden Kesh Odran at Farwatch Station',tolt:'Keeper Maren Tolt at Hoarlight Hold'};
 function giverWhere(id){const s=STEP[id];return GIVER_AT[s&&s.giver]||GIVER_AT.sela;}
-function storyAct(a,b){const D=b.dataset;if(a==='saccept'){if(startStep(D.id))closePanel();}else if(a==='sfull')openStoryDialog(D.id,true);else if(a==='sreplay')openStoryDialog(D.id,true);
+function storyAct(a,b){const D=b.dataset;if(a==='saccept'){if(startStep(D.id))closePanel();}else if(a==='sfull')openStoryDialog(D.id,true);else if(a==='sreplay')openStoryDialog(D.id,true);else if(a==='svet')vetConfirm();else if(a==='svetgo')vetSkip();
   else if(a==='jtab')openJournal(D.t);else if(a==='strack'){sto().track=!sto().track;save();openJournal();}else if(a==='journal'){closePanel();openJournal();}else if(a==='slockc')lockedMsg(D.g,true);else return false;return true;}
 let stAcc=0;
 function updStory(dt){if(state!=='play')return;if(popT>0){popT-=dt;if(popT<=0)hidePop();}
@@ -251,7 +279,7 @@ function updStory(dt){if(state!=='play')return;if(popT>0){popT-=dt;if(popT<=0)hi
 function nodeOpen(n){return !n.gate||gateOpen(n.gate);}
 // debug / tests: complete the first n steps silently
 function storyGrant(n){const st=sto();STORY.slice(0,n).forEach(s=>{if(!st.done.includes(s.id))st.done.push(s.id);});if(st.cur&&st.done.includes(st.cur.id))st.cur=null;refreshBarriers();save();return st.done.length;}
-function storyExports(){return {STORY,STEP,GATES,gateOpen,gateMsg,nextStep,startStep,completeStep,storyOnKill,openJournal,openStoryDialog,storyTrack,storyWaypoint,storyGrant,migrateStory,normStory,newStory,seenSet,SELA,showStoryPop,hidePop,storyInteract,validateStory,nodeOpen,get story(){return sto();}};}
+function storyExports(){return {STORY,STEP,GATES,gateOpen,gateMsg,nextStep,startStep,completeStep,storyOnKill,openJournal,openStoryDialog,storyTrack,storyWaypoint,storyGrant,migrateStory,normStory,newStory,seenSet,SELA,showStoryPop,hidePop,storyInteract,validateStory,nodeOpen,vetSkippable,vetDoneBy,vetSkip,get story(){return sto();}};}
 // top card on the contract terminal: the story is the main thread, contracts are optional
 function terminalStoryCard(){const st=sto(),c=st.cur,nx=nextStep();let body;
   if(c){const s=STEP[c.id];body=`<b>${s.i+1}. ${esc(s.n)}</b><p>🎯 ${esc(s.obj.label)}${objProgress()?' · <b>'+objProgress()+'</b>':''}</p>`;}
