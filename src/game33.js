@@ -326,7 +326,7 @@ const XM_TFX={5:{c:'#7ad8ff',h:0x7ad8ff,f:[523,659,784,1046,1318,1568]},6:{c:'#b
   '#tierFx .tfx-x{font-size:clamp(12px,2.6vw,16px);margin-top:8px;color:#fff;opacity:.92;text-shadow:0 2px 4px #000}';document.head.appendChild(st);})();
 function tierUp(t,lv){tierUp_j(t,lv);const X=XM_TFX[t];const el=$('#tierFx');if(el){el.classList.remove('t5','t6','t7');}if(!X||!el)return;el.classList.add('t'+t);el.style.color=X.c;
   const r2=document.createElement('div');r2.className='tfx-ring2';el.appendChild(r2);const box=el.querySelector('.tfx-box');
-  if(box){const x=document.createElement('div');x.className='tfx-x';x.textContent=t===7?'The highest tier · every Tier 7 Weave and Apotheosis perk unlocked':'Tier '+t+' Weaves and perks unlocked';box.appendChild(x);}
+  if(box){const x=document.createElement('div');x.className='tfx-x';x.textContent=t===7?'The highest tier · every Tier 7 Weave unlocked':'Tier '+t+' Weaves unlocked';box.appendChild(x);}
   try{X.f.forEach((f,i)=>setTimeout(()=>tone(f,0.3,'sine',0.05),900+i*110));}catch(e){}
   if(P&&P.pos){ringFx(P.pos.x,P.pos.z,X.h,16,2.2);if(t===7)setTimeout(()=>{if(P&&P.pos)ringFx(P.pos.x,P.pos.z,0xb46aff,22,2.6);},600);}}
 // world map labels for the outer regions (sector centres)
