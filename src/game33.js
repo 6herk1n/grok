@@ -288,7 +288,7 @@ const XM_ROMAN=n=>{const t=[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s=''
         if(w.cost)w.cost=Math.round(w.cost*1.15);w.desc=d;w.req=wreq(w.prof,w.lvl);WEAVES[w.id]=w;prev=w;});});}})();
 /* ---------- perks: Tier 5 / 6 / 7 perks on every line (general and profession), built from the line's Mastery ----------
    T5 "<X> Resolve" 3 ranks (Tier 5, 9 points in the line, Lv 60/65/70), T6 "<X> Dominion" 5 ranks (Tier 6, 12 points, Lv 80-96),
-   T7 "<X> Apotheosis" 1 rank (Tier 7, 17 points, Lv 100). Points: one per level from 10 plus +1 per first team-dungeon clear. */
+   T7 "<X> Apotheosis" 1 rank (Tier 7, 17 points, Lv 100). Points: see ppTotal in game26 (1 per level 10-50, then 1 every 2 levels) plus +1 per first team-dungeon clear. */
 (function xmPerks(){for(const line in PERK_LINES){const m=Object.values(PERKS).find(p=>p.line===line&&p.tier===4);if(!m)continue;const X=m.name.replace(/\s+Mastery$/,'');const base=m.id.replace(/^m_/,'');
   PERKS['t5_'+base]={id:'t5_'+base,line,tier:5,name:X+' Resolve',icon:m.icon,ranks:3,mods:(r,c)=>m.mods(2*r,c),txt:m.txt,ab:null,tierReq:5,need:9,rstep:5};
   PERKS['t6_'+base]={id:'t6_'+base,line,tier:6,name:X+' Dominion',icon:m.icon,ranks:5,mods:(r,c)=>m.mods(2*r,c),txt:m.txt,ab:null,tierReq:6,need:12,rstep:4};

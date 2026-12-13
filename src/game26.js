@@ -1,5 +1,5 @@
 /* ================= BUILD F: PERKS =================
-   Perk points: 1 per level from level 10 (Lv 10 = 1 ... Lv 30 = 21; keeps going if the cap rises). Points are DERIVED from
+   Perk points: 1 per level from level 10 to 50, then 1 every 2 levels (Build DK2; Lv 30 = 21, Lv 50 = 41, Lv 220 = 126). Points are DERIVED from
    level (ppTotal) minus ranks spent, so existing characters get theirs retroactively and P.pp is only a mirror for old readers.
    Lines: 3 general lines (everyone) + 1 line per profession. Each line = a 5-rank perk, a 3-rank perk (needs 2 points in the
    line) and a 1-rank ACTIVE perk (needs 4 points in the line + Lv 15) that goes on the action bar like a Weave.
@@ -55,7 +55,12 @@ var PERK_AB={};
   def('howl','primal',3,'Howl of the Pack','🌕',1,()=>({}),'Active: +15% power, +6 Strength and Agility for 12s.',{buff:{dur:12,mods:()=>({power:15,str:6,agi:6})},cost:20,cd:90,range:0,needTarget:false,desc:'Perk: +15% power, +6 STR/AGI for 12s.'});
 })();
 const PERK_START=10,PERK_ACTIVE_LVL=15,PERK_RESET_CD=30*60*1000;
-function ppTotal(lv){return Math.max(0,(lv|0)-PERK_START+1);}
+// Build DK2 (2026-12-13): 1 point per level from 10 to 50, then 1 every 2 levels (Lv 220 = 126), so the points roughly match the
+// ranks there are to buy (about 127 per profession). The old rate (1 per level, 211 at 220) left ~84 points with nothing to buy.
+const PERK_HALF=50;
+function ppTotal(lv){lv=lv|0;return lv<PERK_START?0:lv<=PERK_HALF?lv-PERK_START+1:PERK_HALF-PERK_START+1+Math.floor((lv-PERK_HALF)/2);}
+function ppTotalOld(lv){return Math.max(0,(lv|0)-PERK_START+1);}
+function ppNextLv(lv){let l=Math.max(lv+1,PERK_START);while(l<=MAXLVL&&ppTotal(l)<=ppTotal(lv))l++;return l;}
 function ppSpent(perks){let n=0;for(const id in perks||{})if(PERKS[id])n+=perks[id]|0;return n;}
 function ppAvail(c){c=c||P;return Math.max(0,ppTotal(c.level)+(c.ppBonus|0)-ppSpent(c.perks));}
 function lineMax(line){let n=0;for(const id in PERKS)if(PERKS[id].line===line)n+=PERKS[id].ranks;return n;}
@@ -69,7 +74,7 @@ function perkCan(id,c){c=c||P;const p=PERKS[id];if(!p)return 'Unknown perk';cons
   const need=perkNeedLine(p);if(linePts(c.perks,p.line)<need)return 'Needs '+need+' points in '+ln.n;if(ppAvail(c)<1)return 'No perk points';return '';}
 function normPerks(perks,prof,level,bonus){const o={};if(!perks||typeof perks!=='object')return o;const lines=perkLinesFor(prof);
   for(const id in perks){const p=PERKS[id];const r=Math.floor(+perks[id]||0);if(!p||!lines.includes(p.line)||r<=0)continue;o[id]=Math.min(r,p.ranks);}
-  if(ppSpent(o)>ppTotal(level)+(bonus|0))return {};return o;}
+  if(ppSpent(o)>ppTotalOld(level)+(bonus|0))return {};return o;}// old rate: ranks bought before Build DK2 are kept
 function normPerkMeta(m){m=m&&typeof m==='object'?m:{};return {resets:Math.max(0,m.resets|0),next:Math.max(0,+m.next||0),intro:!!m.intro};}
 function perkMeta(){return P.perkMeta||(P.perkMeta=normPerkMeta(null));}
 function perkFill(p,r,c){const m=p.mods(r,c);return p.txt.replace(/\{(\w+)\}/g,(_,k)=>m[k]!=null?m[k]:'?');}
@@ -86,8 +91,8 @@ function perkToSlot(id,i){const p=PERKS[id];if(!p||!p.ab||!(P.perks[id]>0))retur
 /* ---------- Perks panel ---------- */
 let perkTab=null,perkSel=null,perkConfirm=0;
 function openPerks(){if(!perkTab||!perkLinesFor(P.prof).includes(perkTab))perkTab=perkLinesFor(P.prof).find(k=>PERK_LINES[k].prof)||'grit';
-  const av=ppAvail(),tot=ppTotal(P.level)+(P.ppBonus|0),nextLv=P.level<PERK_START?PERK_START:P.level+1;
-  let h=`<div class="pkhead"><div class="pkpts"><b>${av}</b><span>perk point${av===1?'':'s'}</span></div><div class="pkinfo">${tot} earned (1 per level from Lv ${PERK_START})${P.level<MAXLVL||nextLv===PERK_START?' · next at Lv '+nextLv:''}.<br><span style="opacity:.7">Active perks (Lv ${PERK_ACTIVE_LVL}+) go on your action bar.</span></div></div>`;
+  const av=ppAvail(),tot=ppTotal(P.level)+(P.ppBonus|0),nextLv=ppNextLv(P.level),over=Math.max(0,ppSpent(P.perks)-tot);
+  let h=`<div class="pkhead"><div class="pkpts"><b>${av}</b><span>perk point${av===1?'':'s'}</span></div><div class="pkinfo">${tot} earned (1 per level from Lv ${PERK_START} to ${PERK_HALF}, then 1 every 2 levels)${!over&&nextLv<=MAXLVL?' · next at Lv '+nextLv:''}.${over?'<br><span style="color:#ffc85a">You spent '+over+' more than this rate gives (kept from the old rate). '+(()=>{let l=P.level+1;while(l<=MAXLVL&&ppTotal(l)+(P.ppBonus|0)<=ppSpent(P.perks))l++;return l<=MAXLVL?'Your next new point comes at Lv '+l+'.':'';})()+'</span>':''}<br><span style="opacity:.7">Active perks (Lv ${PERK_ACTIVE_LVL}+) go on your action bar.</span></div></div>`;
   h+='<div class="pktabs">'+perkLinesFor(P.prof).sort((a,b)=>(PERK_LINES[b].prof?1:0)-(PERK_LINES[a].prof?1:0)).map(k=>{const L=PERK_LINES[k],n=linePts(P.perks,k);return `<button class="pktab${k===perkTab?' on':''}${L.prof?' prof':''}" data-pk="tab" data-l="${k}"><span class="ic">${L.ic}</span><span class="tn">${esc(L.n)}</span><span class="tc">${n}/${lineMax(k)}</span></button>`;}).join('')+'</div>';
   const L=PERK_LINES[perkTab];h+=`<div class="pkld">${esc(L.d)}</div><div class="pklist">`;
   for(const id in PERKS){const p=PERKS[id];if(p.line!==perkTab)continue;const r=(P.perks[id]|0),why=perkCan(id),a=p.ab&&PERK_AB[p.ab];
