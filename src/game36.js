@@ -63,7 +63,7 @@ function qCheck(id){const r=qRec(id);const out={r,lines:[],ok:true,known:qKnows(
   if(!out.known){out.ok=false;out.learn=r.src==='vendor';out.price=qPrice(r);out.hub=qInHub();return out;}
   const rank=qRank(r.ts);line(rank>=r.rk,QTS[r.ts].n+' rank '+r.rk+' <span style="opacity:.75">(you have '+rank+')</span>');
   let minq=1;if(r.out.gear){const L=qForgeLvl(r);out.lvl=L;minq=Math.max(1,Math.round(L*5*0.8));out.req=Math.max(r.rk,L-5);
-    line(L>=1,'Item level '+(L||'–')+' <span style="opacity:.75">(your level, Forging rank + 5 and your best ore QL ÷ 4 decide it)</span>');
+    line(L>=1,'Item level '+(L||'–')+' <span style="opacity:.75">(your level, Forging rank + 5 and your best ore QL decide it)</span>');
     line(P.inv.length<24,'Free pack slot for the finished item');}
   else out.req=r.rk;
   out.minq=minq;
@@ -155,7 +155,7 @@ function qRecHtml(){const r=qRec(CRQ.rec);const c=qCheck(r.id);
   return `<div class="cols"><div>${left}</div><div>${right}</div></div>`;}
 function qSalvHtml(){const L=P.inv.filter(qSalvOk);const sel=L.find(x=>x.id===CRQ.sel);
   let left=qRankBar('field')+`<div class="h4">♻️ Salvage pack items into parts</div>`+(L.map(it=>{const y=qSalvYield(it);return itemRow(it,`<span class="pr" style="color:#cfcfcf">${y.L.map(([m,n])=>n+MATS[m].ic).join(' ')} QL ${y.q}</span>`,it.id===CRQ.sel,'qsel');}).join('')||'<div style="opacity:.6">Nothing to salvage. Unequipped weapons, armour and implants in your pack can be broken down (not dungeon uniques, sets or faction gear).</div>');
-  const right=`<div class="mis"><b>⛏ Gathering</b><p>Glowing <b>ore veins</b> 🪨, <b>duskpetal blooms</b> 🌺 and <b>salvage heaps</b> 🔩 grow all over the wilds (not in towns or dungeons). Walk up and tap <b>⛏ Mine / Pick / Search</b> (or press F/E). A node regrows about 8 minutes after you gather it.</p><p>Material QL ≈ node level × 5. Nodes above your Fieldcraft rank still give 1 material and teach you faster.</p>${sel?`<p>Selected: <b>${esc(sel.name)}</b></p>`:''}</div>`;
+  const right=`<div class="mis"><b>⛏ Gathering</b><p>Glowing <b>ore veins</b> 🪨, <b>duskpetal blooms</b> 🌺 and <b>salvage heaps</b> 🔩 grow all over the wilds (not in towns or dungeons). Walk up and tap <b>⛏ Mine / Pick / Search</b> (or press F/E). A node regrows about 8 minutes after you gather it.</p><p>Material QL ≈ node level. Nodes above your Fieldcraft rank still give 1 material and teach you faster.</p>${sel?`<p>Selected: <b>${esc(sel.name)}</b></p>`:''}</div>`;
   return `<div class="cols"><div>${left}</div><div>${right}</div></div>`;}
 function qBar(){let ic,nm,sub,act,ok,lbl;
   if(CR.tab==='salv'){const it=P.inv.find(x=>x.id===CRQ.sel&&qSalvOk(x));ic='♻️';nm=it?esc(it.name):'Salvage';sub=it?qSalvYield(it).L.map(([m,n])=>n+'× '+MATS[m].n).join(' + '):'Pick an item below';act='qsalv';ok=!!it;lbl=it?'Salvage':'Pick an item';}

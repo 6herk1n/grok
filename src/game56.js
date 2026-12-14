@@ -19,7 +19,7 @@ function invcDiff(it,base){if(!invcCmpable(it))return null;let a,b;try{a=base||s
 function invcVerdict(diff){if(!diff)return '';const up=diff.some(x=>x.d>0),dn=diff.some(x=>x.d<0);return up&&!dn?'up':dn&&!up?'down':up?'mix':'same';}
 const VB={up:['▲','Better than what you have on'],mix:['◆','Some stats up, some down'],down:['▼','Worse than what you have on'],same:['=','No stat change']};
 function invcTile(it,o){o=o||{};const sel=it.id===invSel;const v=o.base&&!isEquipped(it)?invcVerdict(invcDiff(it,o.base)):'';const cant=invcCmpable(it)&&!isEquipped(it)&&!reqMet(it);
-  const q=isImp(it)?'QL'+it.ql:isDisk(it)?'':it.lvl?'L'+it.lvl:'';
+  const q=isImp(it)?'QL'+it.ql:isDisk(it)?'':it.lvl?'QL'+(it.ql||it.lvl*5):'';
   return `<button class="ivt${sel?' sel':''}${isJunkItem(it)?' junk':''}" data-act="sel" data-id="${esc(String(it.id))}" style="--rc:${RAR[it.r]?RAR[it.r].c:'#ccc'}" title="${esc(it.name)}${cant?' · requirements not met yet':v&&VB[v]?' · '+VB[v][1]:''}"><span class="ii">${icoOf(it)}</span>${q?`<span class="iq">${q}</span>`:''}${stackN(it)>1?`<span class="ik">×${stackN(it)}</span>`:''}${o.lbl?`<span class="il">${o.lbl}</span>`:''}${v&&v!=='same'&&!cant?`<span class="vb ${v}">${VB[v][0]}</span>`:''}${cant?'<span class="xb" title="Requirements not met yet">✖</span>':isLocked(it)?'<span class="xb">🔒</span>':''}</button>`;}
 function invcDoll(rows,imp){return `<div class="doll">${rows.map(r=>r.map(sl=>{if(!sl)return '<span></span>';const it=imp?P.imps[sl]:P.eq[sl];const lbl=imp?IMPDEF[sl].n:SLOTN[sl];
   return it?invcTile(it,{lbl}):`<div class="ivt empty" title="Empty ${lbl} slot"><span class="ii">${imp?IMPDEF[sl].ic:SLOTICON[sl]}</span><span class="il">${lbl}</span></div>`;}).join('')).join('')}</div>`;}
@@ -31,7 +31,7 @@ function invcDetail(sel,base){if(!sel)return `<div class="det ivhelp">Tap an ite
   const cur=cmp&&!eqd?(isImp(sel)?P.imps[sel.slot]:P.eq[sel.slot]):null;
   const chips=diff?(diff.length?diff.sort((a,b)=>b.main-a.main).map(x=>`<span class="${x.d>0?'p':'m'}${x.main?' mn':''}">${x.d>0?'+':'−'}${Math.abs(x.d)} ${esc(x.n)}</span>`).join(''):'<span>No stat change</span>'):'';
   const v=diff?invcVerdict(diff):'';
-  const head=`<b style="color:${RAR[sel.r]?RAR[sel.r].c:'#ccc'}">${isLocked(sel)?'🔒 ':''}${esc(sel.name)}</b> <span style="opacity:.75;font-size:12px">${isImp(sel)?'QL '+sel.ql+' '+IMPDEF[sel.slot].n+' implant':isDisk(sel)?'Weave Disk':sel.kind==='gear'?'Level '+sel.lvl+' '+esc(itemType(sel)):''}</span>`;
+  const head=`<b style="color:${RAR[sel.r]?RAR[sel.r].c:'#ccc'}">${isLocked(sel)?'🔒 ':''}${esc(sel.name)}</b> <span style="opacity:.75;font-size:12px">${isImp(sel)?'QL '+sel.ql+' '+IMPDEF[sel.slot].n+' implant':isDisk(sel)?'Weave Disk':sel.kind==='gear'?'QL '+sel.lvl*5+' '+esc(itemType(sel)):''}</span>`;
   const cmpTxt=!cmp?'':eqd?'If you take it off:':cur?'Swapping out '+esc(cur.name)+':':'Your '+(isImp(sel)?IMPDEF[sel.slot].n+' slot':SLOTN[sel.slot]+' slot')+' is empty. Equipping gives:';
   const verdict=!cmp||eqd?'':miss?'<div class="down">✖ You can\'t use this yet. See the requirements below.</div>':v==='up'?'<div class="up">▲ An upgrade.</div>':v==='down'?'<div class="down">▼ Worse than what you have on.</div>':v==='mix'?'<div style="color:#ffc85a">◆ Better in some ways, worse in others.</div>':'';
   const lockB=sellableKind(sel)||sel.kind==='gear'||isImp(sel)?`<button class="sbtn alt" data-act="ilock">${isLocked(sel)?'🔓 Unlock':'🔒 Lock'}</button>`:'';
