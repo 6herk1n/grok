@@ -736,6 +736,33 @@ async def main():
         print("  ok  the maw" if not any(x.startswith("[the maw]") for x in problems) else "  FAIL the maw")
         await ctx.close()
 
+        # AO quest lines (game108-111): every quest's steps, givers, rewards and objective text resolve; a Reach giver stands in its Sanctuary;
+        # a Reach quest runs to its quest-only item; the passage ring lets you into the next zone early; a world quest spawns its enemies
+        where[0] = "ao quests"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke aoq"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={},bad=[];d.startGame(d.simChar('vanguard',156,2,undefined,'Smoke aoq'));const P=d.P;
+              for(const q of d.AOQ){for(const s of q.steps){for(const t of [].concat(s.t||[]))if(!d.ETYPES[t])bad.push(q.id+' '+t);if((s.k==='talk'||s.k==='deliver')&&!d.GV[s.to])bad.push(q.id+' '+s.to);}
+                for(const id of [].concat(q.rew.qi||[]))if(!d.QI[id])bad.push(q.id+' qi '+id);
+                for(let i=0;i<=q.steps.length;i++){const Q={id:'t',src:'side',qid:q.id,giver:q.g,lv:d.qLevel(q),step:i,stage:i<q.steps.length?'active':'return',s:{have:0,got:0,done:(q.steps[i]&&q.steps[i].pts||[]).map(()=>0)},path:[]};
+                  try{const t=d.objText(Q);if(!t||/undefined|NaN/.test(t))bad.push(q.id+' text '+i);d.qTarget(Q);}catch(e){bad.push(q.id+' '+e.message);}}}
+              o.count=d.AOQ.length>=300;o.valid=bad.length===0||bad.slice(0,5).join(' | ');
+              o.zone=d.rxEnter('threshold');o.giver=d.DUN.rxObjs.some(x=>x.k==='aoqg'&&x.gid==='th_falk');
+              const q=d.acceptQuest('ao_th_start');const f=t=>({type:t,pos:{x:0,y:0,z:0},h:1,T:{name:t}});for(let i=0;i<10;i++)d.questOnKill(f('wanderingshade'));for(let i=0;i<10;i++)d.questOnKill(f('voidcrawler'));
+              o.done=q.stage==='return';const n0=P.inv.length;d.claimQuest(q.id);o.item=P.inv.slice(n0).some(x=>x.qi==='falkcoil');
+              d.aoqi().pass.threshold=1;P.level=152;o.pass=d.rxCanEnter(d.RXZ.lumen)==='';d.rxLeave();
+              d.startGame(d.simChar('vanguard',125,2,undefined,'Smoke aoq2'));const Q=d.P;Q.faction={side:'ashborn',rep:{combine:0,ashborn:0},changes:0};
+              const w=d.acceptQuest('ao_field');const st=d.curStep(w);Q.pos.set(st.at[0],d.heightAt(st.at[0],st.at[1]),st.at[1]);for(let i=0;i<10;i++)d.updQuests(0.5);o.spawn=(d.QRT[w.id]&&d.QRT[w.id].mobs||[]).length>0;
+              return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[ao quests] {r}")
+        except Exception as e:
+            problems.append(f"[ao quests] {str(e)[:200]}")
+        print("  ok  ao quests" if not any(x.startswith("[ao quests]") for x in problems) else "  FAIL ao quests")
+        await ctx.close()
+
         # Legion levels (game73): Legion kills level the Legion bar, Generals give Breach Keys, perks, the Breach Forge, boarding a Breachship and leaving it
         where[0] = "legion"
         ctx, pg = await fresh()

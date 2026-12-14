@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261214T125816-e6dbf99e">
+<meta name="dr-build" content="20261214T163602-eb870535">
 <script>
 (function(){
-var BUILD='20261214T125816-e6dbf99e';window.DR_BUILD=BUILD;
+var BUILD='20261214T163602-eb870535';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -15341,6 +15341,649 @@ function pitOnKill(e){if(SIMP||SIMST||!e||e.ally||e.guard||!(e.boss||e.dyna||e.r
 {const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);if(e&&!was&&e.dead)try{pitOnKill(e);}catch(x){}};}
 function pitExports(){return {PIT,PITC,pitList,pitMake,pitBuy,pitCost,pitWhy,openPIT,pitProfOk,pitOnKill};}
 
+/* ================= Build FF (2026-12-14, Claude): AO quest lines, engine (DR versions of every quest guide on ao-universe.com) =================
+   Runs on the side-quest engine in game16 (SQ / SQD / GV / GIVERS): every quest here is an SQ entry flagged aoq:1, pushed in by aoqAdd().
+   Givers:
+     - world givers (aoGiverW): a normal game16 giver standing at a region hub (OUTPOSTS id) or in Halden's Rest, with the usual ❗ marker.
+     - Reach givers (aoGiverR): stand in a Reach zone's Sanctuary or Garden (rxBuild wrapper, rxObjs k 'aoqg'); they are in GV but not in
+       GIVERS (no overworld mesh, no map dot), and talking to them opens the same giver panel.
+   Extra quest fields: al ('light'/'hollow' Reach allegiance), fac ('combine'/'ashborn'/'neutral'), prof [profession keys], mx (max level),
+     daily (once a day), rep (repeatable), after (needs that quest done), need() (extra check).
+   New step kinds (text/targets through game37's rmStepText/rmStepTarget fallbacks):
+     slay {t: etype or list, n, lbl}  kill named bosses, dynas, Keyguardians, dungeon or raid bosses anywhere (overworld, dungeons, the Reach)
+     visit {z: Reach zone id | dun: dungeon id, lbl}  enter that zone / dungeon
+     inv {n}  win n Hollow Legion invasions (game46) from now on
+     keys {n} / key {z}  hold n Garden Keys / that zone's Garden Key
+   Extra rewards (rew): qi (quest-only item id or list), qiP {prof: item id}, key (zone id: its Garden Key), marks, writs, vp, title,
+     pass (zone id: you may enter the NEXT Reach zone 10 levels early, AO's Ergo rings), book (Specialisation n manual: that spec costs no
+     Umbral Marks), chap [spec, chapter] (three chapters make the manual).
+   Quest-only items (QI): built at the quest's level like the Profession Armoury's (game107), flagged it.qi, and their tooltip says which
+   quest gives them. Nothing sells or drops them.
+   State P.aoq {v, pass, book, ch, day} via futureFields. Exports aoqExports. */
+const AOQ_VER=1;
+function normAoq(o){o=o&&typeof o==='object'?o:{};const ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};return {v:AOQ_VER,pass:ob(o.pass),book:ob(o.book),ch:ob(o.ch),day:ob(o.day)};}
+function aoqi(c){c=c||P;if(!c.aoq||c.aoq.v!==AOQ_VER)c.aoq=normAoq(c.aoq);return c.aoq;}
+{const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),{aoq:normAoq(s.aoq)});};}
+const aoqDay=()=>periodStart(Date.now(),'day').getTime();
+/* ---------- quest-only items: id -> [name, slot, rarity, stats, weapon type] ---------- */
+const QI={};
+function qiMake(id,L,src){const D=QI[id];if(!D)return null;const [n,slot,rar,st,wt]=D;let it=null;
+  if(slot==='weapon')it=genItem(L,'weapon',rar,{wt:wt&&WTYPES[wt]?wt:PROF_WT[P.prof]});
+  else if(ASLOTS.includes(slot))it=genItem(L,slot,rar,{fam:PROF_FAM[P.prof]});
+  else it=genX(L,slot,rar);
+  if(!it)return null;it.name=n;it.qi=id;it.qsrc=src||'';
+  const main=slot==='weapon'||ASLOTS.includes(slot),sf=main?0.9:0.6,q=[1,1.1,1.2,1.3,1.4,1.5,1.55,1.4][rar]||1.3,bon=[];
+  for(const s of st||[]){if(bon.some(b=>b.s===s))continue;const v=s==='dr'?1+Math.floor(rar/2):Math.max(1,Math.round(bonusVal(s,L,q)*sf*(s==='run'?0.6:1)));bon.push({s,v});}
+  if(bon.length)it.bonus=bon;if(it.dmg)it.dmg=Math.round(it.dmg*1.04);it.value=Math.round((it.value||30)*1.5);return it;}
+function qiGive(id,L,src){const it=qiMake(id,L,src);if(!it)return null;if(P.inv.length<24)P.inv.push(it);else dropLoot(P.pos.x,P.pos.z,it);return it;}
+{const _il=itemLines;itemLines=function(it){const L=_il.apply(this,arguments);try{if(it&&it.qi)L.unshift('📜 Quest reward'+(it.qsrc?' from «'+it.qsrc+'»':'')+' · not sold or dropped anywhere');}catch(e){}return L;};}
+/* ---------- givers ---------- */
+const AOG_R={};// Reach givers by zone: [{id,spot,i}]
+const AOG_COL={soc:[0xd8d8d0,0x3a4a5a,0x7ff6ff],hush:[0xb8b0a0,0x5a5048,0xfff2c8],light:[0xe8d8a8,0x8a6a2a,0xffe08a],hollow:[0x3a2e4a,0x1a1424,0xb46aff],
+  oru:[0x4a4a58,0x22222a,0x5affb0],ind:[0x8a6a4a,0x3a2a1a,0xffb347],leg:[0x3a5a4a,0x1a2a22,0x9affc8],fac:[0x5a6a7a,0x2a3440,0xffd25a]};
+function aoGiverW(g){if(GV[g.id])return GV[g.id];const c=AOG_COL[g.c]||AOG_COL.ind;let x,z;
+  if(g.at){const s=freeSpot(g.at[0],g.at[1],1.6,true);x=s[0];z=s[1];}else{const H=OUTPOSTS.find(o=>o.id===g.hub)||{x:0,z:0,r:10};const a=(g.a||0)*Math.PI/180,r=(H.r||11)+(g.d||2);const s=freeSpot(H.x+Math.cos(a)*r,H.z+Math.sin(a)*r,1.6);x=s[0];z=s[1];g.hx=H.x;g.hz=H.z;}
+  g.x=x;g.z=z;GV[g.id]=g;g.R=buildHumanoid(c[0],c[1],c[2],null,{npc:1});g.R.g.position.set(x,heightAt(x,z),z);g.R.g.rotation.y=Math.atan2((g.hx||0)-x,(g.hz||0)-z);
+  g.mk=part(g.R.g,geoBox,MB(0xffd25a),0,3.25,0,0.14,0.46,0.14);g.mk2=part(g.R.g,geoBox,MB(0xffd25a),0,2.9,0,0.14,0.14,0.14);
+  scene.add(g.R.g);circles.push({x,z,r:0.6});GIVERS.push(g);return g;}
+function aoGiverR(g){if(GV[g.id])return GV[g.id];g.virt=1;g.x=null;g.z=null;GV[g.id]=g;const L=AOG_R[g.rx]||(AOG_R[g.rx]=[]);g.i=L.filter(o=>o.spot===g.spot).length;L.push(g);return g;}
+const AOG_SPOTS={sanct:[[10,-2],[4,-13],[-4,-13],[12,-9],[-12,-9],[7,9],[-7,9],[0,-15],[14,1],[-14,-2],[9,-15],[-9,-15]],garden:[[0,7],[7,-7],[-7,-7],[8,5],[-8,5]]};
+{const _rb=rxBuild;rxBuild=function(d,Z){const r=_rb.apply(this,arguments);try{for(const g of AOG_R[Z.id]||[]){const base=g.spot==='garden'?RX_LAY.garden:RX_LAY.sanct,o=AOG_SPOTS[g.spot][g.i%AOG_SPOTS[g.spot].length];
+    const c=AOG_COL[g.c]||AOG_COL.hush;rxNpc(d,d.group,base.x+o[0],base.z+o[1],c,'aoqg','💬 '+g.name,base);const ob=d.rxObjs[d.rxObjs.length-1];ob.gid=g.id;}}catch(e){console.warn('aoq rxBuild',e);}return r;};}
+{const _do=rxDo;rxDo=function(n){if(n&&n.k==='aoqg'){giverTalk(n.o&&n.o.gid||n.gid);return true;}
+  if(n&&n.k==='rxlink'&&n.o){const T2=RXZ[n.o.to];if(T2&&P.level<T2.lv[0]&&aoqPassOk(T2)){rxEnter(T2.id);return true;}}return _do.apply(this,arguments);};}
+// AO's Ergo rings: the passage quest of a zone lets you into the next zone 10 levels early
+function aoqPassOk(Z){if(!Z||!Z.i)return false;const prev=RX_ZONES[Z.i-1];return !!(prev&&aoqi().pass[prev.id])&&P.level>=Z.lv[0]-10;}
+{const _ce=rxCanEnter;rxCanEnter=function(Z){const w=_ce.apply(this,arguments);return w&&aoqPassOk(Z)?'':w;};}
+// Specialisation manuals: the spec costs no Umbral Marks
+{const _sc=rxsSpecCheck;rxsSpecCheck=function(){const c=_sc.apply(this,arguments);if(!c||!aoqi().book[c.n])return c;const S0=Object.assign({},c.S0,{marks:0});
+  const L=c.L.map(x=>/Umbral Marks/.test(x[1])?[true,'📖 '+S0.n+' manual (from a quest): no Umbral Marks needed']:x);return {n:c.n,S0,L,ok:L.every(x=>x[0])};};}
+/* ---------- quests ---------- */
+const AOQ=[];
+function aoqAdd(L){for(const d of L){if(SQD[d.id]){console.warn('aoq: duplicate quest',d.id);continue;}if(!GV[d.g]){console.warn('aoq: no giver',d.g,d.id);continue;}
+  d.aoq=1;d.gate=null;d.rew=d.rew||{};SQ.push(d);SQD[d.id]=d;AOQ.push(d);}}
+{const _qa=qAvail;qAvail=function(d){if(!d||!d.aoq)return _qa.apply(this,arguments);if((P.quests||[]).some(q=>q.qid===d.id))return false;
+  const done=(P.qdone||{})[d.id];if(done){if(d.daily){if(aoqi().day[d.id]===aoqDay())return false;}else if(!d.rep)return false;}
+  if(d.after&&!(P.qdone||{})[d.after])return false;if(P.level<d.lv-1)return false;if(d.mx&&P.level>d.mx)return false;
+  if(d.al&&(typeof rxi!=='function'||rxi().al!==d.al))return false;if(d.fac){const s=fac().side||'neutral';if(!(Array.isArray(d.fac)?d.fac:[d.fac]).includes(s))return false;}
+  if(d.prof&&!d.prof.includes(P.prof))return false;if(d.need&&!d.need())return false;return true;};}
+function aoqWhy(d){if(P.level<d.lv-1)return 'Level '+(d.lv-1);if(d.mx&&P.level>d.mx)return 'Only up to level '+d.mx;if(d.after&&!(P.qdone||{})[d.after])return 'After «'+(SQD[d.after]?SQD[d.after].t:d.after)+'»';
+  if(d.al&&(typeof rxi!=='function'||rxi().al!==d.al))return d.al==='light'?'Lightbound only':'Hollowsworn only';if(d.fac)return 'Faction: '+[].concat(d.fac).join(' / ');if(d.prof)return d.prof.map(p=>PROFS[p]?PROFS[p].name:p).join(' / ')+' only';return '';}
+// rewards
+{const _cq=claimQuest;claimQuest=function(id){const q=(P.quests||[]).find(x=>x.id===id&&x.src==='side');const d=q&&SQD[q.qid];const lv=q&&q.lv;
+  const ok=_cq.apply(this,arguments);if(ok&&d&&d.aoq)try{aoqReward(d,lv);}catch(e){console.warn('aoqReward',e);}return ok;};}
+function aoqReward(d,qlv){const R=d.rew,A=aoqi(),L=clamp(Math.max(qlv||d.lv,Math.min(P.level,(qlv||d.lv)+3)),1,MAXLVL);const got=[];
+  if(d.daily)A.day[d.id]=aoqDay();
+  const ids=[].concat(R.qi||[]);if(R.qiP&&R.qiP[P.prof])ids.push(R.qiP[P.prof]);
+  for(const id of ids){const it=qiGive(id,L,d.t);if(it)got.push('<b>'+esc(it.name)+'</b>');}
+  if(R.key&&typeof rxi==='function'){const Rx=rxi();if(!Rx.keys[R.key]){Rx.keys[R.key]=1;const Z=RXZ[R.key];got.push('🗝️ '+esc(Z?Z.name:R.key)+' Garden Key');if(DUN&&DUN.reach===R.key&&Z)try{rxGardenDome(DUN,Z);}catch(e){}}}
+  if(R.marks&&typeof rxMarks==='function')rxMarks(R.marks,'quest');
+  if(R.writs){const r=rmi();r.writs=(r.writs|0)+R.writs;got.push('+'+R.writs+' ✦');}
+  if(R.vp&&typeof le==='function'){le().vp+=R.vp;got.push('+'+R.vp+' 🎖 VP');}
+  if(R.title){P.titles=P.titles||[];if(!P.titles.includes(R.title)){P.titles.push(R.title);got.push('title «'+esc(R.title)+'»');}}
+  if(R.pass){A.pass[R.pass]=1;const Z=RXZ[R.pass],N=Z&&RX_ZONES[Z.i+1];if(N)got.push('🌀 you may enter '+esc(N.name)+' from level '+(N.lv[0]-10));}
+  if(R.book){A.book[R.book]=1;got.push('📖 Specialisation '+['','I','II','III','IV'][R.book]+' manual');}
+  if(R.chap){const [n,c]=R.chap;const s=A.ch[n]||(A.ch[n]=[]);if(!s.includes(c))s.push(c);got.push('📖 chapter '+c+'/3');if(s.length>=3&&!A.book[n]){A.book[n]=1;got.push('📖 Specialisation '+['','I','II','III','IV'][n]+' manual complete');}}
+  if(got.length){log('📜 '+esc(d.t)+': '+got.join(' · '));toast('📜 '+got.map(s=>s.replace(/<[^>]+>/g,'')).join(' · '));}save();}
+/* ---------- new step kinds ---------- */
+Object.assign(KIND_ICON,{slay:'💀',visit:'🧭',inv:'👽',keys:'🗝️',key:'🗝️',dyna:'💀',arena:'🏟️'});
+const aoqSlayN=t=>[].concat(t).map(eName).join(' / ');
+{const _st=rmStepText;rmStepText=function(q,st,s){switch(st.k){
+  case 'slay':return `Defeat ${st.lbl||aoqSlayN(st.t)} ${s.have|0}/${st.n||1}`;
+  case 'visit':return st.dun?`Enter ${DUNGEONS[st.dun]?DUNGEONS[st.dun].name:st.dun}`:`Travel to ${st.lbl||(RXZ[st.z]?RXZ[st.z].name+' (Umbral Reach)':st.z)}`;
+  case 'inv':return `Win Legion invasions ${Math.max(0,invi().won-(s.base|0))}/${st.n}`;
+  case 'keys':return `Hold ${st.n} Garden Keys (${Object.keys(rxi().keys).length}/${st.n})`;
+  case 'key':return `Hold the ${RXZ[st.z]?RXZ[st.z].name:st.z} Garden Key`;
+  case 'dyna':return `Defeat dyna bosses near your level ${s.have|0}/${st.n}`;
+  case 'arena':return `Win arena duels ${Math.max(0,((P.arena&&P.arena.w)|0)-(s.base|0))}/${st.n}`;}
+  return _st.apply(this,arguments);};}
+{const _tg=rmStepTarget;rmStepTarget=function(q,st){if(['slay','visit','inv','keys','key','dyna','arena'].includes(st.k))return null;return _tg.apply(this,arguments);};}
+// Reach givers have no overworld position: no waypoint for them
+{const _qt=qTarget;qTarget=function(q){try{if(q&&q.src==='side'){const g=GV[q.giver];if(q.stage==='return'&&g&&g.virt)return null;const st=curStep(q);if(st&&(st.k==='talk'||st.k==='deliver')&&GV[st.to]&&GV[st.to].virt)return null;}}catch(e){}return _qt.apply(this,arguments);};}
+{const _ot=objText;objText=function(q){let t=_ot.apply(this,arguments);try{if(q&&q.src==='side'){const st=q.stage==='return'?null:curStep(q);const g=q.stage==='return'?GV[q.giver]:st&&(st.k==='talk'||st.k==='deliver')?GV[st.to]:null;
+  if(st&&q.stage==='active'&&Array.isArray(st.t)&&(st.k==='loot'||st.k==='kill')){const s=q.s||{},nm=st.t.map(eName).join(' / ');t=st.k==='loot'?`${st.item} ${s.have|0}/${st.n} (drops from ${nm}, ~${Math.round(st.p*100)}%)`:`${nm} ${s.have|0}/${st.n}`;if(s.left!=null)t+=' · ⏱ '+fmtClock(s.left);}
+  if(g&&g.virt&&RXZ[g.rx])t+=' ('+(g.spot==='garden'?'Garden':'Sanctuary')+', '+RXZ[g.rx].name+')';}}catch(e){}return t;};}
+{const _ss=qStartStep;qStartStep=function(q){_ss.apply(this,arguments);const st=curStep(q);if(st&&st.k==='inv'&&typeof invi==='function')q.s.base=invi().won;if(st&&st.k==='slay')q.s.have=0;if(st&&st.k==='arena')q.s.base=(P.arena&&P.arena.w)|0;};}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;const r=_ke.apply(this,arguments);if(e&&!was&&e.dead&&!SIMP&&!SIMST)try{aoqOnKill(e);}catch(x){console.warn('aoqOnKill',x);}return r;};}
+function aoqOnKill(e){for(const q of sides()){if(q.stage!=='active')continue;const st=curStep(q);if(!st||st.k!=='slay')continue;
+  if(!([].concat(st.t).includes(e.type)||(e.boss&&[].concat(st.t).includes(e.boss.key))))continue;q.s.have=(q.s.have|0)+1;toast('💀 '+(st.lbl||eName(e.type))+' '+q.s.have+'/'+(st.n||1));
+  if(q.s.have>=(st.n||1))qAdvance(q,(st.lbl||eName(e.type))+' is down');else save();}}
+const AOQS={acc:0};
+function aoqTick(dt){AOQS.acc+=dt;if(AOQS.acc<0.5)return;AOQS.acc=0;
+  for(const q of sides()){if(q.stage!=='active')continue;const st=curStep(q);if(!st)continue;
+    if(st.k==='visit'){if(st.dun?(DUN&&DUN.D&&DUN.D.id===st.dun):(DUN&&DUN.reach===st.z))qAdvance(q,'you made it');}
+    else if(st.k==='inv'){if(invi().won-(q.s.base|0)>=st.n)qAdvance(q,'the Legion is beaten back');}
+    else if(st.k==='keys'){if(Object.keys(rxi().keys).length>=st.n)qAdvance(q);}
+    else if(st.k==='key'){if(rxi().keys[st.z])qAdvance(q);}
+    else if(st.k==='arena'){if(((P.arena&&P.arena.w)|0)-(q.s.base|0)>=st.n)qAdvance(q,'the crowd approves');}}}
+// any overworld dyna (AO's daily "The Hunt"): within 15 levels below you
+{const _qd=questOnDyna;questOnDyna=function(id){const r=_qd.apply(this,arguments);try{const D=DYNAS[id];for(const q of sides()){const st=curStep(q);if(q.stage!=='active'||!st||st.k!=='dyna'||!D||D.lv<P.level-15)continue;q.s.have=(q.s.have|0)+1;if(q.s.have>=st.n)qAdvance(q,D.name+' is down');else save();}}catch(e){}return r;};}
+{const _uq=updQuests;updQuests=function(dt){const r=_uq.apply(this,arguments);try{if(state==='play')aoqTick(dt);}catch(e){console.warn('aoqTick',e);}return r;};}
+// giver markers: game16 checks every giver against every quest twice a second; with ~380 quests, look only at each giver's own
+const SQBY={n:-1,m:{}};
+{const _gs=giverState;giverState=function(g){if(SQBY.n!==SQ.length){SQBY.n=SQ.length;SQBY.m={};for(const d of SQ)(SQBY.m[d.g]=SQBY.m[d.g]||[]).push(d);}
+  const L=sides();if(L.some(q=>q.giver===g.id&&q.stage==='return'))return 'return';
+  if(L.some(q=>{const st=curStep(q);return q.stage==='active'&&st&&(st.k==='deliver'||st.k==='talk')&&st.to===g.id;}))return 'step';
+  return (SQBY.m[g.id]||[]).some(qAvail)?'offer':'none';};}
+// giver panel: show why a locked AO quest is locked
+{const _og=openGiver;openGiver=function(gid,said){_og.apply(this,arguments);try{const L=SQ.filter(d=>d.g===gid&&d.aoq&&!qAvail(d)&&!(P.quests||[]).some(q=>q.qid===d.id)&&!((P.qdone||{})[d.id]&&!d.rep&&!d.daily));
+  if(!L.length)return;const h='<div class="h4" style="margin-top:8px">Not yet</div>'+L.map(d=>`<div class="mis" style="opacity:.7"><b>${esc(d.t)}</b> <span>· ${esc(aoqWhy(d)||((P.qdone||{})[d.id]&&d.daily?'Again tomorrow':''))}</span></div>`).join('');
+  pbody.insertAdjacentHTML('beforeend',h);}catch(e){}};}
+/* ---------- step helpers (game16 has F Lt Dl Tk Es Df Sc Hu Hd Ex Ki Ch) ---------- */
+const Sl=(t,n,lbl)=>({k:'slay',t,n:n||1,lbl:lbl||null});
+const Vz=(z,lbl)=>({k:'visit',z,lbl:lbl||null});
+const Vd=(dun)=>({k:'visit',dun});
+const Iv=n=>({k:'inv',n});
+const Ky=n=>({k:'keys',n});
+const Dy=n=>({k:'dyna',n:n||1});
+const Ar=n=>({k:'arena',n:n||1});
+// a free spot near a hub (OUTPOSTS id) or Halden's Rest ('town'): objectives away from the quest giver
+function hubAt(id,d,deg,noCamp){const H=id==='town'?{x:0,z:0}:OUTPOSTS.find(o=>o.id===id)||{x:0,z:0};const a=(deg||0)*Math.PI/180;return freeSpot(H.x+Math.cos(a)*(d||0),H.z+Math.sin(a)*(d||0),1.5,noCamp);}
+const AQ=(id,g,t,lv,txt,steps,rew,o)=>Object.assign({id:'ao_'+id,g,t,lv,txt,steps,rew:rew||{x:0.3,c:1}},o||{});
+function aoqExports(){return {AOQ,QI,AOG_R,aoqi,normAoq,qiMake,qiGive,aoGiverW,aoGiverR,aoqAdd,aoqReward,aoqTick,aoqOnKill,aoqPassOk,aoqWhy,rxCanEnter,rxsSpecCheck};}
+
+/* ================= Build FG (2026-12-14, Claude): AO quest lines, part 1: the Umbral Reach (AO's Shadowlands quests, own names) =================
+   Zone mapping: Nascence = the Threshold, Elysium = the Lumen Fields, Scheol = the Ashen Deep, Adonis = the Tidewracks, Penumbra = the Penumbral
+   Wood, Inferno = the Pyre of Ends, Pandemonium = the Maw. People: Yuttos = the Hushfolk (pilgrims named for what they do), Ergo = Oru the
+   Passage-Warden, Jobe scientists = the Gate Society, Redeemed / Unredeemed = Lightbound / Hollowsworn (Reach allegiance).
+   Every guide in ao-universe's Shadowlands quest section has a DR version here: the start-up quests, the message-disc quests, the
+   Specialisation book quests, the Garden Key and Sanctuary Key quests for both sides in every zone (Sanctuary keys are Sanctuary Sigils here:
+   DR's Sanctuaries are open to all), Ergo's passage trials (rings let you into the next zone 10 levels early), the Elysium Yuttos, the Scheol
+   independents / Jobe scientists / Knowledge of the Yuttos, Adonis' Xan Civilisation, Dark Ruins, Ancient Container, radiation goggles,
+   Penumbra's Xan Civilisation, Alappaa, jewellery and Ice Golem quests, the Inferno tours / spirits / Anansi / Beast Star / boots / Albtraum /
+   Xan Reliquary quests, the Pandemonium ring, Gauntlet, Collector and Greedy Shade, the elite Shadowlands dailies and Jobe's recruit tests.
+   Quest-only rewards are QI items (game108). */
+Object.assign(QI,{
+  falkcoil:["Falk's Mending Coil",'util1',3,['hp','treat','sta']],lumenbar:["Rosen's Lumen Bar",'util3',4,['en','body','psy','sen']],
+  wgripsL:["Dawnwalker's Grips",'hands',3,['agi','run','evade']],wgripsH:["Duskwalker's Grips",'hands',3,['agi','run','evade']],
+  graftL1:['Hushed Brain Graft (Dawn)','head',3,['int','psy','en']],graftL2:['Hushed Arm Graft (Dawn)','rarm',3,['str','sta','hp']],
+  graftH1:['Hushed Brain Graft (Dusk)','head',3,['int','sen','crit']],graftH2:['Hushed Arm Graft (Dusk)','rarm',3,['str','agi','power']],
+  ring1:['Ring of First Passage','rfinger',3,['hp','sta','sen']],ring2:['Ring of Dimmed Passage','lfinger',3,['en','int','psy']],
+  ring3:['Ashgrey Ring of Passage','rfinger',4,['hp','crit','agi']],ring4:['Rimebound Ring of Passage','lfinger',4,['en','power','sen']],
+  breather:['Tidewrack Breather','back',3,['sta','body','hp']],glare:['Glare-Veil Goggles','hud1',4,['sen','crit','aimed']],
+  duskstar:['Eye of the Dusk Star','neck',4,['int','psy','en','crit']],knuckles:['Silverthread Knuckles','weapon',4,['str','agi','crit'],'fist'],
+  ninthgate:['Warden of the Ninth Gate','lhand',4,['body','parry','hp']],quiettears:['Ring of Quiet Tears','rfinger',4,['psy','en','treat']],
+  reverie:['Sable Sleeve of Reverie','larm',4,['int','psy','weave']],patientking:['Staff of the Patient King','weapon',4,['int','psy','weave'],'rod'],
+  reckoning:['Ring of Reckoning','lfinger',3,['int','sen','power']],ashrefiner:['Old Ash Refiner','util2',3,['int','fab','ia']],
+  surveycoat:["Surveyor's Long Coat",'back',4,['sen','run','evade','hp']],mindcrown:['Tidewrack Mind-Crown','head',4,['int','psy','crit','en']],
+  ruinsband:['Band of the Drowned Ruins','lfinger',4,['hp','sta','dr']],wreckbox:["Wreck-Diver's Container",'back',4,['hp','en','body']],
+  permapad:['Permafrost Pauldron','rshoulder',4,['sta','body','dr']],frozenpad:['Frozen Shoulderguard','lshoulder',4,['str','sta','hp']],
+  sampler:["Sampler's Ring",'rfinger',3,['sen','int','crit']],kaskpend:['Kask Design Pendant','neck',4,['psy','int','en','power']],
+  undymote:['Undying Mote of Light','util3',4,['en','psy','treat']],spiritbr:['Spirit-Bound Bracer','rwrist',4,['psy','sen','power','en']],
+  furygraft:['Ethereal Graft of Fury','rarm',5,['str','power','crit','hp']],scribestaff:["Healing Staff of the Mirthful Scribe",'weapon',5,['psy','treat','weave'],'rod'],
+  overflow:['Overflow Injector','weapon',5,['int','weave','power'],'emitter'],swarmcoil:['Defense Swarm Coil','util2',5,['int','evade','dr']],
+  mawstar:['Maw-Star','hud2',5,['power','int','crit','en']],cinderboots:['Cinderwalk Boots','feet',5,['run','sta','dr','hp']],
+  holdmaw:['Ring of Holding the Maw','lfinger',5,['hp','dr','sta','power']],splitoath:['Ring of Split Oaths','rfinger',5,['crit','power','agi']],
+  shadecharm:["The Greedy Shade's Charm",'neck',5,['power','crit','en','hp']],
+  brStr:['Bracer of Strength','rwrist',1,['str','hp']],brAgi:['Bracer of Agility','rwrist',1,['agi','sta']],brSen:['Bracer of Sense','rwrist',1,['sen','crit']],
+  brPsy:['Bracer of Psyche','rwrist',1,['psy','en']],brInt:['Bracer of Intellect','rwrist',1,['int','en']]});
+// Sanctuary Sigils (AO's Sanctuary Keys): one per zone and side
+RX_ZONES.forEach((Z,i)=>{QI['sigL_'+Z.id]=['Dawn Sigil of '+Z.name.replace(/^The /,''),'neck',3+(i>2?1:0),['hp','psy','en','treat']];QI['sigH_'+Z.id]=['Dusk Sigil of '+Z.name.replace(/^The /,''),'neck',3+(i>2?1:0),['hp','sen','crit','power']];});
+/* ---------- Reach givers ---------- */
+[ // [id, zone, spot, colour, name, role]
+ ['th_falk','threshold','sanct','soc','Surveyor Jonah Falk','Gate Society surveyor'],['th_rosen','threshold','sanct','soc','Dr. Ilse Rosen','Gate Society biologist'],
+ ['th_marrack','threshold','sanct','soc','Professor Odile Marrack','Gate Society: specialisations'],['th_oru','threshold','sanct','oru','Oru, the Passage-Warden','Keeper of the way onward'],
+ ['th_nine','threshold','sanct','hush','Quiet-Ninth','Hushfolk pilgrim'],['th_lseek','threshold','sanct','light','Seeker Lirien','Lightbound seeker'],
+ ['th_hseek','threshold','sanct','hollow','Seeker Vossk','Hollowsworn seeker'],['th_swia','threshold','sanct','soc','Josza Vell','Gate Society: elite assignments'],
+ ['th_lgard','threshold','garden','light','Dawn-Sipius Aelis','Lightbound, the Threshold Garden'],['th_hgard','threshold','garden','hollow','Hypnagogue Urth','Hollowsworn, the Threshold Garden'],
+ ['lu_fitch','lumen','sanct','ind','Guard Tam Fitch','Sanctuary guard'],['lu_rein','lumen','sanct','ind','Guard Ulla Rein','Sanctuary guard, north road'],
+ ['lu_lamp','lumen','sanct','hush','Carries-the-Lamp','Hushfolk'],['lu_mind','lumen','sanct','hush','Turns-the-Mind','Hushfolk'],
+ ['lu_neck','lumen','sanct','hush','Long-Neck-Listens','Hushfolk'],['lu_glory','lumen','sanct','hush','Has-Won-Glory','Hushfolk'],
+ ['lu_noon','lumen','sanct','hush','Loved-by-Noon','Hushfolk'],['lu_vow','lumen','sanct','hush','Keeps-the-Vow','Hushfolk'],
+ ['lu_foe','lumen','sanct','hush','Bests-the-Foe','Hushfolk'],['lu_grey','lumen','sanct','hush','Shade-of-Grey','Hushfolk hermit'],
+ ['lu_oru','lumen','sanct','oru','Oru, the Passage-Warden','Keeper of the way onward'],['lu_lgard','lumen','garden','light','Ecclesiast Enna Gill','Lightbound, the Lumen Garden'],
+ ['lu_hgard','lumen','garden','hollow','Prophet Narsh','Hollowsworn, the Lumen Garden'],
+ ['as_lysa','ashen','sanct','ind','Lysa Karim','Independent'],['as_dana','ashen','sanct','ind','Dana Wren','Wandering musician'],
+ ['as_tessa','ashen','sanct','ind','Tessa Stoke','Stranded courier'],['as_jonas','ashen','sanct','soc','Dr. Ezra Jonas','Gate Society'],
+ ['as_frank','ashen','sanct','soc','Frankel Oake','Gate Society: incarnators'],['as_hest','ashen','sanct','soc','Dr. Hestia Varn','Gate Society: refining'],
+ ['as_road','ashen','sanct','hush','Watches-the-Road','Hushfolk'],['as_slow','ashen','sanct','hush','Speaks-Slowly','Hushfolk'],
+ ['as_peaks','ashen','sanct','hush','Sees-the-Peaks','Hushfolk'],['as_same','ashen','sanct','hush','Is-the-Same','Hushfolk'],
+ ['as_oru','ashen','sanct','oru','Oru, the Passage-Warden','Keeper of the way onward'],['as_lgard','ashen','garden','light','Sipius Ocrane','Lightbound, the Ashen Garden'],
+ ['as_hgard','ashen','garden','hollow','Hypnagogue Roch-Ur','Hollowsworn, the Ashen Garden'],
+ ['td_way','tidewrack','sanct','hush','Points-the-Way','Hushfolk'],['td_greet','tidewrack','sanct','hush','Greets-Wanderers','Hushfolk'],
+ ['td_fourth','tidewrack','sanct','hush','Fourth-Watch','Hushfolk'],['td_mill','tidewrack','sanct','hush','The Milliner','Hushfolk hatter'],
+ ['td_scot','tidewrack','sanct','ind','Scot Freeman','A man in hiding'],['td_lcons','tidewrack','sanct','light','Conserver Gala','Lightbound'],
+ ['td_hop','tidewrack','sanct','hollow','Operator Xumm','Hollowsworn'],['td_georg','tidewrack','sanct','soc','Investigator Georg Lind','Gate Society'],
+ ['td_bram','tidewrack','sanct','ind','Cultist Bram','Drowned-ruin cultist'],['td_tanja','tidewrack','sanct','soc','Administrator Tanja Roe','Gate Society'],
+ ['td_ivo','tidewrack','sanct','soc','Administrator Ivo','Gate Society'],['td_oru','tidewrack','sanct','oru','Oru, the Passage-Warden','Keeper of the way onward'],
+ ['td_lgard','tidewrack','garden','light','Ecclesiast Gilja','Lightbound, the Tidewrack Garden'],['td_hgard','tidewrack','garden','hollow','Visionist Bhot','Hollowsworn, the Tidewrack Garden'],
+ ['pn_fifth','penumbra','sanct','hush','Founded-the-Fifth','Hushfolk'],['pn_gears','penumbra','sanct','hush','Tinkers-With-Gears','Hushfolk'],
+ ['pn_path','penumbra','sanct','hush','Lights-the-Path','Hushfolk'],['pn_night','penumbra','sanct','hush','Walks-by-Night','Hushfolk'],
+ ['pn_kask','penumbra','sanct','ind','Karolin Kask','Jewellery designer'],['pn_halvar','penumbra','sanct','ind','Old Halvar','A worried father'],
+ ['pn_oru','penumbra','sanct','oru','Oru, the Passage-Warden','Keeper of the way onward'],['pn_lgard','penumbra','garden','light','Devoted Camael','Lightbound, the Penumbral Garden'],
+ ['pn_hgard','penumbra','garden','hollow','Follower Yutt-Van','Hollowsworn, the Penumbral Garden'],
+ ['py_rhyme','pyre','sanct','hush','Speaks-in-Rhyme','Hushfolk'],['py_asks','pyre','sanct','hush','Asks-the-Unasked','Hushfolk'],
+ ['py_past','pyre','sanct','hush','Talks-with-the-Past','Hushfolk'],['py_learn','pyre','sanct','hush','Learns-the-Past','Hushfolk'],
+ ['py_last','pyre','sanct','hush','Invited-Last','Hushfolk'],['py_dead','pyre','sanct','hush','Sees-the-Dead','Hushfolk'],
+ ['py_tour','pyre','sanct','ind','Stefan Rich','Reach Tours guide'],['py_ret','pyre','sanct','oru',"Oru's Retainer",'Xan reliquary'],
+ ['py_oru','pyre','sanct','oru','Oru, the Passage-Warden','Keeper of the way onward'],['py_shade','pyre','sanct','hollow','The Greedy Shade','Sells to the keyholders'],
+ ['py_lgard','pyre','garden','light','Forrester Galen','Lightbound, the Pyre Garden'],['py_hgard','pyre','garden','hollow','Lord Mordren','Hollowsworn, the Pyre Garden']
+].forEach(([id,rx,spot,c,name,role])=>aoGiverR({id,rx,spot,c,name,role}));
+// Halden's Rest: the Gate Society's recruit tests (AO's Jobe starter tests)
+aoGiverW({id:'hr_drey',name:'Scientist Drey Rodrigo',role:"Gate Society recruiter, Halden's Rest",at:[-9,15],c:'soc'});
+/* ---------- the quests ---------- */
+aoqAdd([
+ // ===== Gate Society recruit tests (Halden's Rest, Lv 1-5) =====
+ AQ('t_str','hr_drey','Test of Strength',1,'"Every recruit runs the five tests. Strength first: three kills, three kinds. Skitter, spitter, raider. Thirty minutes."',[Ki('skitter',1,null,{time:1800}),Ki('spitter',1,null,{time:1800}),Ki('raider',1,null,{time:1800})],{x:0.3,c:1,qi:'brStr'}),
+ AQ('t_agi','hr_drey','Test of Agility and Stamina',2,'"Tag three trackers in three minutes. Run."',[Sc('Tracking stake',[gNear('hr_drey',40,20,true),gNear('hr_drey',48,140,true),gNear('hr_drey',44,260,true)],{time:180})],{x:0.3,c:1,qi:'brAgi'}),
+ AQ('t_sen','hr_drey','Test of Sense',2,'"Something small and hidden lives out in the dunes. Find its burrow and bring me a tuft of fur."',[F('Hidden burrow',gNear('hr_drey',70,320),1)],{x:0.3,c:1,qi:'brSen'}),
+ AQ('t_psy','hr_drey','Test of Psyche',3,'"Calm minds hold under pressure. Hold my signal post against three waves."',[Df('Signal post',gNear('hr_drey',55,200,true),3,['skitter','spitter'],2)],{x:0.35,c:1,qi:'brPsy'}),
+ AQ('t_int','hr_drey','Test of Intellect',3,'"Read the three survey stones in the right order. They only make sense together."',[Ex([[...gNear('hr_drey',60,60),'First survey stone'],[...gNear('hr_drey',66,110),'Second survey stone'],[...gNear('hr_drey',62,170),'Third survey stone']])],{x:0.35,c:1,qi:'brInt'}),
+ // ===== THE THRESHOLD (Nascence) =====
+ AQ('th_start','th_falk','First Steps Past the Gate',150,'"First thing anyone does here: thin the Wandering Shades, then the Void Crawlers. Ten each, in that order."',[Ki('wanderingshade',10),Ki('voidcrawler',10)],{x:0.35,c:1,qi:'falkcoil'}),
+ AQ('th_rosen','th_rosen','The Thigh of a King',150,'"Five Hollow Brutes for the study, then the big one: the Threshold King. Bring me what\'s left of its leg. You get the best light in the Reach."',[Ki('hollowbrute',5),Sl('thresholdking',1)],{x:0.45,c:1.4,qi:'lumenbar'}),
+ AQ('th_blood','th_rosen','Blood Under a Black Sun',150,'"Six blood samples from Wandering Shades. They don\'t all bleed."',[Lt('wanderingshade','Shade blood sample',6,0.55)],{x:0.3,c:1}),
+ AQ('th_null','th_falk','Silence the Null Priests',151,'"Seven Null Priests are chanting at the gate. Make them stop."',[Ki('nullpriest',7)],{x:0.3,c:1.2}),
+ AQ('th_seekL','th_lseek','Counting the Lost',151,'"Ten Void Crawlers, then ten Null Priests. The density sensor counts what we kill. Dawn keeps count too."',[Ki('voidcrawler',10),Ki('nullpriest',10),Tk('th_lseek','"The sensor agrees. Wear these, they kept me alive on the first crossing."')],{x:0.4,c:1.2,qi:'wgripsL'},{al:'light'}),
+ AQ('th_seekH','th_hseek','Signs of Sickness',151,'"Ten Hollow Brutes, ten Wandering Shades. I need the sickness sample from what\'s left. The Hush will thank you."',[Ki('hollowbrute',10),Ki('wanderingshade',10),Tk('th_hseek','"Good. The sample is clean enough. Take the grips."')],{x:0.4,c:1.2,qi:'wgripsH'},{al:'hollow'}),
+ AQ('th_ferryL','th_lseek',"The Ferryman's Son",152,'"The book of the Ferryman\'s Son was torn into four chapters and carried off. Every chapter is in a beast\'s belly."',[Ki('voidcrawler',5),Ki('nullpriest',5),Ki('hollowbrute',5),Ki('wanderingshade',3)],{x:0.5,c:1.2,book:1},{al:'light'}),
+ AQ('th_ferryH','th_hseek',"The Ferryman's Son",152,'"Four chapters, four hunts. Read them together and the Reach starts making sense."',[Ki('wanderingshade',5),Ki('hollowbrute',5),Ki('nullpriest',5),Ki('voidcrawler',3)],{x:0.5,c:1.2,book:1},{al:'hollow'}),
+ AQ('th_manual','th_marrack',"The Professor's Manual",150,'"Thirty Hollow Brutes. Yes, thirty. The last pages of my manual are in one of them, and I don\'t know which."',[Ki('hollowbrute',30)],{x:0.6,c:1.5,book:1},{need:()=>rxs().spec<1}),
+ AQ('th_discL1','th_lseek','A Disc in the Dust',153,'"Void Crawlers swallow message discs. Find one, then find who sent it: the Pale Herald."',[Lt('voidcrawler','Sealed message disc',1,0.3),Sl('paleherald',1)],{x:0.45,c:1.3,qi:'graftL1'},{al:'light'}),
+ AQ('th_discL2','th_lseek','The Second Disc',154,'"Another disc, another sender. This one answered to the Threshold King."',[Lt('nullpriest','Sealed message disc',1,0.3),Sl('thresholdking',1)],{x:0.45,c:1.3,qi:'graftL2'},{al:'light',after:'ao_th_discL1'}),
+ AQ('th_discH1','th_hseek','A Disc in the Dust',153,'"Message discs end up in Null Priests. Read one, then silence the Pale Herald who wrote it."',[Lt('nullpriest','Sealed message disc',1,0.3),Sl('paleherald',1)],{x:0.45,c:1.3,qi:'graftH1'},{al:'hollow'}),
+ AQ('th_discH2','th_hseek','The Second Disc',154,'"The second disc names the Threshold King. You know what to do."',[Lt('voidcrawler','Sealed message disc',1,0.3),Sl('thresholdking',1)],{x:0.45,c:1.3,qi:'graftH2'},{al:'hollow',after:'ao_th_discH1'}),
+ AQ('th_keyL','th_lseek','Key to the Threshold Garden (Dawn)',150,'"Take this old device to Aelis in the Garden. She will want proof of the Hush first: an insignia off one of theirs."',[Tk('th_lgard','"A device of the First Ones. Bring me something of the Hush."'),Lt(['wanderingshade','nullpriest'],'Insignia of the Hush',1,0.4),Tk('th_lgard','"Now wake the device and let three dreaming souls go."'),Lt('voidcrawler','Freed soul-mote',3,0.5),Tk('th_lgard','"Three souls at rest. The Garden is yours."')],{x:0.5,c:1.3,key:'threshold'},{al:'light'}),
+ AQ('th_keyH','th_hseek','Key to the Threshold Garden (Dusk)',150,'"Urth in the Garden reads old devices. Bring him one of the Dawn\'s insignias as payment."',[Tk('th_hgard','"Old, very old. Payment first: an insignia of the Dawn."'),Lt(['voidcrawler','hollowbrute'],'Insignia of First Light',1,0.4),Tk('th_hgard','"Now claim three dreaming souls with it."'),Lt('wanderingshade','Claimed soul-mote',3,0.5),Tk('th_hgard','"Three claimed. Keep the key."')],{x:0.5,c:1.3,key:'threshold'},{al:'hollow'}),
+ AQ('th_sigL','th_lgard','Dawn Sigil of the Threshold',155,'"With the key you may carry the Sanctuary\'s sigil. Break the Hush\'s marked ones: the Gate-Wraith first, then the Herald."',[Sl('gatewraith',1),Sl('paleherald',1),Tk('th_lgard','"Wear it. The pilgrims will know you."')],{x:0.5,c:1.5,qi:'sigL_threshold'},{al:'light',after:'ao_th_keyL'}),
+ AQ('th_sigH','th_hgard','Dusk Sigil of the Threshold',155,'"Carry our sigil and the Dawn will hate you properly. Kill the Gate-Wraith and the King."',[Sl('gatewraith',1),Sl('thresholdking',1),Tk('th_hgard','"Good. Wear it in the open."')],{x:0.5,c:1.5,qi:'sigH_threshold'},{al:'hollow',after:'ao_th_keyH'}),
+ AQ('th_pass','th_oru','Trial of Passage: the Threshold',150,'"You want to go on before your time. First a favour: take this canister to Quiet-Ninth. Then the brood under the Umbral Vault. Then the trial itself."',[Dl('th_nine','Fumigation canister'),Sl('vaultwarden',1,'Vault-Warden Sereth (the brood keeper)'),Tk('th_oru','"The oil is real. Show me you can face the Heart."'),Sl('umbraheart',1,'The Umbral Heart (your trial)')],{x:0.7,c:1.6,qi:'ring1',pass:'threshold'}),
+ // ===== THE LUMEN FIELDS (Elysium) =====
+ AQ('lu_fitch1','lu_fitch','A Hungry Challenge',160,'"Three Light-Sowers are eating the road. They come in packs, mind."',[Ki('lightsower',3)],{x:0.3,c:1.2}),
+ AQ('lu_fitch2','lu_fitch','A Device for the North',160,'"Turns-the-Mind ordered this. You\'re heading that way anyway."',[Dl('lu_mind','Society device')],{x:0.2,c:0.8},{after:'ao_lu_fitch1'}),
+ AQ('lu_rein','lu_rein','Scanning the Predators',161,'"The Society wants readings off the big hunters out here. The Sky Reaver and Old Ama. Readings come off them when they die."',[Sl('skyreaver',1),Sl('grasswitch',1)],{x:0.5,c:1.4,chap:[2,2]}),
+ AQ('lu_lamp1','lu_lamp','Seasons of the Mind: Summer',160,'"Four Lumen Wisps and a Dawnwarden. They hold a memory of summer."',[Ki('lumenwisp',4),Ki('dawnwarden',1)],{x:0.25,c:1},{rep:true}),
+ AQ('lu_lamp2','lu_lamp','Seasons of the Mind: Winter',161,'"Four more wisps and a Field Colossus. Winter sleeps in the big ones."',[Ki('lumenwisp',4),Ki('fieldcolossus',1)],{x:0.25,c:1},{rep:true}),
+ AQ('lu_lamp3','lu_lamp','Seasons of the Mind: Autumn',162,'"Light-Sowers this time, and their Dawnwarden."',[Ki('lightsower',4),Ki('dawnwarden',1)],{x:0.25,c:1},{rep:true}),
+ AQ('lu_glory1','lu_glory','Moss for the Tower',160,'"Loved-by-Noon is out of moss. Take this bundle."',[Dl('lu_noon','Bundle of moss')],{x:0.25,c:1}),
+ AQ('lu_glory2','lu_glory','To the Swamps',162,'"A thornback claw and a patch of fur. Then I will give you the Eye."',[Ki('lightsower',3),Lt('lightsower','Thornback claw',1,0.5),Ki('dawnwarden',3),Lt('dawnwarden','Patch of fur',1,0.5)],{x:0.5,c:2,qi:'duskstar'}),
+ AQ('lu_glory3','lu_glory','The Horn of the Field',164,'"Five wisps, three sowers, and the Field Colossus that leads them. Bring the horn."',[Ki('lumenwisp',5),Ki('lightsower',3),Ki('fieldcolossus',1)],{x:0.7,c:3},{after:'ao_lu_glory2'}),
+ AQ('lu_noon1','lu_noon','Drive Off the Dawnwardens',162,'"Five Dawnwardens on the beach. They frighten the light."',[Ki('dawnwarden',5)],{x:0.35,c:1.5}),
+ AQ('lu_noon2','lu_noon','Pearls of the Endless Field',165,'"The Sky Reaver swallowed a pearl. And the two beasts that follow it."',[Ki('fieldcolossus',2),Sl('skyreaver',1)],{x:0.7,c:2.5,qi:'knuckles'},{after:'ao_lu_noon1'}),
+ AQ('lu_mind1','lu_mind','Bluecap Harvest',160,'"Five bluecap spores, from the wisps. My book has a missing chapter, you might find it too."',[Lt('lumenwisp','Bluecap spore',5,0.6)],{x:0.3,c:1,chap:[2,1]}),
+ AQ('lu_mind2','lu_mind','A Sleeping Draught',162,'"I need sleep. Long-Neck makes the draught but needs spores only Has-Won-Glory has. Be quick, the spores go bad."',[Tk('lu_neck','"Redcap spores. Ask Has-Won-Glory. Go."'),Tk('lu_glory','"Spores? Pick them yourself, from the sowers. Quickly."'),Lt('lightsower','Redcap spore',5,0.6,null,{time:900}),Dl('lu_neck','Box of redcap spores',{time:360}),Dl('lu_mind','Sleeping draught',{time:900})],{x:0.6,c:2,qi:'ninthgate'}),
+ AQ('lu_mind3','lu_mind','Visiting the Market Camp',163,'"The camp to the west is being looted. Break their chieftain and six of the looters."',[Ki('fieldcolossus',1),Ki('dawnwarden',6)],{x:0.45,c:1.6}),
+ AQ('lu_neck','lu_neck','Searching for Truth',161,'"Five red flowers. Cut them clean. And here, a chapter of a book I don\'t need."',[Lt('lumenwisp','Red flower',5,0.6)],{x:0.3,c:1.2,chap:[2,3]}),
+ AQ('lu_vow1','lu_vow','An Ancient Text',161,'"Take this text to Shade-of-Grey. He wants medicine first, he always does."',[Tk('lu_grey','"Medicine first. Five hides from the Dawnwardens, and a tear gland."'),Lt('dawnwarden','Stalker hide',5,0.6),Lt('lightsower','Tear gland',1,0.35),Dl('lu_grey','Hides and tear gland')],{x:0.5,c:1.6,qi:'quiettears'}),
+ AQ('lu_vow2','lu_vow','Frozen Relics',163,'"A frozen bone and a goblet of frost breath. The bone is in a wisp, the goblet in a colossus."',[Ki('lumenwisp',5),Lt('lumenwisp','Frozen bone',1,0.5),Ki('fieldcolossus',2),Lt('fieldcolossus','Goblet of frost breath',1,0.5)],{x:0.55,c:2,qi:'reverie'},{after:'ao_lu_vow1'}),
+ AQ('lu_vow3','lu_vow','Four Roots',164,'"Four kinds of root, four kinds of beast."',[Lt('lumenwisp','Root sample (wisp)',1,0.4),Lt('lightsower','Root sample (sower)',1,0.4),Lt('dawnwarden','Root sample (warden)',1,0.4),Lt('fieldcolossus','Root sample (colossus)',1,0.4)],{x:0.6,c:2,qi:'patientking'},{after:'ao_lu_vow2'}),
+ AQ('lu_vow4','lu_vow','Soul Feeding',166,'"Twenty-six souls, in order. Do not ask me why."',[Ki('lumenwisp',10),Ki('lightsower',10),Ki('dawnwarden',3),Ki('fieldcolossus',3)],{x:0.9,c:2.5},{after:'ao_lu_vow3'}),
+ AQ('lu_foe1','lu_foe','Overcome Your Fears',162,'"Old Ama the grass-witch frightens you. Good. Kill her."',[Sl('grasswitch',1)],{x:0.5,c:1.6,qi:'reckoning'}),
+ AQ('lu_foe2','lu_foe','Face a Challenge',166,'"The temple under the fields. Its Light-Judge and its Seraph."',[Sl('lightjudge',1),Sl('radiantseraph',1)],{x:0.9,c:2.5},{after:'ao_lu_foe1',rep:true}),
+ AQ('lu_keyL','lu_lgard','Key to the Lumen Garden (Dawn)',160,'"Show my letter to the faithful, then mark three of the Hush\'s servants and their Keeper."',[Tk('lu_lamp','"A letter from the Ecclesiast? I have seen it. Go on."'),Tk('lu_noon','"Yes, yes, the letter. Off you go."'),Ki('dawnwarden',3),Sl('lumenkeeper',1),Tk('lu_lgard','"The Garden of the Fields is yours."')],{x:0.55,c:1.4,key:'lumen'},{al:'light'}),
+ AQ('lu_keyH','lu_hgard','Key to the Lumen Garden (Dusk)',160,'"Prove it to the devoted, then bring down the Dawn\'s marked and their Keeper."',[Tk('lu_glory','"Narsh sends you? Fine."'),Tk('lu_vow','"The Prophet trusts you. Then so do I."'),Ki('lightsower',3),Sl('lumenkeeper',1),Tk('lu_hgard','"The key. Don\'t lose it."')],{x:0.55,c:1.4,key:'lumen'},{al:'hollow'}),
+ AQ('lu_sigL','lu_lgard','Dawn Sigil of the Lumen Fields',165,'"Nine of the Hush are named for death. Start with the Sky Reaver\'s keepers, end with the Keeper, and bring me their briefing."',[Ki('dawnwarden',4),Ki('fieldcolossus',2),Sl('skyreaver',1),Sl('lumenkeeper',1),Tk('lu_lgard','"An attack on the Garden, planned to the hour. Wear the sigil."')],{x:0.7,c:2,qi:'sigL_lumen'},{al:'light',after:'ao_lu_keyL'}),
+ AQ('lu_sigH','lu_hgard','Dusk Sigil of the Lumen Fields',165,'"The Dawn plans against us. Kill their nine and read their briefing."',[Ki('lightsower',4),Ki('lumenwisp',4),Sl('grasswitch',1),Sl('lumenkeeper',1),Tk('lu_hgard','"So that\'s their plan. Wear our sigil."')],{x:0.7,c:2,qi:'sigH_lumen'},{al:'hollow',after:'ao_lu_keyH'}),
+ AQ('lu_pass','lu_oru','Trial of Passage: the Lumen Fields',160,'"Four parts from four healthy beasts. Lost ones first, then the healthy one shows. Then the Challenger in the temple."',[Lt('lumenwisp','Wisp heart',1,0.35),Lt('lightsower','Sower vibrissa',1,0.35),Lt('fieldcolossus','Colossus wing',1,0.35),Lt('dawnwarden','Warden eye',1,0.35),Tk('lu_oru','"Healthy. Now the Challenger."'),Sl('lightjudge',1,'The Light-Judge (the Challenger)')],{x:0.8,c:2,qi:'ring2',pass:'lumen'}),
+ // ===== THE ASHEN DEEP (Scheol) =====
+ AQ('as_lysa1','as_lysa','Five Wanderers',175,'"I don\'t trust the Hushfolk wandering about. Find three of them for me and tell me what they\'re doing."',[Tk('as_slow','"Lysa sends spies now? Tell her we are counting stones."'),Tk('as_peaks','"I am measuring hills. She may join me."'),Tk('as_same','"I am the same as yesterday. Tell her that."')],{x:0.3,c:1}),
+ AQ('as_lysa2','as_lysa','Five Scholars',175,'"And the Society people. What are they digging for?"',[Tk('as_jonas','"Bones. Only bones."'),Tk('as_frank','"Batteries. Trees that are batteries."'),Tk('as_hest','"Crystals. And she can mind her own business."')],{x:0.3,c:1},{after:'ao_as_lysa1'}),
+ AQ('as_dana1','as_dana','A Song for the Brink',176,'"I write songs about monsters I\'ll never see. Go see two for me: the Canyon Maw and the Burning Abbot."',[Sl('canyonmaw',1),Sl('burningabbot',1)],{x:0.6,c:1.8}),
+ AQ('as_dana2','as_dana','Thin the Herds',176,'"Five Ash Souls, five Pyrelings, five Cinder Fiends. In that order, it scans better."',[Ki('ashsoul',5),Ki('pyreling',5),Ki('cinderfiend',5)],{x:0.45,c:1.5}),
+ AQ('as_tessa1','as_tessa',"The Courier's Letter",176,'"I can\'t get through. Take this letter to Lysa and bring back her receipt. She hates me, so expect a favour first."',[Dl('as_lysa','Courier letter'),Ki('ashbinder',9),Tk('as_lysa','"Fine. Here\'s her receipt."'),Dl('as_tessa','Letter receipt',{time:600})],{x:0.55,c:2}),
+ AQ('as_tessa2','as_tessa','Spiders on the Road',177,'"Three of each kind of crawling thing on my road. Please."',[Ki('pyreling',3),Ki('cinderfiend',3),Ki('pyrebrute',3)],{x:0.4,c:1.4},{after:'ao_as_tessa1'}),
+ AQ('as_jonas1','as_jonas','Observing the Beasts',175,'"Ash Souls and their bones. Three bones, from three kills."',[Ki('ashsoul',3),Lt('ashsoul','Ash-beast bone',3,0.7)],{x:0.4,c:1.4}),
+ AQ('as_jonas2','as_jonas','Old Bones',177,'"There are older bones under the crypt. Crypt-Lord Vesh sleeps on them."',[Sl('cryptlord',1)],{x:0.55,c:1.6},{after:'ao_as_jonas1'}),
+ AQ('as_frank1','as_frank','The Battery Tree',178,'"The trees here store power. Two big beasts drain them: the Canyon Maw and the Abbot. End both."',[Sl('canyonmaw',1),Sl('burningabbot',1)],{x:0.7,c:2},{after:'ao_as_jonas2'}),
+ AQ('as_hest1','as_hest','Three Xan Crystals',179,'"Ashbinders carry old Xan crystals. Three. Keep the refiner after."',[Lt('ashbinder','Xan nanocrystal',3,0.35)],{x:0.6,c:2,qi:'ashrefiner'},{after:'ao_as_frank1'}),
+ AQ('as_road1','as_road','Traffic on the Road',175,'"Too many hunters on the road. Five Cinder Fiends, five Pyrelings."',[Ki('cinderfiend',5),Ki('pyreling',5)],{x:0.4,c:1.4}),
+ AQ('as_slow1','as_slow','Developing Words',176,'"Ten Pyre Brutes. Slowly. Then we talk."',[Ki('pyrebrute',10)],{x:0.45,c:1.5},{after:'ao_as_road1'}),
+ AQ('as_peaks1','as_peaks','Altitude Plates',178,'"Three altitude readings. The readings fade within the hour."',[Lt('ashsoul','Altitude report',3,0.5,null,{time:3600})],{x:0.6,c:1.8,qi:'surveycoat'},{after:'ao_as_slow1'}),
+ AQ('as_same1','as_same','Into the Crypt',180,'"The society of the Xan is written on the crypt walls. The Crypt-Lord and the Pyre Saint guard it."',[Sl('cryptlord',1),Sl('pyresaint',1)],{x:0.9,c:2.4,title:'Hushfolk-friend'},{after:'ao_as_peaks1'}),
+ AQ('as_keyL','as_lgard','Key to the Ashen Garden (Dawn)',175,'"A weary empath is trapped in the Hush\'s pattern. Gather the four shards, then free her: she lies with the Ash Warden."',[Lt('ashsoul','Pattern shard A',1,0.35),Lt('cinderfiend','Pattern shard B',1,0.35),Lt('pyrebrute','Pattern shard C',1,0.35),Lt('ashbinder','Pattern shard D',1,0.35),Sl('ashwarden',1),Tk('as_lgard','"She is free, and the Garden is yours."')],{x:0.6,c:1.6,key:'ashen'},{al:'light'}),
+ AQ('as_keyH','as_hgard','Key to the Ashen Garden (Dusk)',175,'"The Dawn hid an empath\'s pattern. Collect it and catch her with the Ash Warden."',[Lt('pyreling','Pattern shard A',1,0.35),Lt('ashsoul','Pattern shard B',1,0.35),Lt('cinderfiend','Pattern shard C',1,0.35),Lt('pyrebrute','Pattern shard D',1,0.35),Sl('ashwarden',1),Tk('as_hgard','"Caught. Keep the key."')],{x:0.6,c:1.6,key:'ashen'},{al:'hollow'}),
+ AQ('as_sigL','as_lgard','Dawn Sigil of the Ashen Deep',180,'"The man who trapped her answers to the Abbot. Kill him, then the Pyre Saint, and bring back her defiled pattern."',[Sl('burningabbot',1),Sl('pyresaint',1),Tk('as_lgard','"Defiled, but hers. Wear the sigil."')],{x:0.7,c:2,qi:'sigL_ashen'},{al:'light',after:'ao_as_keyL'}),
+ AQ('as_sigH','as_hgard','Dusk Sigil of the Ashen Deep',180,'"The pattern got blessed. Only blood fixes that: the Abbot and the Saint."',[Sl('burningabbot',1),Sl('pyresaint',1),Tk('as_hgard','"Clean again. Wear the sigil."')],{x:0.7,c:2,qi:'sigH_ashen'},{al:'hollow',after:'ao_as_keyH'}),
+ AQ('as_pass','as_oru','Trial of Passage: the Ashen Deep',175,'"Gravity is a rumour here. Build me a monitor: a widget from the crypt, two gyros from the pyramid beasts, a sphere from below."',[Sl('cryptlord',1,'Crypt-Lord Vesh (the widget)'),Lt('pyrebrute','Upper gyro component',1,0.3),Lt('ashbinder','Lower gyro component',1,0.3),Lt('ashsoul','Antigravity sphere',1,0.3),Tk('as_oru','"It hums. Take the ring, and the breather for the drowned land."')],{x:0.8,c:2,qi:['ring3','breather'],pass:'ashen'}),
+ // ===== THE TIDEWRACKS (Adonis) =====
+ AQ('td_xan1','td_way','The Rise of the Xan',185,'"Greets-Wanderers knows the story. He is hungry, though."',[Tk('td_greet','"A story? Fish first. Three Wrack Crabs\' worth."'),Ki('wrackcrab',3),Tk('td_greet','"Fish. Good. Fourth-Watch has the next part."')],{x:0.35,c:1.2}),
+ AQ('td_xan2','td_fourth','Four Spirits',186,'"Four Frost Sirens carry the first edition of Kanel\'s story between them."',[Ki('frostsiren',4)],{x:0.4,c:1.4},{after:'ao_td_xan1'}),
+ AQ('td_xan3L','td_lcons','The Custodian (Dawn)',187,'"The Hush keeps a custodian in the Sunken Hold. Five sailors and five golems first."',[Ki('drownedsailor',5),Ki('tidegolem',5),Sl('holdmaster',1,'Holdmaster Krane (the custodian)')],{x:0.6,c:1.8},{al:'light',after:'ao_td_xan2'}),
+ AQ('td_xan3H','td_hop','The Custodian (Dusk)',187,'"The Dawn\'s custodian sits in the Sunken Hold. Clear five crabs and five sailors on the way."',[Ki('wrackcrab',5),Ki('drownedsailor',5),Sl('holdmaster',1,'Holdmaster Krane (the custodian)')],{x:0.6,c:1.8},{al:'hollow',after:'ao_td_xan2'}),
+ AQ('td_xan4','td_scot','Scot Free',189,'"You\'ve read Kanel. Then you know what sleeps at the bottom of the Hold. Kill it and the Xan mind is yours."',[Sl('drownedtitan',1)],{x:0.9,c:2.5,qi:'mindcrown'},{need:()=>!!((P.qdone||{}).ao_td_xan3L||(P.qdone||{}).ao_td_xan3H)}),
+ AQ('td_ruins1','td_georg','The Drowned Ruins',185,'"Two of our scientists went missing in the ruins. Talk to the cultists. Earn their trust."',[Tk('td_bram','"Trust? Ten Tide Golems. Then we talk."'),Ki('tidegolem',10),Tk('td_bram','"You\'re all right. Tanja will see you."'),Tk('td_tanja','"Harvest the notum off five Frost Sirens. Get them low first."'),Lt('frostsiren','Harvested notum',5,0.6),Tk('td_ivo','"Leaves from the spirit tree. Three."'),Lt('drownedsailor','Spirit leaf',3,0.5),Sl('sirenqueen',1,'The Siren Queen (the Spirit Goddess)')],{x:1,c:2.5,qi:'ruinsband'}),
+ AQ('td_ruins2','td_georg','A Goddess Recurring',192,'"She\'s back. Bring friends."',[Sl('sirenqueen',1),Sl('deepleviathan',1)],{x:0.8,c:2.4},{after:'ao_td_ruins1',daily:true}),
+ AQ('td_contL','td_lcons','An Heirloom in the Deep (Dawn)',188,'"Six insignias of the Hush, and the Wreck-Captain dead. The heirloom becomes a container."',[Lt(['frostsiren','tidegolem'],'Insignia of the Hush',6,0.4),Sl('wreckcaptain',1)],{x:0.6,c:1.8,qi:'wreckbox'},{al:'light'}),
+ AQ('td_contH','td_hop','An Heirloom in the Deep (Dusk)',188,'"Six Dawn insignias. Then the Wreck-Captain gives up the heirloom."',[Lt(['drownedsailor','wrackcrab'],'Insignia of First Light',6,0.4),Sl('wreckcaptain',1)],{x:0.6,c:1.8,qi:'wreckbox'},{al:'hollow'}),
+ AQ('td_goggles','td_mill','Glare-Veil Goggles',186,'"The wood beyond burns the eyes. I make goggles. I need an eye, resin, a membrane and the Leviathan\'s bile."',[Lt('frostsiren','Siren eye',2,0.45),Lt('tidegolem','Rubbery resin',1,0.4),Lt('wrackcrab','Membrane',1,0.4),Sl('deepleviathan',1,'The Deep Leviathan (its bile)')],{x:0.8,c:2,qi:'glare'}),
+ AQ('td_pass','td_oru','Trial of Passage: the Tidewracks',185,'"Two collectors, two filaments, an alloy base from the Hold, an electrolyte from the golems."',[Lt('drownedsailor','Deuterium collector',2,0.35),Lt('wrackcrab','Filament',2,0.35),Sl('holdmaster',1,'Holdmaster Krane (the alloy base)'),Lt('tidegolem','Electrolyte base',1,0.4),Tk('td_oru','"Rime on the ring already. Go on."')],{x:0.85,c:2.2,qi:'ring4',pass:'tidewrack'}),
+ AQ('td_keyL','td_lgard','Key to the Tidewrack Garden (Dawn)',185,'"Our diviners vanish. Find the Hush\'s note on one of their named, and ask the Wreck-Captain why."',[Lt('frostsiren','A Hush note',1,0.3),Sl('wreckcaptain',1),Tk('td_lgard','"Hunted. As we feared. The key is yours."')],{x:0.6,c:1.6,key:'tidewrack'},{al:'light'}),
+ AQ('td_keyH','td_hgard','Key to the Tidewrack Garden (Dusk)',185,'"Get the note off a Dawn named, then find their two Ark panels on the reefs."',[Lt('drownedsailor','A Dawn note',1,0.3),Sl('wreckcaptain',1),Sl('deepleviathan',1,'The Deep Leviathan (guards the Ark panel)'),Tk('td_hgard','"The Ark is real. Keep the key."')],{x:0.6,c:1.6,key:'tidewrack'},{al:'hollow'}),
+ AQ('td_sigL','td_lgard','Dawn Sigil of the Tidewracks',190,'"A demon holds one of our diviners. Its blueprint is in four spirits\' pockets. Then kill the demon."',[Lt('drownedsailor','Demon blueprint (I)',1,0.3),Lt('frostsiren','Demon blueprint (II)',1,0.3),Lt('tidegolem','Demon blueprint (III)',1,0.3),Lt('wrackcrab','Demon blueprint (IV)',1,0.3),Sl('sirenqueen',1,'The Siren Queen (the demon)'),Tk('td_lgard','"Our brother is home. Wear the sigil."')],{x:0.75,c:2,qi:'sigL_tidewrack'},{al:'light',after:'ao_td_keyL'}),
+ AQ('td_sigH','td_hgard','Dusk Sigil of the Tidewracks',190,'"Build the demon\'s blueprint, call it, and make it talk. Then end it."',[Lt('wrackcrab','Demon blueprint (I)',1,0.3),Lt('tidegolem','Demon blueprint (II)',1,0.3),Lt('frostsiren','Demon blueprint (III)',1,0.3),Lt('drownedsailor','Demon blueprint (IV)',1,0.3),Sl('sirenqueen',1,'The Siren Queen (the demon)'),Tk('td_hgard','"The record of the lost diviner. Wear the sigil."')],{x:0.75,c:2,qi:'sigH_tidewrack'},{al:'hollow',after:'ao_td_keyH'}),
+ // ===== THE PENUMBRAL WOOD (Penumbra) =====
+ AQ('pn_xan1','pn_fifth','Founding the Fifth',195,'"Five Dusk Stalkers. Bring their tails."',[Ki('duskstalker',5)],{x:0.35,c:1.2}),
+ AQ('pn_xan2','pn_fifth','The Thickness of Ice',196,'"Four readings from the test units. The Whisperers stole them."',[Lt('whisperer','Ice reading',4,0.6)],{x:0.4,c:1.3},{after:'ao_pn_xan1'}),
+ AQ('pn_xan3','pn_gears','Broken Field-Glasses',197,'"Two infrared filters. The Venomcallers hoard them."',[Lt('venomcaller','Infrared filter',2,0.4),Dl('pn_path','Mended field-glasses')],{x:0.5,c:1.5},{after:'ao_pn_xan2'}),
+ AQ('pn_xan4','pn_path','Patrol the Frozen Path',198,'"Six Blight Oaks stand on my path. Walk it and leave none."',[Ki('blightoak',6)],{x:0.5,c:1.6},{after:'ao_pn_xan3'}),
+ AQ('pn_xan5','pn_night','The One Who Walks by Night',200,'"The Dusk Mother is the end of the story. End her."',[Sl('duskmother',1)],{x:0.9,c:2.4,qi:'permapad'},{after:'ao_pn_xan4'}),
+ AQ('pn_halv','pn_halvar','My Daughter in the Sanctum',199,'"My girl is held in the Hidden Sanctum. Clear the way: stalkers, whisperers, venomcallers. Then the keepers."',[Ki('duskstalker',3),Ki('whisperer',3),Ki('venomcaller',3),Sl('eldertreant',1,'The Elder Rot (the molokh)'),Sl('sanctumkeeper',1,'The Sanctum Keeper (the blight)'),Sl('firstshadow',1,'The First Shadow (what wore her face)')],{x:1.1,c:2.6,qi:'frozenpad'}),
+ AQ('pn_jew1','pn_kask','Wildlife Levels',195,'"Miska\'s survey: three of each, in order."',[Ki('duskstalker',3),Ki('whisperer',3),Ki('blightoak',3)],{x:0.35,c:1.4},{mx:200}),
+ AQ('pn_jew2','pn_kask','Shiny Things',196,'"Five Venomcallers and five Dusk Stalkers took the ore I need. One piece each."',[Ki('venomcaller',5),Lt('venomcaller','Notum-infused ore',1,0.5),Ki('duskstalker',5),Lt('duskstalker','Platinum shard',1,0.5)],{x:0.45,c:1.5},{mx:200,after:'ao_pn_jew1'}),
+ AQ('pn_jew3','pn_kask','Tissue Samples',197,'"Baxter wants three samples. He pays in rings."',[Lt('whisperer','Whisperer tissue',1,0.5),Lt('blightoak','Oak tissue',1,0.5),Lt('venomcaller','Venom tissue',1,0.5)],{x:0.45,c:1.5,qi:'sampler'},{mx:200,after:'ao_pn_jew2'}),
+ AQ('pn_jew4','pn_kask','A Hobbyist\'s Hides',198,'"Two hides and four bones, before they spoil."',[Lt('duskstalker','Stalker hide',2,0.45,null,{time:1800}),Lt('blightoak','Chilled bone',4,0.5,null,{time:1800})],{x:0.6,c:2,qi:'kaskpend'},{mx:200,after:'ao_pn_jew3'}),
+ AQ('pn_keyL','pn_lgard','Key to the Penumbral Garden (Dawn)',195,'"Mark the Hush\'s chosen across the wood, then scan thirty-five fragments of the Source."',[Ki('whisperer',5),Ki('venomcaller',3),Sl('woodwarden',1),Lt(['duskstalker','whisperer','blightoak','venomcaller'],'Fragment of the Source',10,0.5)],{x:0.7,c:1.8,key:'penumbra'},{al:'light'}),
+ AQ('pn_keyH','pn_hgard','Key to the Penumbral Garden (Dusk)',195,'"Scout ten of the Dawn\'s blessed, then scan the fragments."',[Ki('duskstalker',5),Ki('blightoak',5),Sl('woodwarden',1),Lt(['duskstalker','whisperer','blightoak','venomcaller'],'Fragment of the Source',10,0.5)],{x:0.7,c:1.8,key:'penumbra'},{al:'hollow'}),
+ AQ('pn_sigL','pn_lgard','Dawn Sigil of the Penumbral Wood',200,'"Seven machines to wreck, seven leaders to end, and the Hush\'s lord to call down with six insignias."',[Lt(['whisperer','venomcaller'],'Insignia of the Hush',6,0.4),Ki('duskstalker',7),Sl('eldertreant',1),Sl('duskmother',1,'The Dusk Mother (the lord they call)')],{x:0.9,c:2.4,qi:'sigL_penumbra'},{al:'light',after:'ao_pn_keyL'}),
+ AQ('pn_sigH','pn_hgard','Dusk Sigil of the Penumbral Wood',200,'"Tune five machines, kill the Dawn\'s leaders, and bring their god low."',[Lt(['duskstalker','blightoak'],'Insignia of First Light',6,0.4),Ki('venomcaller',7),Sl('eldertreant',1),Sl('duskmother',1,'The Dusk Mother (the god they call)')],{x:0.9,c:2.4,qi:'sigH_penumbra'},{al:'hollow',after:'ao_pn_keyH'}),
+ AQ('pn_pass','pn_oru','The Great Ice Golem',196,'"To go into the fire you bring me a dented molar. A page of the black grimoire from the Sunken Hold, the god of this wood, then the golem in the Sanctum."',[Sl('holdmaster',1,'Holdmaster Krane (a grimoire page)'),Sl('duskmother',1),Sl('firstshadow',1,'The First Shadow (the great ice golem)'),Tk('pn_oru','"A molar, slightly dented. You may pass."')],{x:1,c:2.5,pass:'penumbra',title:'Golem-breaker'},{rep:false}),
+ // ===== THE PYRE OF ENDS (Inferno) =====
+ AQ('py_tour1','py_tour','Reach Tours: First Sighting',205,'"Sign here. Lovely. First sighting: five Endbringers, five Void Hunters and the big one."',[Ki('endbringer',5),Ki('voidhunter',5),Ki('pyrecolossus',1)],{x:0.5,c:4}),
+ AQ('py_tour2','py_tour','Reach Tours: The Song of Sorrow',206,'"Five End-Wardens and the thing that sings over them."',[Ki('endwarden',5),Sl('worldeater',1)],{x:0.6,c:4},{after:'ao_py_tour1'}),
+ AQ('py_tour3','py_tour','Reach Tours: A Smouldering Hair',207,'"One hair. Void Hunters don\'t give them up easily."',[Lt('voidhunter','Smouldering hair',1,0.2)],{x:0.5,c:4},{after:'ao_py_tour2'}),
+ AQ('py_tour4','py_tour','Reach Tours: The Mindbreaker',208,'"Five Endbringers, five End-Wardens, one colossus that thinks."',[Ki('endbringer',5),Ki('endwarden',5),Ki('pyrecolossus',2)],{x:0.6,c:4,item:true},{after:'ao_py_tour3'}),
+ AQ('py_tour5','py_tour','Reach Tours: Teeth and Skins',209,'"A tooth that isn\'t broken, a lizard skin, a salamander skin."',[Lt('pyrecolossus','Unbroken ember tooth',1,0.3),Lt('endbringer','Coal lizard skin',1,0.4),Lt('voidhunter','Smoky salamander skin',1,0.4)],{x:0.7,c:5,item:true},{after:'ao_py_tour4'}),
+ AQ('py_rhyme1','py_rhyme','Spirits in the Ruins',205,'"Five that brood and five that won\'t repent, and the one that breaks them. A mote of light for you."',[Ki('endbringer',5),Ki('voidhunter',5),Ki('endwarden',1)],{x:0.5,c:3,qi:'undymote'}),
+ AQ('py_rhyme2','py_rhyme','Three Nuclei',206,'"Three nuclei from the colossi. Take them to Asks-the-Unasked."',[Lt('pyrecolossus','Nucleus',3,0.5),Dl('py_asks','Three nuclei')],{x:0.5,c:3},{after:'ao_py_rhyme1'}),
+ AQ('py_asks1','py_asks','Lost Stories',207,'"Talks-with-the-Past has a tale for me. Then: five essences of insight, five of understanding, one of clear thought."',[Tk('py_past','"The tale of the stubborn pilgrim. Take it."'),Lt('endbringer','Essence of insight',5,0.5),Lt('voidhunter','Essence of understanding',5,0.5),Sl('ashqueen',1,'The Queen of Ends (clear thought)')],{x:0.9,c:3,qi:'spiritbr'},{after:'ao_py_rhyme2'}),
+ AQ('py_an1','py_learn','The Anansi: Zealots',205,'"The weavers in the valley. Five zealots, five diviners, their dreamkeeper."',[Ki('endwarden',5),Ki('voidhunter',5),Ki('pyrecolossus',1)],{x:0.5,c:3}),
+ AQ('py_an2','py_past','The Anansi: Devotees',206,'"Devotees and protectors, and their scribe."',[Ki('endbringer',5),Ki('endwarden',5),Ki('pyrecolossus',1)],{x:0.5,c:3},{after:'ao_py_an1'}),
+ AQ('py_an3','py_past','The Anansi: Orators',208,'"Orators, speakers, the storyteller. Bring me the soul key."',[Ki('voidhunter',5),Ki('endbringer',5),Sl('worldeater',1)],{x:0.6,c:3,qiP:{binder:'scribestaff',flux:'overflow',exact:'swarmcoil'}},{after:'ao_py_an2'}),
+ AQ('py_an4','py_past','Biomechanical Medicine',209,'"A brimstone heart and a weaver\'s skin, in thirteen hours. Then the Right Hand and the Left."',[Lt('pyrecolossus','Brimstone heart',1,0.35,null,{time:46800}),Lt('endwarden','Scalding weaver skin',1,0.35,null,{time:46800}),Sl('citadellord',1,'Citadel-Lord Morrow (the Right Hand)'),Sl('lastflame',1,'The Last Flame (the Left Hand)')],{x:1.1,c:4,qi:'furygraft'},{after:'ao_py_an3'}),
+ AQ('py_star','py_last','Guarding the Source',210,'"Something is wrong with Oru. Recover the time-unit, bring the Maw\'s first code, and finish the Hunger."',[Lt(['endbringer','voidhunter','endwarden'],'Temporal recovery unit',1,0.25),Dl('py_oru','Temporal recovery unit'),Sl('mawgate',1,'The Gate of Teeth (the first code)'),Tk('py_oru','"Code accepted. The beast below still holds the rest."'),Sl('hunger',1,'The Hunger Below (the Beast)')],{x:1.2,c:5,qi:'mawstar'}),
+ AQ('py_boots','td_mill','Cinderwalk Boots',200,'"The fire land burns your feet off. Boots: imp blood from the Pyre, muktuk from the wood, an amber amulet from the Sanctum, and the Citadel-Lord to stitch them."',[Lt('endbringer','Clot of imp blood',1,0.4),Lt('whisperer','Superior muktuk',1,0.3),Sl('sanctumkeeper',1,'The Sanctum Keeper (the amber amulet)'),Sl('citadellord',1,'Citadel-Lord Morrow (the techno-shaman\'s price)')],{x:1,c:3,qi:'cinderboots'}),
+ AQ('py_hold','td_mill','Hold the Maw at Bay',212,'"Inside the Maw the air itself burns. A ring: whiskers from the World-Eater, fangs from the Queen, mirrors from the ash spirits, and the shaman paid again."',[Sl('worldeater',1,'The World-Eater (whiskers)'),Sl('ashqueen',1,'The Queen of Ends (fangs)'),Lt('ashsoul','Hellion mirror',4,0.35),Sl('citadellord',1)],{x:1.1,c:3.5,qi:'holdmaw'},{after:'ao_py_boots'}),
+ AQ('py_alb','py_dead','Albtraum',212,'"A great evil in the citadel. Four, twelve, fifteen, twenty: kill and bring the parts. Then the two that rule it."',[Ki('endbringer',4),Ki('voidhunter',12),Ki('endwarden',15),Ki('pyrecolossus',6),Sl('citadellord',1),Sl('lastflame',1)],{x:1.3,c:4,qi:'splitoath'}),
+ AQ('py_rel','py_ret','Xan Reliquary',210,'"The old chamber pours corruption. Defend the guardian spirits: fifteen of whatever comes, and the Keeper that leads them."',[Ki(['endbringer','voidhunter','endwarden'],15),Sl('pyrekeeper',1)],{x:0.6,c:3,marks:15},{daily:true}),
+ AQ('py_spec','py_ret','Umbral Spectres',214,'"If the spirits fall, the spectres come. The World-Eater and the Queen ride with them."',[Sl('worldeater',1),Sl('ashqueen',1)],{x:0.8,c:3,marks:25},{rep:true,after:'ao_py_rel'}),
+ AQ('py_keyL','py_lgard','Key to the Pyre Garden (Dawn)',205,'"Nine patterns, popped in order. In the Reach that means its keepers, its lords and its citadel."',[Sl('pyrekeeper',1),Sl('worldeater',1),Sl('ashqueen',1),Sl('citadellord',1),Sl('lastflame',1),Tk('py_lgard','"The last garden is yours."')],{x:1,c:2.5,key:'pyre'},{al:'light'}),
+ AQ('py_keyH','py_hgard','Key to the Pyre Garden (Dusk)',205,'"Nine patterns. Kill what they become, in order."',[Sl('pyrekeeper',1),Sl('ashqueen',1),Sl('worldeater',1),Sl('lastflame',1),Sl('citadellord',1),Tk('py_hgard','"Keep it."')],{x:1,c:2.5,key:'pyre'},{al:'hollow'}),
+ AQ('py_sigL','py_lgard','Dawn Sigil of the Pyre of Ends',210,'"A test of courage: six of the Hush\'s named, then their lord, called down with six insignias."',[Lt(['endbringer','voidhunter'],'Insignia of the Hush',6,0.4),Ki('endwarden',6),Sl('lastflame',1,'The Last Flame (their lord)')],{x:1,c:3,qi:'sigL_pyre'},{al:'light',after:'ao_py_keyL'}),
+ AQ('py_sigH','py_hgard','Dusk Sigil of the Pyre of Ends',210,'"Six of the Dawn\'s custodians, then their lord."',[Lt(['endwarden','pyrecolossus'],'Insignia of First Light',6,0.4),Ki('voidhunter',6),Sl('lastflame',1,'The Last Flame (their lord)')],{x:1,c:3,qi:'sigH_pyre'},{al:'hollow',after:'ao_py_keyH'}),
+ // ===== THE MAW (Pandemonium) =====
+ AQ('mw_gaunt','py_ret','The Gauntlet',218,'"Floor by floor to the roof: the Gate, the Choir, the Tide."',[Sl('mawgate',1),Sl('weepchoir',1),Sl('bonetide',1)],{x:1,c:4,marks:30},{rep:true}),
+ AQ('mw_coll','py_ret','The Collector',219,'"Everything it ever took is in its belly."',[Sl('hunger',1,'The Hunger Below (the Collector)')],{x:1,c:5,marks:40},{rep:true}),
+ AQ('mw_shade','py_shade','The Greedy Shade',205,'"Leave me alone, newbie. Unless you hold every garden\'s key."',[Ky(6),Tk('py_shade','"All six. Fine. Here\'s something nobody else gets."')],{x:0.6,c:5,qi:'shadecharm'}),
+ // ===== elite Reach dailies (AO's elite Shadowlands daily missions) =====
+ AQ('el_lumen','th_swia','Elite: the Lumen Temple',160,'"Today\'s elite assignment: the temple under the Lumen Fields."',[Sl('lightjudge',1),Sl('radiantseraph',1)],{x:0.8,c:3,marks:12},{daily:true,mx:174}),
+ AQ('el_ashen','th_swia','Elite: the Ashen Crypt',175,'"Today: the crypt under the Ashen Deep."',[Sl('cryptlord',1),Sl('pyresaint',1)],{x:0.8,c:3,marks:14},{daily:true,mx:189}),
+ AQ('el_hold','th_swia','Elite: the Sunken Hold',190,'"Today: the Sunken Hold."',[Sl('holdmaster',1),Sl('drownedtitan',1)],{x:0.8,c:3,marks:16},{daily:true,mx:204}),
+ AQ('el_sanct','th_swia','Elite: the Hidden Sanctum',201,'"Today: the Hidden Sanctum."',[Sl('sanctumkeeper',1),Sl('firstshadow',1)],{x:0.8,c:3,marks:18},{daily:true,mx:214}),
+ AQ('el_pyre','th_swia','Elite: the Pyre Citadel',215,'"Today: the citadel itself."',[Sl('citadellord',1),Sl('lastflame',1)],{x:0.8,c:3,marks:20},{daily:true}),
+ AQ('el_lord','th_swia','Elite: Lord of the Void',215,'"Any of the great dynas will do. Pick one."',[Sl(['thresholdking','paleherald','skyreaver','grasswitch','canyonmaw','burningabbot','deepleviathan','sirenqueen','eldertreant','duskmother','worldeater','ashqueen'],1,'a Reach dyna')],{x:0.6,c:3,marks:10},{daily:true}),
+ AQ('el_maw','th_swia','Elite: the Maw',218,'"The raid. One of its four, today."',[Sl(['mawgate','weepchoir','bonetide','hunger'],1,'a Maw boss')],{x:1,c:4,marks:25},{daily:true})
+]);
+function aoRxExports(){return {};}
+
+/* ================= Build FH (2026-12-14, Claude): AO quest lines, part 2: Kessra (AO's Rubi-Ka quests, own names) =================
+   Every guide in ao-universe's classic quest section, as DR quests at the hub whose region matches the AO quest's level:
+     start-up quests (Combine = Omni, Ashborn = Clan, Unaligned = Neutral), Leona, the Mollas, William Robert, Living Cyber Armour, the Combine
+     tailor, Oru on Kessra (AO's Rubi-Ka Ergo: the same first passage ring), the shoulderpad robots, the five Rings of Tir (Brock), the Biomare
+     foremen, the Bronto Burger crowd (botanist, Kessra Tours, Winstead, Bridges), the Reck dailies, Jack Leg-Chopper's rings (one per
+     profession), the Glintrunner grid quests (AO's Fixer grid), the Sentinel commanders (Fielding, Hoover, Fredrickson, Smug) and the Combine
+     general (Freewheeler), the Combine medic's battle armour, the faction raids into enemy cities (AO PvP quests, here against faction soldiers),
+     escaped prisoners and Soulbound, Peacekeeper Constad, the Serpentine armour, the Arbiter's weekly missions (AO's ICC missions), and every
+     Rubi-Ka daily mission (the Freelancers' Agency in Halden's Rest sends you to the right region for your level).
+   Positions: gNear(giver) for things near a giver, hubAt(hub) (game108) for anywhere else. Quest-only rewards are QI items (game108). */
+Object.assign(QI,{
+  stC_helm:['Combine Training Helmet','head',2,['sta','hp']],stC_pack:['Combine Assault Pack','back',2,['str','sta']],
+  stA_sat:['Clanforged Field Satchel','back',2,['agi','sta']],stA_band:['Free Clans Armband','larm',2,['agi','crit']],
+  stN_belt:["Wanderer's Belt Pack",'util3',2,['en','int']],stN_torch:['Floating Torch','util2',2,['sen','run']],
+  cyBody:['Living Cyber Plate','armor',3,['sta','body','hp']],cyBoots:['Living Cyber Boots','feet',3,['run','agi','sta']],cyGloves:['Living Cyber Gloves','hands',3,['agi','str','crit']],
+  alvinpad:["Alvin's Combine Pauldron",'rshoulder',3,['str','sta','hp']],dodgapad:["Dodga's Clan Pauldron",'lshoulder',3,['agi','sen','crit']],
+  tir1:["Watcher's Ring of the Clans",'rfinger',1,['hp','sta']],tir2:["Sergeant's Ring of the Clans",'rfinger',2,['hp','sta','str']],
+  tir3:["Captain's Ring of the Clans",'rfinger',3,['hp','sta','str','agi']],tir4:["Commander's Ring of the Clans",'rfinger',3,['hp','sta','str','agi','crit']],
+  tir5:["High Commander's Ring of the Clans",'rfinger',4,['hp','sta','str','agi','crit','power']],
+  ampcollar:['Amplifier Collar','neck',4,['int','psy','en','power']],winstead:["Winstead's Tactical Uplink",'hud3',4,['en','psy','weave','int']],
+  sentinelhelm:['Sentinel Helm','head',4,['sta','hp','dr']],freewheel:["Freewheel's Field Command Kit",'util1',4,['str','sta','wpn']],
+  soulcrystal:['Awakened Soul Crystal','neck',5,['psy','power','hp','en']],constad:["Peacekeeper's Seal",'neck',5,['hp','dr','crit','power']],
+  gridkey:['Glint-Grid Keychip','hud3',4,['run','agi','int']],gridkey2:['Glint-Grid Team Relay','hud2',4,['run','int','crit']],
+  medplate:['Combine Med-Battle Plate','armor',4,['treat','psy','hp']],medhelm:['Combine Med-Battle Helm','head',4,['treat','int','en']],
+  serpHead:['Serpentine Stalker Helm','head',3,['agi','evade','sen']],serpArm:['Serpentine Stalker Sleeve','rarm',3,['agi','evade','run']],
+  serpLegs:['Serpentine Stalker Legwear','legs',3,['agi','evade','sta']],serpHands:['Serpentine Stalker Gloves','hands',4,['agi','crit','evade']],
+  serpPad:['Serpentine Stalker Shoulderplate','rshoulder',4,['agi','evade','dr']],drone:['Arbiter Surveillance Drone','util2',3,['sen','run','evade']],
+  lumbar:['Lumen-Bar of the Shuttle Isle','util3',1,['sen','en']]});
+// Jack Leg-Chopper's rings: one per profession
+const JACKR={vanguard:'Band of Hound Molars',weaver:'Ringlet of Lynx Whiskers',mender:'Ring of the Heron Spine',flux:'Ring of Eel Scales',runner:'Curl of Stoat Whiskers',
+  wright:'Ring of Gear-Beetle Shell',wild:'Ring of the Kestrel Talon',binder:'Ring of the Moth Wing',mind:'Ring of Owl Feathers',harm:'Ring of the Lion Mane',
+  exact:'Ring of Jackdaw Feathers',fist:'Ring of the Tiger Claw',shade:'Ring of the Viper Fang',siege:'Ring of the Boar Tusk'};
+const JACKS={vanguard:['str','sta','hp'],weaver:['agi','sen','crit'],mender:['treat','psy','en'],flux:['int','psy','power'],runner:['agi','run','evade'],wright:['int','fab','en'],
+  wild:['agi','sen','hp'],binder:['psy','int','en'],mind:['int','psy','crit'],harm:['str','sta','dr'],exact:['int','sen','crit'],fist:['str','agi','crit'],shade:['agi','crit','power'],siege:['str','sta','hp']};
+for(const p in JACKR)QI['jack_'+p]=[JACKR[p],'lfinger',4,JACKS[p]];
+/* ---------- givers ---------- */
+[ // [id, hub, angle, colour, name, role] (hub 'town' uses the at field below)
+ ['hr_agency','town',0,'fac',"Freelancers' Agency Handler","Halden's Rest: daily missions"],['hr_senior','town',0,'fac',"Senior Agency Handler","Halden's Rest: elite dailies"],
+ ['hr_legion','town',0,'leg','Legion Response Handler',"Halden's Rest: Legion dailies"],['hr_arbiter','town',0,'soc','Arbiter Vinzenz Palm',"Halden's Rest: weekly missions"],
+ ['hr_aleks','town',0,'ind','Aleksei Torvan','Unaligned guide'],['hr_mira','town',0,'fac','Mira Galloway','Combine recruiter'],['hr_annie','town',0,'ind','Annie Kingsley','Free Clans recruiter'],
+ ['hr_mixer','town',0,'ind','Good Time Party Mixer','Knows about living armour'],['hr_leona','town',0,'ind','Leona','A little girl'],['hr_robb','town',0,'ind','William Robb','Thirsty'],
+ ['hr_tailor','town',0,'fac','Combine Tailor','Special issue clothing'],['hr_toof','town',0,'ind','Toof the Short','Serpentine armour'],['hr_cru','town',0,'fac','Iratius Kaisar','Implant recompiler jobs'],
+ ['cw_pietro','cinderwell',200,'ind','Pietro Mollan','Unhappily married'],['gr_gianna','glassreach',160,'ind','Gianna Mollan','Waiting for her husband'],
+ ['cw_oru','cinderwell',300,'oru','Oru, on Kessra','The Passage-Warden, far from the Reach'],['fw_brock','farwatch',30,'fac','High Commander Brock','Free Clans officer'],
+ ['fw_gerard','farwatch',200,'ind','Herbalist Gerard','Brews antidotes'],['fw_brandon','farwatch',120,'soc','Brandon Thorn','Shuttle Isle survivor'],
+ ['hl_alvin','hoarlight',40,'fac','Alvin Odel','Combine robotics'],['hl_dodga','hoarlight',220,'fac','Dodga Demer','Free Clans robotics'],
+ ['sw_lincoln','sunderwatch',30,'soc','Dr. Herc Lincoln','Combine research'],['sw_starr','sunderwatch',150,'ind','Ace Starr','Free Clans informant'],['sw_osmos','sunderwatch',260,'soc','Linda Osmos','Efficiency expert'],
+ ['bw_winstead','briarwatch',20,'fac','Corporal Ashley Winstead','Bronto Burger regular'],['bw_bridges','briarwatch',90,'soc','Engineer Heath Bridges','Weapon upgrades'],
+ ['bw_tuscany','briarwatch',160,'ind','Botanist Tuscany Dev','Desert plants'],['bw_killian','briarwatch',230,'ind','Killian Sweeney','Kessra Tours'],
+ ['ll_sovic','lastlight',30,'fac','Sergeant Major Sovic','Combine outpost, the Riftscar'],['ll_tettle','lastlight',150,'fac','Field Commander Tettle','Free Clans outpost, the Riftscar'],
+ ['ll_observer','lastlight',260,'ind','An Observer','Watching the Riftscar'],
+ ['eb_unicorn','emberline',60,'leg','Legion Duty Sergeant','Breachship watch, Lv 100-150'],['eb_ofoz','emberline',200,'ind','Ofoz','Spiky hair, sells secrets'],
+ ['rt_fielding','rootiron',40,'fac','High Commander Fielding','Free Clans weapons research'],['rt_hoover','rootiron',140,'fac','High Commander Hoover','Free Clans weapons research'],
+ ['rt_bazzit','rootiron',250,'ind','Uncle Bazzit','Tinkerer'],['rt_divenchy','rootiron',320,'ind','Master Divenchy','Basic fashion'],
+ ['wc_kendra','whitecrown',60,'ind','Kendra Kuzio',"Jack Leg-Chopper's victims"],['wc_sirocco','whitecrown',200,'ind','Sirocco','Grid hacker'],
+ ['bl_neal','bellwater',40,'fac','Antonio Neal','Combine special operations'],['bl_eleanor','bellwater',160,'fac','Eleanor Kiamar','Free Clans special operations'],
+ ['bl_legion','bellwater',270,'leg','Legion Outpost Commander','Breachship watch, Lv 150-200'],
+ ['cr_warden','craterwatch',40,'fac','Warden Ystan','Escaped prisoners'],['cr_admin','craterwatch',200,'leg','Legion Security Administrator','Legion sectors'],
+ ['rg_constad','rimgate',20,'fac','Peacekeeper Constad','Investigating the Dust Brigade'],['rg_fontaine','rimgate',80,'soc','Priest Fontaine','Reads souls'],
+ ['rg_ness','rimgate',140,'soc','Dr. Torgrim Nesse','The arid rift'],['rg_cordel','rimgate',200,'fac','Sergeant Jas Cordel','Combine: the Dreadloch camps'],
+ ['rg_hawk','rimgate',260,'fac','Captain Kante Hawk','Free Clans: the Dreadloch camps'],['rg_freewheel','rimgate',320,'fac','General Freewheel','Combine weapons research'],
+ ['rg_fred','rimgate',350,'fac','High Commander Fredrickson','A family vendetta'],['rg_smug','rimgate',110,'fac','Supply Master Smug','Sentinel supplies'],
+ ['rg_stevens','rimgate',230,'soc','Dr. Henrik Stevens','Combine field medic']
+].forEach(([id,hub,a,c,name,role],i)=>{const o={id,name,role,c};if(hub==='town'){const k=i;o.at=[[-14,-6],[-14,-11],[14,-9],[16,4],[-17,2],[-12,20],[4,-17],[-4,-17],[10,-15],[-6,20],[17,-3],[-18,-2],[8,19]][k%13];}else{o.hub=hub;o.a=a;o.d=3;}aoGiverW(o);});
+/* ---------- quests ---------- */
+const QF_C=['combine'],QF_A=['ashborn'],QF_CN=['combine','neutral'],QF_AN=['ashborn','neutral'],QF_NN=['neutral'];
+aoqAdd([
+ // ===== start-up quests =====
+ AQ('stN1','hr_aleks','A Comminutor for Ina',1,'"New out here? Take this comminutor to Mirra at Cinderwell. She\'ll show you how things work."',[Dl('oren','Basic bio-comminutor'),Tk('marta','"A delivery from Aleksei? Good, the caravans need hands."'),Dl('hr_aleks','Signed delivery slip')],{x:0.3,c:1,qi:'stN_belt'},{fac:QF_NN}),
+ AQ('stN2','hr_aleks','Eggs and a Warm Meal',3,'"Five skitter eggs for the cook, then a hot meal to old Tabb before it cools."',[Lt('skitter','Skitter egg',5,0.5,gNear('hr_aleks',70,60)),Dl('tabb','Hot meal',{time:240})],{x:0.35,c:1.2,qi:'stN_torch'},{fac:QF_NN,after:'ao_stN1'}),
+ AQ('stC1','hr_mira','A Recipe for the Chef',1,'"Combine recruits run errands first. Recipe to Marta, a meal to Oren, a transceiver to the Cinderwell post."',[Dl('marta','Sausage recipe'),Dl('oren','Hot meal'),Dl('hr_mira','Radio transceiver receipt')],{x:0.3,c:1,qi:'stC_helm'},{fac:QF_C}),
+ AQ('stC2','hr_mira','Whiskey for the Lieutenant',3,'"The lieutenant at Glassreach likes his whiskey. Bring him a bottle and he\'ll kit you out."',[F('Bottle of vintage whiskey',gNear('hr_mira',60,200),1),Dl('ilka','Bottle of vintage whiskey')],{x:0.35,c:1.2,qi:'stC_pack'},{fac:QF_C,after:'ao_stC1'}),
+ AQ('stA1','hr_annie','Running for the Council',1,'"The Clans\' council wants its sanitation study. Take it to Wellkeeper Amsa and listen to what she says."',[Dl('amsa','Sanitation study'),Tk('teo','"The council? Tell them the Combine are watching the wells."')],{x:0.3,c:1,qi:'stA_sat'},{fac:QF_A}),
+ AQ('stA2','hr_annie','Grunt Dog-Tags',4,'"Ten dog-tags off Combine sentries. Then you\'re one of us."',[Lt('sentry','Grunt dog-tag',10,0.5,gNear('hr_annie',120,300))],{x:0.4,c:1.3,qi:'stA_band'},{fac:QF_A,after:'ao_stA1'}),
+ AQ('isle','fw_brandon','Shuttle Isle Lessons',11,'"I teach new arrivals to see before they shoot. Find four kinds of beast for me, then kill one of each."',[Ex([[...gNear('fw_brandon',50,20),'Glint Stalker tracks'],[...gNear('fw_brandon',55,110),'Shardcaller song-stone'],[...gNear('fw_brandon',60,200),'Crag Brute wallow'],[...gNear('fw_brandon',50,290),'Choir Tender nest']]),Ki(['stalker','shardcaller','brute','tender'],4,gNear('fw_brandon',70,180))],{x:0.35,c:1.2,qi:'lumbar'}),
+ // ===== small quests =====
+ AQ('leona','hr_leona',"Leona's Doll",2,'"Rotten Pete took my doll! He\'s out by the old wagons. Please get it back."',[Hu('Rotten Pete','raider',gNear('hr_leona',80,140))],{x:0.3,c:1,item:true}),
+ AQ('molla1','gr_gianna',"Gianna's Husband",3,'"My Pietro went to Cinderwell and never came back. If you see him, tell him... no. Just find him."',[Tk('cw_pietro','"Gianna sent you? No? Then take this ring back to her. We\'re done."'),Dl('gr_gianna',"Pietro's wedding ring")],{x:0.3,c:1.2,item:true}),
+ AQ('molla2','cw_pietro','Divorce Papers',3,'"Give these to my wife. Bring back the ring as proof."',[Dl('gr_gianna',"Pietro's envelope"),Dl('cw_pietro',"Gianna's wedding ring")],{x:0.3,c:1.1}),
+ AQ('robb','hr_robb','Beer With Substance',2,'"I need a skitter tail and a can of the strong stuff. Don\'t ask."',[Lt('skitter','Undamaged skitter tail',1,0.4,gNear('hr_robb',70,30)),F('Can of strong beer',gNear('hr_robb',30,250),1)],{x:0.25,c:1,item:true}),
+ AQ('cyBody','hr_mixer','Living Armour: the Plate',5,'"Bjorn makes living armour from pure carbon. You need an extractor and some carbon-rich ore."',[F('Personal ore extractor',hubAt('cinderwell',40,60),1,{t:'raider',n:2}),Sc('Carbon-rich ore',[hubAt('glassreach',45,200)]),Tk('ilka','"Pure carbon. Lovely. Here, it\'s yours."')],{x:0.4,c:1.3,qi:'cyBody'}),
+ AQ('cyBoots','hr_mixer','Living Armour: the Boots',6,'"Boots grow from a seedling of living metal. Raiders stole the crate."',[F('Living metal seedling',hubAt('cinderwell',70,300),1,{t:'raider',n:3}),Dl('hr_mixer','Living metal seedling')],{x:0.4,c:1.3,qi:'cyBoots'},{after:'ao_cyBody'}),
+ AQ('cyGloves','hr_mixer','Living Armour: the Gloves',8,'"Gloves need a pattern from the old vault. Go read it."',[Sc('Vault pattern terminal',[hubAt('glassreach',60,20),hubAt('glassreach',70,100)]),Dl('hr_mixer','Glove pattern')],{x:0.45,c:1.4,qi:'cyGloves'},{after:'ao_cyBoots'}),
+ AQ('tailor','hr_tailor','Special Issue Clothing',4,'"Bring me an undamaged hide and I\'ll cut you something special. Combine staff only."',[Lt('mauler','Undamaged hide',1,0.35,gNear('hr_tailor',90,100))],{x:0.3,c:1.2,item:true},{fac:QF_C,rep:true}),
+ AQ('oruRK','cw_oru','The Insipid Trial',5,'"The Reach is far, but I am everywhere it touches. Bring me four things from the mine: a circuit board, a power supply, a wire spool and a sealed core."',[Lt('miner','Circuit board',1,0.4),Lt('miner','Small power supply',1,0.4),Lt('vskitter','Wire spool',1,0.4),Sl('foreman',1,'Foreman Grusk (a sealed core)')],{x:0.5,c:1.4,qi:'ring1',pass:'threshold'}),
+ AQ('gerard','fw_gerard','Daring Syndrome Cure',30,'"The Legion leaves a toxin in its victims. Bring a sample, then the restorative herb, and pay for the rest."',[Lt(['legiontrooper','legiondrone'],'Legion toxin sample',1,0.3),Lt('stalker','Restorative herb',2,0.5,gNear('fw_gerard',70,60),{time:36000})],{x:0.5,c:1.5}),
+ // ===== shoulderpads (AO Alvin / Dodga) =====
+ AQ('padC','hl_alvin','Robot Parts for the Combine',25,'"Eight robot parts, each from a different machine. Robots keep good secrets."',[Lt('sentinel','Biotech scrap',2,0.35),Lt('sentry','Notum scrap',2,0.35),Lt('custodian','CPU bundle',1,0.5),Lt('ixo','Lamp relay',1,0.5),Lt('shardling','Pulsing nano crystal',2,0.35)],{x:0.6,c:1.6,qi:'alvinpad'},{fac:QF_CN}),
+ AQ('padA','hl_dodga','Robot Parts for the Clans',25,'"The Clans want to know what the Combine robots carry. Eight parts."',[Lt('sentinel','Biotech scrap',2,0.35),Lt('enforcer','Mother-circuit array',2,0.35),Lt('custodian','CPU bundle',1,0.5),Lt('ixo','Lamp relay',1,0.5),Lt('shardling','Pulsing nano crystal',2,0.35)],{x:0.6,c:1.6,qi:'dodgapad'},{fac:QF_AN}),
+ // ===== the five Rings of Tir (Brock, Free Clans) =====
+ AQ('tir1','fw_brock',"Watcher's Ring",11,'"Nice ring, isn\'t it? Ten fresh Combine dog-tags and you get one too."',[Lt('sentry','Fresh dog-tag',10,0.5,hubAt('farwatch',110,200))],{x:0.4,c:1.3,qi:'tir1'},{fac:QF_A}),
+ AQ('tir2','fw_brock',"Sergeant's Ring",30,'"Rookie tags now. Ten."',[Lt('warden','Rookie dog-tag',10,0.5,hubAt('hoarlight',110,60))],{x:0.5,c:1.5,qi:'tir2'},{fac:QF_A,after:'ao_tir1'}),
+ AQ('tir3','fw_brock',"Captain's Ring",60,'"Veterans. Ten tags."',[Lt('warden','Veteran dog-tag',10,0.5,hubAt('briarwatch',120,200))],{x:0.6,c:1.8,qi:'tir3'},{fac:QF_A,after:'ao_tir2'}),
+ AQ('tir4','fw_brock',"Commander's Ring",100,'"Officers. Ten tags, and they fight back."',[Lt('warden','Officer dog-tag',10,0.5,hubAt('emberline',120,100))],{x:0.7,c:2,qi:'tir4'},{fac:QF_A,after:'ao_tir3'}),
+ AQ('tir5','fw_brock',"High Commander's Ring",150,'"Their elite. Ten tags. Then you\'re my equal."',[Lt('warden','Elite dog-tag',10,0.5,hubAt('bellwater',120,300))],{x:0.9,c:2.4,qi:'tir5'},{fac:QF_A,after:'ao_tir4'}),
+ // ===== Biomare foremen (AO Biomare quests) =====
+ AQ('bioC','sw_lincoln','The Informant',41,'"We have someone inside. Deliver this periodical to Linda Osmos and come back."',[Dl('sw_osmos','Systems monthly'),Tk('sw_lincoln','"Good. Now we need tissue."')],{x:0.35,c:1.2},{fac:QF_CN}),
+ AQ('bioA','sw_starr','The Investigation',41,'"Take this report to Linda Osmos. She owes us."',[Dl('sw_osmos','Investigation report'),Tk('sw_starr','"She\'ll talk. Now the samples."')],{x:0.35,c:1.2},{fac:QF_AN}),
+ AQ('bio2','sw_osmos','Three Tissue Samples',42,'"Cardiac, pulmonary, liver. The things in the forge carry them."',[Lt('cinderwraith','Cardiac tissue',1,0.4),Lt('ashcaster','Pulmonary tissue',1,0.4),Lt('shardgolem','Liver tissue',1,0.4)],{x:0.45,c:1.4},{need:()=>!!((P.qdone||{}).ao_bioC||(P.qdone||{}).ao_bioA)}),
+ AQ('bio3','sw_osmos','Security Clearance',44,'"Beta and gamma clearance cards. The Anvil-King keeps one."',[Lt('warder','Beta clearance card',1,0.4),Sl('anvilking',1,'Anvil-King Morrow (gamma clearance)')],{x:0.55,c:1.6},{after:'ao_bio2'}),
+ AQ('bio4','sw_osmos','The Foreman',46,'"End the Ember Sovereign and the facility is ours. You\'ll get the collar."',[Sl('sovereign',1)],{x:0.8,c:2,qi:'ampcollar'},{after:'ao_bio3'}),
+ // ===== the Bronto Burger crowd =====
+ AQ('tusc1','bw_tuscany','Desert Orchids',61,'"Three orchids, three colours, scattered across the wilds."',[F('Desert orchid',hubAt('briarwatch',90,60),3)],{x:0.4,c:1.5}),
+ AQ('tusc2','bw_tuscany','Three Specimens',62,'"Three plants that grow nowhere else. Sample them, carefully."',[Sc('Rare plant',[hubAt('patina',80,120),hubAt('patina',90,240),hubAt('briarwatch',100,300)])],{x:0.45,c:1.6},{after:'ao_tusc1'}),
+ AQ('tours','bw_killian','Kessra Tours',60,'"Ten historic sites, one ticket. There\'s an info disc at each."',[Ex([[...hubAt('cinderwell',20,0),'Cinderwell Post'],[...hubAt('glassreach',20,0),'Glassreach Camp'],[...hubAt('farwatch',20,0),'Farwatch Station'],[...hubAt('hoarlight',20,0),'Hoarlight Hold'],[...hubAt('lanternmoor',20,0),'Lanternmoor Station'],[...hubAt('sunderwatch',20,0),'Sunderwatch'],[...hubAt('patina',20,0),'Patina Cross'],[...hubAt('briarwatch',20,0),'Briarwatch'],[...hubAt('galehold',20,0),'Galehold'],[...hubAt('sunhollow',20,0),'Sunhollow Rest']])],{x:0.9,c:3,item:true}),
+ AQ('win1','bw_winstead',"Winstead's Training: the Woods",60,'"Ten hackers, ten crackers, ten black hats. They camp in the thorns."',[Ki('briarworm',10,hubAt('briarwatch',90,30)),Ki('thornseer',10,hubAt('briarwatch',90,130)),Ki('barbcaster',10,hubAt('briarwatch',90,230))],{x:0.6,c:2}),
+ AQ('win2','bw_winstead',"Winstead's Training: the Plateau",80,'"Ten of each up on the storm plateau, in order. Bring the trophies."',[Ki('galehound',10,hubAt('galehold',90,60)),Ki('tempestadept',10,hubAt('galehold',90,180)),Ki('thunderhulk',10,hubAt('galehold',90,300))],{x:0.7,c:2.2},{after:'ao_win1'}),
+ AQ('win3','bw_winstead',"Winstead's Final Test",95,'"Seven of each in the Riftscar, then their wrecker. Then the uplink is yours."',[Ki('voidhound',7,hubAt('lastlight',90,40)),Ki('riftseer',7,hubAt('lastlight',90,140)),Ki('nullwarden',7,hubAt('lastlight',90,240)),Hu('The Rift-Wrecker','scarbehemoth',hubAt('lastlight',110,320))],{x:1,c:3,qi:'winstead'},{after:'ao_win2'}),
+ AQ('brid1','bw_bridges','Robot Parts for Bridges',62,'"A processor, tail flaps and coolant. Machines carry them."',[Lt('gearpriest','Processor chip',1,0.3),Lt('coilhound','Tail flap',1,0.3),Lt('oxidebrute','Liquid coolant',1,0.3)],{x:0.45,c:1.6}),
+ AQ('brid2','bw_bridges','Test the Guardbot',64,'"Switch my guardbot on. It will attack you. That\'s the test."',[Hu('Prototype Guardbot','oxidebrute',gNear('bw_bridges',70,250)),Tk('bw_bridges','"Too aggressive? Noted. Thank you."')],{x:0.5,c:1.8},{after:'ao_brid1'}),
+ AQ('brid3','bw_bridges','Infested Facility',64,'"Six grafters in my west facility. You pick an upgrade after."',[Ki('bloomhulk',6,hubAt('briarwatch',90,280))],{x:0.35,c:1.4,item:true},{after:'ao_brid2',rep:true}),
+ AQ('brid4','bw_bridges','The Second Site',66,'"Six grinders at my other site."',[Ki('thornling',6,hubAt('briarwatch',100,80))],{x:0.35,c:1.4,item:true},{after:'ao_brid3',rep:true}),
+ // ===== the Reck dailies (Riftscar outposts) =====
+ AQ('reck1','ll_sovic','Reclaiming the Supplies',91,'"Three stalkers in stealth on the supply road."',[Ki('voidhound',3,hubAt('lastlight',80,20))],{x:0.25,c:1.4,writs:1},{fac:QF_CN,daily:true,mx:170}),
+ AQ('reck2','ll_sovic','The Mutant Warchief',94,'"Their warchief camps in the hideout."',[Hu('Mutant Warchief','scarbehemoth',hubAt('lastlight',110,80))],{x:0.35,c:1.6,writs:1},{fac:QF_CN,daily:true,mx:170}),
+ AQ('reck3','ll_tettle','Clawing Through the Crates',91,'"Crates with our supplies, scattered and guarded."',[F('Supply crate',hubAt('lastlight',90,200),3,{t:'riftseer',n:3})],{x:0.25,c:1.4,writs:1},{fac:QF_AN,daily:true,mx:170}),
+ AQ('reck4','ll_tettle','Putting Down Wardog',94,'"Their war-hound. Put it down."',[Hu('Wardog','voidhound',hubAt('lastlight',110,240))],{x:0.35,c:1.6,writs:1},{fac:QF_AN,daily:true,mx:170}),
+ AQ('reck5','ll_sovic','Drawing Notum from the Sand',92,'"Three notum wells to tap. Don\'t stand still too long."',[Sc('Notum well',[hubAt('lastlight',70,100),hubAt('lastlight',80,130),hubAt('lastlight',75,160)])],{x:0.25,c:1.4,writs:1},{daily:true,mx:170}),
+ AQ('reck6','ll_observer','What the Observer Saw',95,'"I watch. You act. Hold that relay while the Riftscar throws everything at it."',[Df('Watch relay',hubAt('lastlight',90,300),3,['voidling','voidhound'],2)],{x:0.35,c:1.6,writs:1},{daily:true,mx:170}),
+ AQ('reck7','ll_tettle','Defending the Factory',96,'"The Combine want the factory. Hold it."',[Df('Factory gate',hubAt('lastlight',100,330),3,['warden','sentry'],2)],{x:0.35,c:1.6,writs:2,vp:10},{fac:QF_AN,daily:true,mx:170}),
+ AQ('reck8','ll_sovic','Assaulting the Factory',96,'"The Clans hold the factory. Take it back."',[Df('Factory gate',hubAt('lastlight',100,330),3,['clanblade','enforcer'],2)],{x:0.35,c:1.6,writs:2,vp:10},{fac:QF_CN,daily:true,mx:170}),
+ // ===== the Glintrunner grid (AO's Fixer grid quests) =====
+ AQ('grid1','eb_ofoz','Hacking the Grid Stream',101,'"Twenty-five thousand credits and I talk. Three of my friends have parts of the code. You run, I wait."',[Tk('wc_sirocco','"Ofoz sent you. Fine. Next is the girl in Bellwater."'),Tk('bl_eleanor','"The code? Ask the Warden at Craterwatch."'),Tk('cr_warden','"Last piece. Tell Ofoz he owes me."'),Tk('eb_ofoz','"You actually did it. Here\'s your keychip."')],{x:0.6,c:2,qi:'gridkey',title:'Grid-Runner'},{prof:['runner']}),
+ AQ('grid2','wc_sirocco','The Team Grid',105,'"For the team version I need three cyborg hackers to sign the crystal. You\'ll have to find them first."',[Hu('Cyborg Grid-Jumper','barkseer',hubAt('rootiron',110,40)),Hu('Cyborg Grid-Hacker','treewarden',hubAt('rootiron',120,160)),Hu('Cyborg Fixer','rustboar',hubAt('rootiron',110,280))],{x:0.9,c:2.5,qi:'gridkey2'},{prof:['runner'],after:'ao_grid1'}),
+ // ===== Sentinel commanders and the Combine general =====
+ AQ('field','rt_fielding','Parts for the Towers (Fielding)',121,'"Twelve weapons off Combine guards. We build the first upgraded tower, not them."',[Lt('warden','Combine plasma burner',12,0.4,hubAt('rootiron',110,90))],{x:0.6,c:2,writs:5,vp:50},{fac:QF_AN}),
+ AQ('hoover','rt_hoover','Parts for the Towers (Hoover)',121,'"Twelve of their rain-guns. Same device, different weapon."',[Lt('sentry','Combine rain-gun',12,0.4,hubAt('rootiron',110,210))],{x:0.6,c:2,writs:5,vp:50},{fac:QF_AN}),
+ AQ('freewh','rg_freewheel','Twelve Clan Weapons',191,'"Twelve weapons off Sentinel guards in their base. For the Combine."',[Lt('clanblade','Sentinel boosted rifle',12,0.4,hubAt('rimgate',110,60))],{x:0.7,c:2.2,writs:6,vp:60,qi:'freewheel'},{fac:QF_CN}),
+ AQ('fred','rg_fred','A Head on a Platter',195,'"General Kaehl murdered my sister. Bring me his head. Nine hours."',[Hu('General Kaehl','warden',hubAt('rimgate',120,180),{time:32400}),Dl('rg_fred',"General Kaehl's head")],{x:0.9,c:3,writs:8},{fac:QF_AN}),
+ AQ('smug','rg_smug','The Book of Fencers',196,'"Their supply master Eel keeps a log book. I want it."',[Hu('Supply Master Eel','warden',hubAt('rimgate',120,240))],{x:0.9,c:3,qi:'sentinelhelm'},{fac:QF_AN}),
+ AQ('medbat1','rg_stevens','Med-Battle Plate',190,'"Bring me a Combine armour piece and the instruction disk I need, and I\'ll give you better armour. Medics only."',[Lt('clanblade','Field armour piece',1,0.35,hubAt('rimgate',100,300)),Sl('rimsovereign',1,'The Rim Sovereign (an instruction disk)')],{x:0.8,c:2.5,qi:'medplate'},{fac:QF_C,prof:['mender']}),
+ AQ('medbat2','rg_stevens','Med-Battle Helm',192,'"Another piece, another disk."',[Lt('enforcer','Field helmet',1,0.35,hubAt('rimgate',100,330)),Sl('worldserpent',1,'The World Serpent (an instruction disk)')],{x:0.8,c:2.5,qi:'medhelm'},{fac:QF_C,prof:['mender'],after:'ao_medbat1'}),
+ // ===== raids on enemy cities (AO PvP quests) =====
+ AQ('pvpA1','bl_eleanor','Into Combine Streets',150,'"Five Combine special forces on their platform. Then their courier and his briefcase."',[Ki('warden',5,hubAt('bellwater',100,40)),Hu('Combine Courier','sentry',hubAt('bellwater',120,80))],{x:0.6,c:2.4,writs:4,vp:30},{fac:QF_A,daily:true}),
+ AQ('pvpC1','bl_neal','Into Clan Territory',150,'"Five militant clansmen on the plateau. Then their agitator."',[Ki('clanblade',5,hubAt('bellwater',100,200)),Hu('Agitator Scarpe','enforcer',hubAt('bellwater',120,240))],{x:0.6,c:2.4,writs:4,vp:30},{fac:QF_C,daily:true}),
+ // ===== escaped prisoners and Soulbound =====
+ ...[['pr1','The Deadly Prisoner','starhound'],['pr2','The Diseased Prisoner','voidseer'],['pr3','The Explosive Prisoner','meteorbrute'],['pr4','The Spiritual Prisoner','starwarden'],['pr5','The Temporal Prisoner','edgebreaker'],['pr6','The Umbral Prisoner','surgecaster']].map(([id,n,t],i)=>
+   AQ(id,'cr_warden',n,181+i*2,'"'+n.replace('The ','')+' broke out. He won\'t come quietly. Bring me his soul stone."',[Hu(n,t,hubAt(i<4?'craterwatch':'rimgate',120,i*60))],{x:0.6,c:2.4},{daily:true})),
+ AQ('soul','rg_fontaine','Soulbound',195,'"Six soul stones from six prisoners. Bind them and they wake."',[Tk('rg_fontaine','"Yes. All six. Let me wake them."')],{x:1,c:6,qi:'soulcrystal'},{need:()=>['pr1','pr2','pr3','pr4','pr5','pr6'].every(k=>(P.qdone||{})['ao_'+k])}),
+ // ===== Peacekeeper Constad (AO Dust Brigade chain) =====
+ AQ('const1','rg_constad','New Brigade Activity',198,'"Talk to Priest Fontaine. Then cure his colleague, the hard way. One hour."',[Tk('rg_fontaine','"Atalas is lost. Free him. My friends will do the rest."'),Hu('Priest Atalas','rimeseer',hubAt('rimgate',110,20),{time:3600}),Tk('rg_fontaine','"Two outsiders helped the Brigade. Find them."')],{x:0.8,c:3}),
+ AQ('const2','rg_constad','The Outside Helpers',199,'"One talks money, one talks violence. Make the big one talk, then find their relay tower."',[Hu('Jon Solare','edgebreaker',hubAt('rimgate',110,100)),Df('Brigade relay tower',hubAt('rimgate',100,140),4,['edgeling','aurorastalker'],3,{time:1800})],{x:1,c:3.5},{after:'ao_const1'}),
+ AQ('const3','rg_constad','The Brigade General',200,'"The tower named their general. Finish it."',[Hd('edgewarden'),Sl('rimsovereign',1,'The Rim Sovereign'),Tk('rg_constad','"The Brigade is broken. You have my seal."')],{x:1.2,c:4,qi:'constad'},{after:'ao_const2'}),
+ // ===== Serpentine armour (one piece per band) =====
+ AQ('serp1','hr_toof','Serpentine: the Helm',8,'"Clear the vault\'s warden and I\'ll make you a helm. Only while you\'re young."',[Sl('ixo',1)],{x:0.5,c:1.5,qi:'serpHead'},{mx:25}),
+ AQ('serp2','hr_toof','Serpentine: the Sleeve',24,'"The Hush Queen. A sleeve for her."',[Sl('ysra',1)],{x:0.6,c:1.7,qi:'serpArm'},{mx:50}),
+ AQ('serp3','hr_toof','Serpentine: the Legwear',44,'"The Ember Sovereign."',[Sl('sovereign',1)],{x:0.7,c:1.9,qi:'serpLegs'},{mx:75}),
+ AQ('serp4','hr_toof','Serpentine: the Gloves',74,'"The Storm Engine."',[Sl('stormengine',1)],{x:0.8,c:2.1,qi:'serpHands'},{mx:125}),
+ AQ('serp5','hr_toof','Serpentine: the Shoulderplate',124,'"The Heartwood Titan. Last piece."',[Sl('heartwoodtitan',1)],{x:0.9,c:2.4,qi:'serpPad'},{mx:180}),
+ // ===== Jack Leg-Chopper's rings (one per profession) =====
+ ...Object.keys(JACKR).map(p=>AQ('jack_'+p,'wc_kendra',JACKR[p],131,'"Jack Leg-Chopper took something from every one of us. His clones still carry it. Bring back what was taken from your kind."',[Hu('Jack Leg-Chopper clone','icebulwark',hubAt('whitecrown',120,Object.keys(JACKR).indexOf(p)*25))],{x:0.7,c:2.4,qi:'jack_'+p},{prof:[p]})),
+ // ===== Arbiter's weekly missions (AO ICC missions) =====
+ AQ('icc1','hr_arbiter','Arbiter: Legion Invasion',30,'"Beat back an invasion, clear a breachship command and its core."',[Iv(1),Sl(['breachcommander_breach1','breachcommander_breach2','breachcommander_breach3'],1,'a Breach Commander'),Sl(['hivecore_breach1','hivecore_breach2','hivecore_breach3'],1,'a Hive Core')],{x:0.8,c:3,qi:'drone',writs:6},{daily:true}),
+ AQ('icc2','hr_arbiter','Arbiter: Dust It Off',9,'"The Bastion\'s three. All of them."',[Sl('slagwarden',1),Sl('emberqueen',1),Sl('colossus',1)],{x:0.8,c:3,writs:5},{daily:true,mx:60}),
+ AQ('icc3','hr_arbiter','Arbiter: Arena Practice',10,'"Win a duel. Any duel. The Arbiter likes to see it."',[Ar(1)],{x:0.3,c:1.2,writs:2},{daily:true}),
+ // ===== CRU jobs =====
+ AQ('cru','hr_cru','A Squad Leader',20,'"One of their squad leaders has been tracked down. Leave no witnesses. Bring his token."',[Hu('Enemy squad leader','warden',hubAt('hoarlight',120,150))],{x:0.4,c:2,writs:2},{daily:true}),
+ // ===== Rubi-Ka daily missions (Freelancers' Agency) =====
+ AQ('d_plasma','hr_agency','Blood Plasma',1,'"Three monster parts for the plasma unit."',[Lt(['skitter','spitter'],'Monster parts',3,0.6,gNear('hr_agency',60,30))],{x:0.2,c:1,writs:1},{daily:true,mx:24}),
+ AQ('d_infest','hr_agency','Infestation',2,'"Burrowers under Cinderwell. Lure them up and kill five."',[Ki('vskitter',5,hubAt('cinderwell',50,90))],{x:0.2,c:1,writs:1},{daily:true,mx:25}),
+ AQ('d_recycle','hr_agency','Wasteland Recycling',3,'"Scrap off the raiders. Four pieces."',[Lt('raider','Wasteland scrap',4,0.5,hubAt('cinderwell',70,220))],{x:0.2,c:1,writs:1},{daily:true,mx:24}),
+ AQ('d_subway','hr_senior','Elite: the Hollowvein',4,'"Elite job. Six miners and their foreman."',[Ki('miner',6),Sl('foreman',1)],{x:0.35,c:1.4,writs:2},{daily:true,mx:25}),
+ AQ('d_cyborg','hr_agency','Cyborg Infiltration',25,'"Walk their command centre in costume. Three checkpoints."',[Ex([[...hubAt('hoarlight',90,30),'Checkpoint one'],[...hubAt('hoarlight',100,70),'Checkpoint two'],[...hubAt('hoarlight',95,110),'Checkpoint three']])],{x:0.25,c:1.2,writs:1},{daily:true,mx:50}),
+ AQ('d_grid','hr_agency','The Grid',25,'"Routine check on three stations."',[Ex([[...hubAt('farwatch',8,0),'Farwatch terminal'],[...hubAt('hoarlight',8,0),'Hoarlight terminal'],[...hubAt('lanternmoor',8,0),'Lanternmoor terminal']])],{x:0.25,c:1.2,writs:1},{daily:true,mx:50}),
+ AQ('d_temple','hr_senior','Elite: the Stillvault',25,'"Three of each in the Stillvault, and the Queen."',[Ki('burrower',3),Ki('frostcaller',3),Ki('sentinel',3),Sl('ysra',1)],{x:0.4,c:1.6,writs:2},{daily:true,mx:60}),
+ AQ('d_graffC','hr_agency','Bliss Graffiti',50,'"Deface three clan banners. Quickly."',[Sc('Clan banner',[hubAt('patina',60,20),hubAt('patina',70,50),hubAt('patina',65,80)],{time:600})],{x:0.25,c:1.4,writs:1},{fac:QF_C,daily:true,mx:75}),
+ AQ('d_graffA','hr_agency',"Foreman's Graffiti",50,'"Two Combine billboards and their obelisk."',[Sc('Combine billboard',[hubAt('briarwatch',60,200),hubAt('briarwatch',70,230),hubAt('briarwatch',65,260)],{time:600})],{x:0.25,c:1.4,writs:1},{fac:QF_A,daily:true,mx:100}),
+ AQ('d_jewel','hr_agency','Jewelry',50,'"Five raw jewels, cut clean."',[Lt(['coilhound','patinamancer','oxidebrute'],'Raw jewel',5,0.4,hubAt('patina',80,140))],{x:0.25,c:1.4,writs:1},{daily:true,mx:74}),
+ AQ('d_distress','hr_agency','Distress Signal',50,'"A transport is stuck. Hold until help comes."',[Df('Stranded transport',hubAt('patina',90,300),3,['coilhound','gearpriest'],2)],{x:0.3,c:1.4,writs:1},{daily:true,mx:75}),
+ AQ('d_infprep','hr_agency','Infiltration Preparation',50,'"Three genuine parts for the costumes."',[Lt('gearpriest','Augmented wrist',1,0.4),Lt('oxidebrute','Corroded chest plate',1,0.4),Lt('patinamancer','Signet',1,0.4)],{x:0.3,c:1.4,writs:1},{daily:true,mx:90}),
+ AQ('d_biomare','hr_senior','Elite: the Oxide Vault',50,'"Three of each, and the Colossus."',[Ki('coilhound',3),Ki('patinamancer',3),Ki('oxidebrute',3),Sl('oxidecolossus',1)],{x:0.45,c:1.8,writs:2},{daily:true,mx:100}),
+ AQ('d_hunt','hr_agency','The Hunt',50,'"Any dyna near your level. Bring proof."',[Dy(1)],{x:0.3,c:1.6,writs:2},{daily:true,mx:175}),
+ AQ('d_crash','hr_agency','Crash Site',79,'"A crashed ship on the plateau. Clear six squatters."',[Ki(['galehound','tempestadept'],6,hubAt('galehold',90,60))],{x:0.3,c:1.5,writs:1},{daily:true,mx:99}),
+ AQ('d_shadows','hr_agency','Embrace the Shadows',79,'"Glowing loot the shades hoard. Get it back."',[F('Glowing loot',hubAt('sunhollow',90,40),2,{t:'bonecrawler',n:3})],{x:0.3,c:1.5,writs:1},{daily:true,mx:99}),
+ AQ('d_intrusion','hr_agency','System Intrusion',79,'"Upload the virus to their mainframe."',[Sc('Mainframe',[hubAt('sunhollow',110,150)],{time:900})],{x:0.3,c:1.5,writs:1},{daily:true,mx:99}),
+ AQ('d_pirate','hr_agency','Pirate Paradise',79,'"Five data pirates. Give them a taste of their own."',[Ki('sunpriest',5,hubAt('sunhollow',90,260))],{x:0.3,c:1.5,writs:1},{daily:true,mx:100}),
+ AQ('d_scavA','hr_agency','Scavenger: the Plateau',79,'"Three pieces of gadgetry the cyborgs won\'t return."',[F('Missing gadgetry',hubAt('galehold',100,200),3,{t:'thunderhulk',n:2})],{x:0.3,c:1.5,writs:1},{daily:true,mx:100}),
+ AQ('d_crypt','hr_senior','Elite: the Ossuary of Suns',80,'"The Bone Cantor and Solmaw."',[Sl('bonecantor',1),Sl('solmaw',1)],{x:0.5,c:2,writs:2},{daily:true,mx:110}),
+ AQ('d_graffA2','hr_agency','2HO Graffiti',100,'"Three Combine landmarks."',[Sc('Combine landmark',[hubAt('emberline',60,40),hubAt('emberline',70,70),hubAt('emberline',65,100)],{time:600})],{x:0.25,c:1.5,writs:1},{fac:QF_A,daily:true,mx:125}),
+ AQ('d_foggy','hr_agency','One Foggy Hill',100,'"Kill the dark ones before they kill the sprout."',[Df('Enigma sprout',hubAt('tidelock',90,60),3,['mirespawn','venomlancer'],2)],{x:0.3,c:1.6,writs:1},{daily:true,mx:130}),
+ AQ('d_breakthrough','hr_agency','Scientific Breakthrough',100,'"Carry the hostile program to Rootiron before it eats you."',[Dl('rt_bazzit','Agency NCU analyzer',{time:900})],{x:0.3,c:1.6,writs:1},{daily:true,mx:149}),
+ AQ('d_extract','hr_agency','Extraction',100,'"A turncoat wants out. Walk him to safety."',[Es('Turncoat officer',hubAt('rootiron',80,40,true),hubAt('rootiron',20,60,true),{t:'barkseer',n:2})],{x:0.35,c:1.7,writs:1},{daily:true,mx:175}),
+ AQ('d_smug','hr_senior','Elite: the Heartwood Hollow',100,'"Five of each, and the Rootking."',[Ki('ironstag',5),Ki('barkseer',5),Sl('rootking',1)],{x:0.5,c:2,writs:2},{daily:true,mx:199}),
+ AQ('d_software','hr_agency','Experimental Software',100,'"Deliver this program before it burns out."',[Dl('cr_warden','Experimental software',{time:1500})],{x:0.35,c:1.8,writs:1},{daily:true}),
+ AQ('d_cargo','hr_agency','Illegal Cargo',125,'"Crates deep in the Crown country."',[F('Smuggled crate',hubAt('whitecrown',90,100),4,{t:'hoarbinder',n:3})],{x:0.3,c:1.7,writs:1},{daily:true,mx:149}),
+ AQ('d_graffC2','hr_agency','Sentinels Graffiti',125,'"Three clan signs at their outpost."',[Sc('Clan sign',[hubAt('whitecrown',60,220),hubAt('whitecrown',70,250),hubAt('whitecrown',65,280)],{time:600})],{x:0.25,c:1.6,writs:1},{fac:QF_C,daily:true,mx:149}),
+ AQ('d_rats','hr_agency','Rats!',125,'"Fifteen minutes. Twenty-five of the little ones."',[Ki(['mirespawn','bellgrub','edgeling','rustling'],25,null,{time:900})],{x:0.35,c:1.8,writs:1},{daily:true}),
+ AQ('d_sanctum','hr_arbiter','Arbiter: Darkest Sanctum',125,'"Something keeps killing my peacekeepers. Find it."',[Hu('The Sanctum Stalker','prismstalker',hubAt('prismwatch',120,60))],{x:0.5,c:2,writs:2},{daily:true,mx:200}),
+ AQ('d_eaves','hr_agency','Eavesdropping',150,'"Their head of security is a double agent. Prove it."',[Hu('Ed Burton','drownedcantor',hubAt('bellwater',110,120))],{x:0.35,c:2,writs:1},{daily:true,mx:175}),
+ AQ('d_courier','hr_agency','Mnemonic Courier',150,'"Return this analyzer to its maker in Rimgate. Three hours."',[Dl('rg_ness','Agency NCU analyzer',{time:10800})],{x:0.35,c:2,writs:1},{daily:true}),
+ AQ('d_bioware','hr_agency','Black Market Bioware',175,'"Three human parts from their cyborg camp."',[Lt('flamecaller','Harvested body part',3,0.4,hubAt('cinderkeep',100,80))],{x:0.35,c:2,writs:1},{daily:true,mx:200}),
+ AQ('d_hideout','hr_agency','Criminal Hideout',175,'"Five criminals on the hideout roofs."',[Ki(['bonecaller','howler'],5,hubAt('galespire',100,140))],{x:0.35,c:2,writs:1},{daily:true,mx:200}),
+ AQ('d_intercept','hr_agency','Interception',175,'"A Combine courier is running for the grid. Stop him."',[Hu('Combine courier','starhound',hubAt('craterwatch',110,30))],{x:0.35,c:2,writs:2},{fac:QF_A,daily:true,mx:199}),
+ AQ('d_cup','hr_agency','The Cup',175,'"Hand out leaflets in every bar on Kessra. Every one."',[Ex([[...hubAt('farwatch',6,180),'Farwatch bar'],[...hubAt('sunderwatch',6,180),'Sunderwatch bar'],[...hubAt('galehold',6,180),'Galehold bar'],[...hubAt('tidelock',6,180),'Tidelock bar'],[...hubAt('cinderkeep',6,180),'Cinderkeep bar'],[...hubAt('rimgate',6,180),'Rimgate bar']])],{x:0.5,c:2.4,writs:2},{daily:true,mx:199}),
+ AQ('d_green','hr_agency','One Green Hill',175,'"Step on the hill. They come. Hold."',[Df('Shiny hill',hubAt('craterwatch',100,150),4,['starhound','voidseer'],2)],{x:0.4,c:2.2,writs:1},{daily:true,mx:200}),
+ AQ('d_enigma','hr_agency','Enigma Dogs',175,'"Walk the dog to its trainer. It has opinions."',[Es('Enigma hound',hubAt('galespire',60,200,true),hubAt('galespire',15,220,true),{t:'galeharrier',n:2})],{x:0.35,c:2,writs:1},{daily:true}),
+ AQ('d_shop','hr_agency','Basic Shop-Lifter',200,'"Hack four medical terminals. Don\'t get caught."',[Sc('Medical terminal',[hubAt('rimgate',30,40),hubAt('rimgate',35,110),hubAt('rimgate',30,190),hubAt('rimgate',35,260)],{time:900})],{x:0.35,c:2.2,writs:2},{daily:true}),
+ AQ('d_graffC3','hr_agency','Four Holes Graffiti',200,'"Three clan landmarks at the edge of the world."',[Sc('Clan landmark',[hubAt('rimgate',70,300),hubAt('rimgate',80,320),hubAt('rimgate',75,340)],{time:600})],{x:0.3,c:2,writs:2},{fac:QF_C,daily:true}),
+ AQ('d_scavW','hr_agency','Scavenger: the Worldrim',200,'"Three pieces of gadgetry near their barracks."',[F('Missing gadgetry',hubAt('rimgate',110,80),3,{t:'edgebreaker',n:2})],{x:0.35,c:2.2,writs:2},{daily:true}),
+ AQ('d_scoop','hr_agency','Scooplet Outbreak',200,'"Lure them up with the decoy and kill ten."',[Ki('edgeling',10,hubAt('rimgate',100,140))],{x:0.35,c:2.2,writs:2},{daily:true}),
+ AQ('d_carbon','hr_agency','Collecting Carbon',1,'"Carbon-rich rocks. Any quality."',[F('Carbon-rich rock',gNear('hr_agency',90,250),3)],{x:0.2,c:1,writs:1},{daily:true,mx:40}),
+ AQ('d_pages','hr_agency','Famous Last Words',1,'"An author lost her manuscript around Halden\'s Rest. Six pages."',[F('Manuscript page',gNear('hr_agency',45,120),6)],{x:0.2,c:1,writs:1},{daily:true}),
+ AQ('d_towers','hr_agency','Reclaiming the Land',30,'"Tag five tower fields. No fighting required. Probably."',[Ex([[...hubAt('farwatch',140,90),'Tower field'],[...hubAt('hoarlight',140,180),'Tower field'],[...hubAt('lanternmoor',140,270),'Tower field'],[...hubAt('sunderwatch',140,0),'Tower field'],[...hubAt('patina',140,120),'Tower field']])],{x:0.4,c:2,writs:2,vp:20},{daily:true}),
+ AQ('d_comp','hr_agency','Killing the Competition',30,'"Three rogue miners selling stolen notum. Faction soldiers protect them."',[Ki(['warden','clanblade','sentry','enforcer'],3,hubAt('lanternmoor',110,200))],{x:0.3,c:1.8,writs:1,vp:10},{daily:true})
+]);
+function aoKsExports(){return {JACKR};}
+
+/* ================= Build FI (2026-12-14, Claude): AO quest lines, part 3: the Hollow Legion, the Arid Rift and the Dreadloch camps =================
+   AO's Alien Invasion quests become Hollow Legion quests (Kyr'Ozch = the Legion; alien playfields = Legion breachships, game46/game52;
+   city raids = invasions): Uncle Bazzit's analyzer, basic fashion, sectors 10 / 7 / 13 / 28 / 35 / 42, and every alien daily mission.
+   Legacy of the Xan's Arid Rift becomes a breachship chain at Rimgate; Lost Eden's Dreadloch camps are five faction camps per side near
+   Rimgate (Victory Points and writs, like AO's 500 VP + 50 token merit). Quest-only rewards are QI items (game108). */
+Object.assign(QI,{
+  analyzer:['Legion Structural Analyzer','util1',4,['fab','ia','int']],
+  bfPad:['Anti-Perspiring Padding','larm',2,['sta','hp']],bfTips:['Cybernetic Fingertips','hands',2,['agi','fab']],bfSoles:['Multi-Grip Soles','feet',2,['run','agi']],
+  bfVest:['Thermostatic Vest','armor',3,['sta','hp','dr']],bfHair:['Hair-Care Contraption','head',2,['psy','sen']],bfAnti:['Antiseptic Protector','legs',2,['sta','treat']],
+  datacore:['Decrypted Legion Data Core','hud2',5,['int','power','crit','en']],xanear:['Ear of the Xan','hud1',5,['sen','int','crit','power']],
+  shifter:['Transmographic Shifter','util2',4,['run','evade','int']],rufus:["Rufus' Signal Beacon",'util3',4,['sen','en','hp']]});
+[ ['rg_andrine','rimgate',40,'soc','Andrine Richard','Field medic, the arid rift'],['rg_julia','rimgate',290,'ind','Julia DeSilva','Has been everywhere'] ].forEach(([id,hub,a,c,name,role])=>aoGiverW({id,hub,a,c,name,role,d:3}));
+const LG=['legiontrooper','legiondrone'];
+const BC=['breachcommander_breach1','breachcommander_breach2','breachcommander_breach3'],HC=['hivecore_breach1','hivecore_breach2','hivecore_breach3'];
+aoqAdd([
+ // ===== Uncle Bazzit (the structural analyzer) =====
+ AQ('baz1','rt_bazzit','An Unknown Device',121,'"Look at this. Looks like something that could modify its head, eh? Show it to Divenchy, he knows people."',[Tk('rt_divenchy','"Bazzit\'s toy? Take it to Sirocco. And write down the frequency he wants."'),Tk('wc_sirocco','"Tune it to the Legion\'s band. First, tag their officer for me."'),Hu('Legion Officer','legiontrooper',hubAt('whitecrown',110,140)),Tk('wc_sirocco','"Frequency set. Back to the old man."')],{x:0.6,c:2}),
+ AQ('baz2','rt_bazzit','The Analyzer',123,'"Now it needs to taste Legion flesh. Three bio samples, then a breachship core."',[Lt(LG,'Legion bio sample',3,0.4),Sl(HC,1,'a Hive Core'),Tk('rt_bazzit','"There. It analyzes. Don\'t lose it."')],{x:0.8,c:2.4,qi:'analyzer'},{after:'ao_baz1'}),
+ // ===== basic fashion (Master Divenchy) =====
+ AQ('bf1','rt_divenchy','Basic Fashion: Padding',20,'"Light bio mesh comes off the Legion. Bring two pieces."',[Lt(LG,'Light bio mesh',2,0.4)],{x:0.3,c:1.4,qi:'bfPad'}),
+ AQ('bf2','rt_divenchy','Basic Fashion: Fingertips',22,'"Heavy mesh this time, and a sensitive touch: Frostward Sentinels have it."',[Lt(LG,'Heavy bio mesh',2,0.4),Lt('sentinel','Sensor filament',1,0.4)],{x:0.35,c:1.5,qi:'bfTips'},{after:'ao_bf1'}),
+ AQ('bf3','rt_divenchy','Basic Fashion: Soles',24,'"Multi-grip soles need burrower hide."',[Lt(LG,'Light bio mesh',2,0.4),Lt('burrower','Burrower hide',2,0.4)],{x:0.35,c:1.5,qi:'bfSoles'},{after:'ao_bf2'}),
+ AQ('bf4','rt_divenchy','Basic Fashion: the Vest',28,'"A thermostatic vest. The heat-pattern analyzer is in a breachship."',[Lt(LG,'Heavy bio mesh',3,0.4),Sl(BC,1,'a Breach Commander (the analyzer)')],{x:0.5,c:1.8,qi:'bfVest'},{after:'ao_bf3'}),
+ AQ('bf5','rt_divenchy','Basic Fashion: Hair Care',30,'"Don\'t laugh. Mesh and a Fen Witch\'s hair."',[Lt(LG,'Heavy bio mesh',2,0.4),Lt('fenwitch','Witch hair',1,0.4)],{x:0.4,c:1.6,qi:'bfHair'},{after:'ao_bf4'}),
+ AQ('bf6','rt_divenchy','Basic Fashion: Antiseptic Protector',32,'"Last piece. Mesh and spores from the fen."',[Lt(LG,'Heavy bio mesh',2,0.4),Lt('sporecaller','Antiseptic spores',2,0.4)],{x:0.4,c:1.6,qi:'bfAnti'},{after:'ao_bf5'}),
+ // ===== sector 10 (breachship, Lv 100-150) =====
+ AQ('s10a','eb_unicorn','Sector 10: Medics',100,'"Five of their medics. They keep the rest alive."',[Ki('legiondrone',5)],{x:0.35,c:1.6,writs:1},{rep:true,mx:150}),
+ AQ('s10b','eb_unicorn','Sector 10: Communication Officers',100,'"Five troopers carrying their relays."',[Ki('legiontrooper',5)],{x:0.35,c:1.6,writs:1},{rep:true,mx:150}),
+ AQ('s10c','eb_unicorn','Sector 10: Leaders',102,'"Their commander on the ship."',[Sl('breachcommander_breach2',1,'the Breach Commander')],{x:0.45,c:1.8,writs:2},{rep:true,mx:150}),
+ AQ('s10d','eb_unicorn','Sector 10: Larva DNA',101,'"Five DNA samples. Cage the larvae, don\'t squash them."',[Lt('legiondrone','Larva DNA',5,0.5)],{x:0.35,c:1.6,writs:1},{rep:true,mx:150}),
+ AQ('s10e','eb_unicorn','Sector 10: Immature Vectors',103,'"Twenty of the young ones. No timer, no excuses."',[Ki(LG,20)],{x:0.5,c:2,writs:2},{rep:true,mx:150}),
+ // ===== sector 7 (Lv 150-200) =====
+ AQ('s7a','bl_legion','Commander Rufus is Missing',151,'"Our commander went into the breachship and didn\'t come out. Find what\'s holding him."',[Vd('breach3'),Sl('breachcommander_breach3',1,'the Breach Commander')],{x:0.6,c:2.2,qi:'rufus'},{mx:200}),
+ AQ('s7b','bl_legion','The Distress Beacon',152,'"Their beacon calls more ships. The Hive Core powers it."',[Sl('hivecore_breach3',1,'the Hive Core (the beacon)')],{x:0.6,c:2.2,writs:2},{rep:true,mx:200}),
+ AQ('s7c','bl_legion','Thirty Aliens',151,'"Kill thirty Legion. Anywhere, any kind."',[Ki(LG,30)],{x:0.6,c:2.2,writs:2},{rep:true,mx:200}),
+ AQ('s7d','bl_legion','The Missing Power Core',153,'"A trooper carries our power core. Get it back."',[Lt('legiontrooper','Unicorn power core',1,0.25)],{x:0.5,c:2,writs:2},{rep:true,mx:200}),
+ // ===== sectors 13 / 28 / 35 and 42 (Lv 180-220) =====
+ AQ('s13','cr_admin','Sector 13: No Legion Base',181,'"They\'re building a base. Break the next landing, then the core that would anchor it."',[Iv(1),Sl('hivecore_breach3',1,'the Hive Core')],{x:0.8,c:2.6,writs:3}),
+ AQ('s28','cr_admin','Sector 28: The Rookie Hunter',182,'"A rookie says he found their boss. Keep him alive while he leads you there."',[Es('Rookie Legion Hunter',hubAt('craterwatch',30,120,true),hubAt('craterwatch',140,160,true),{t:'legiontrooper',n:3}),Hu('Embalmer Cha-Khaz','legiontrooper',hubAt('craterwatch',150,165))],{x:0.9,c:2.8,writs:3}),
+ AQ('s35','cr_admin',"Sector 35: The Field Engineer",183,'"Our engineer is calling a ship down. Hold the towers until it lands."',[Df("Field engineer's beacon",hubAt('craterwatch',110,260),5,LG,3)],{x:0.9,c:2.8,writs:3}),
+ AQ('s42','cr_admin','Sector 42',190,'"You have all three data cores. Decrypt them and the hardest ship opens. Bring a raid."',[Sl('breachcommander_breach3',1,'the Breach Commander'),Sl('hivecore_breach3',1,'the Hive Core'),Iv(1)],{x:1.3,c:4,qi:'datacore'},{need:()=>['s13','s28','s35'].every(k=>(P.qdone||{})['ao_'+k])}),
+ // ===== Legion dailies (Legion Response Handler, Halden's Rest) =====
+ AQ('a_peace','hr_legion','We Come in Peace',25,'"Larvae from a crashed ship. Ten, before they spread."',[Ki('legiondrone',10,hubAt('hoarlight',120,300))],{x:0.25,c:1.4,writs:1},{daily:true,mx:49}),
+ AQ('a_seeds','hr_legion','Seedy Growth',5,'"Three alien seeds from the plants near Glassreach."',[F('Alien seed',hubAt('glassreach',70,60),3)],{x:0.2,c:1.2,writs:1},{daily:true}),
+ AQ('a_tox','hr_legion','High Toxicity',5,'"Samples from the strange plants near Cinderwell."',[F('Plant sample',hubAt('cinderwell',70,150),3)],{x:0.2,c:1.2,writs:1},{daily:true}),
+ AQ('a_goo','hr_legion','Green Sticky Goo',8,'"Three goo mines. Disarm, don\'t step."',[Sc('Goo mine',[hubAt('glassreach',60,200),hubAt('glassreach',70,230),hubAt('glassreach',65,260)])],{x:0.2,c:1.2,writs:1},{daily:true}),
+ AQ('a_spaced','hr_legion','Spaced Out',30,'"Someone claims he was abducted. Then the ships came back. Beat them off."',[Iv(1)],{x:0.4,c:1.8,writs:2},{daily:true}),
+ AQ('a_bomb','hr_legion','Place the Bomb',30,'"Board a breachship and take out its commander."',[Sl(BC,1,'a Breach Commander')],{x:0.4,c:1.8,writs:2},{daily:true}),
+ AQ('a_salvage','hr_legion','Salvage Mission',30,'"A burning breachship. Salvage its core."',[Sl(HC,1,'a Hive Core')],{x:0.4,c:1.8,writs:2},{daily:true}),
+ AQ('a_cocoon','hr_legion','Terminate the Cocoons',30,'"Ten cocoon-drones. They breed the rest."',[Ki('legiondrone',10)],{x:0.3,c:1.6,writs:1},{daily:true}),
+ AQ('a_pieces','hr_legion','And You Will Leave in Pieces',75,'"The crashed ship keeps pouring larvae. Kill the core."',[Sl('hivecore_breach1',1,'the Hive Core')],{x:0.4,c:1.8,writs:2},{daily:true,mx:99}),
+ AQ('a_bugs','hr_legion','Bugs',75,'"Twenty-five of the little ones before they hatch. Ten minutes."',[Ki(LG,25,null,{time:600})],{x:0.4,c:1.8,writs:2},{daily:true,mx:100}),
+ AQ('a_s10','hr_legion','Go to Sector 10',100,'"Into the breachship. Bring a sample back."',[Vd('breach2'),Lt(LG,'Test tube sample',1,0.5)],{x:0.4,c:1.8,writs:2},{daily:true,mx:125}),
+ AQ('a_s07','hr_legion','Go to Sector 7',151,'"The big breachship. A sample from inside."',[Vd('breach3'),Lt(LG,'Test tube sample',1,0.5)],{x:0.4,c:2,writs:2},{daily:true,mx:200}),
+ AQ('a_distress','hr_legion','Distress Call',150,'"A citizen is under attack. Hold until they give up."',[Df("Citizen's hut",hubAt('bellwater',90,110),3,LG,3)],{x:0.45,c:2,writs:2},{daily:true,mx:200}),
+ AQ('a_emerg','hr_legion','Emergency Call',200,'"Get the client out alive."',[Es('Panicking citizen',hubAt('rimgate',70,200,true),hubAt('rimgate',15,220,true),{t:'legiontrooper',n:3})],{x:0.45,c:2.2,writs:2},{daily:true}),
+ AQ('a_ammo','hr_legion','Finding the Ammunition',200,'"The supply ship came down hard. Recover the explosive ammunition."',[F('Explosive ammunition',hubAt('rimgate',110,260),1,{t:'legiontrooper',n:4})],{x:0.4,c:2.2,writs:2},{daily:true}),
+ AQ('a_pods','hr_legion','Alien Pods',200,'"Two pods. Wear them down, then call the strike."',[Hu('Alien pod','legiondrone',hubAt('rimgate',120,300)),Hu('Alien pod','legiondrone',hubAt('rimgate',130,330))],{x:0.5,c:2.4,writs:3},{daily:true}),
+ // ===== the Arid Rift (Legacy of the Xan) =====
+ AQ('rift0','rg_ness','Making a Racket',201,'"A client wants a device that lures the Legion away. I can build it, if you bring the parts."',[Lt(LG,'Shifter coil',3,0.4),F('Dimension lens',hubAt('rimgate',120,20),1,{t:'legiontrooper',n:3})],{x:0.6,c:2.4,qi:'shifter'}),
+ AQ('rift1','rg_ness','Into the Arid Rift',202,'"The rift is full of them. Fifteen troopers to get in, five relic shards to understand it."',[Vd('breach3'),Ki('legiontrooper',15),Lt(LG,'Xan relic shard',5,0.4)],{x:0.9,c:2.6},{after:'ao_rift0'}),
+ AQ('rift2','rg_ness','The Rift Masters',204,'"Their commander and their core. Then the next wave they send."',[Sl('breachcommander_breach3',1,'the Breach Commander'),Sl('hivecore_breach3',1,'the Hive Core'),Iv(2)],{x:1.3,c:3.5,qi:'xanear',title:'Rift-walker'},{after:'ao_rift1'}),
+ AQ('andrine','rg_andrine','Field Medicine',201,'"Standard med-kits fail in the rift. Reach spirit-tech works. Ask Nesse why, I don\'t know."',[Tk('rg_ness','"The rift is tied to the Source. Reach tech remembers it."'),Tk('rg_andrine','"So that\'s it. Thank you."')],{x:0.25,c:1.4}),
+ AQ('julia','rg_julia','Stories from the Canyons',201,'"I\'ve been everywhere the Legion went. Ask Nesse what the rift is. Then ask the Legion handler at home."',[Tk('rg_ness','"Full of aliens. That\'s all anyone knows."'),Tk('hr_legion','"Julia? She talks a lot. She\'s right, though."')],{x:0.3,c:1.5}),
+ // ===== the Dreadloch camps (Lost Eden): five per side =====
+ ...[['dlA1','Brigadier Kruxe','clanblade'],['dlA2','Warlord Hessa','enforcer'],['dlA3','Flamekeeper Dorn','clanblade'],['dlA4','Captain Ashwen','enforcer'],['dlA5','The Panther Lord','clanblade']].map(([id,n,t],i)=>
+   AQ(id,'rg_cordel','Dreadloch Camp: '+n,196,'"The Clans train special forces at five camps. This one belongs to '+n+'. Five of the guard, then the commander."',[Ki(t,5,hubAt('rimgate',130,i*72)),Hu(n,t,hubAt('rimgate',140,i*72+8))],{x:0.9,c:3,vp:500,writs:5},{fac:['combine','neutral'],daily:true})),
+ ...[['dlC1','Recon Commander 912','warden'],['dlC2','Major Vell','sentry'],['dlC3','Colonel Rask','warden'],['dlC4','Mech-Sergeant Orin','sentry'],['dlC5','General Toll','warden']].map(([id,n,t],i)=>
+   AQ(id,'rg_hawk','Dreadloch Camp: '+n,196,'"The Combine runs five heavy assault camps. '+n+' commands this one. Five of the guard, then the commander."',[Ki(t,5,hubAt('rimgate',130,36+i*72)),Hu(n,t,hubAt('rimgate',140,36+i*72+8))],{x:0.9,c:3,vp:500,writs:5},{fac:['ashborn','neutral'],daily:true}))
+]);
+function aoLgExports(){return {};}
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -15676,7 +16319,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports,phExports,rxsExports,dlyExports,tlvExports,upExports,leExports,ozExports,aiExports,holExports,fbExports,arExports,w4Exports,pitExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports,phExports,rxsExports,dlyExports,tlvExports,upExports,leExports,ozExports,aiExports,holExports,fbExports,arExports,w4Exports,pitExports,aoqExports,aoRxExports,aoKsExports,aoLgExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>
