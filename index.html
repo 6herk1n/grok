@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261214T111135-909c5917">
+<meta name="dr-build" content="20261214T114142-675b574f">
 <script>
 (function(){
-var BUILD='20261214T111135-909c5917';window.DR_BUILD=BUILD;
+var BUILD='20261214T114142-675b574f';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -14525,6 +14525,625 @@ function perOnKill(e){if(SIMP||SIMST||!e||!P||!e.lv||e.lv<PER_LV||e.ally||e.vg||
 {const _tv=tsVendorHtml;tsVendorHtml=function(){const h=_tv.apply(this,arguments);if(P.level>=PER_LV&&!tsStock.some(x=>x.o.mt==='spike')){tsStock.push({o:{kind:'mat',mt:'spike',ql:1},pr:250});return _tv.apply(this,arguments);}return h;};}
 function perExports(){return {PER_REC,PER_WPN,PERC,perCheck,perCraft,perWeapon,perOnKill,perHtml};}
 
+/* ================= Build ES (2026-12-14, Claude): Pharmacy & twinking tools (AO Pharmacy tradeskills) =================
+   AO players twinked into higher-QL gear with Treatment Laboratories/Libraries, First-Aid kits, special stims and kits and
+   tradeskill helpers (coffee machines, lock picks, tutoring devices). DR versions, all made with ⚗️ Distilling or 🔨 Forging:
+   - First-Aid Kit (sold + crafted): instant heal that works in combat, 20 s recharge, scaled by First Aid.
+   - Treatment Kit, Lockbreaker Kit, Tradeskill Coffee: timed buffs to Treatment / Breaking & Entry + Trap Disarm /
+     Fabrication + Implant Assembly + Breaking & Entry (for installing higher implants and crafting Sempervyre weapons).
+   - Treatment Library, Precision Toolkit, Lockpick of Eight: Utils-slot tools (game79 util1/util3) with big skill bonuses.
+   Recipes join QREC (src start / vendor / drop like the rest), so learning, ranks and the craft bar work unchanged. */
+Object.assign(CONSUM,{
+  fakit:{name:'First-Aid Kit',icon:'🩹',dur:1,mods:L=>({}),price:L=>20+L*3,desc:'Heals 30-70% of your health at once, even in combat (more with First Aid). 20 s recharge.'},
+  treatkit:{name:'Treatment Kit',icon:'🩺',dur:600,craftOnly:true,mods:L=>({treat:15+L*4,faid:10+L*2}),price:L=>0,desc:'Big +Treatment and +First Aid for 10 min (install higher implants)'},
+  lockkit:{name:'Lockbreaker Kit',icon:'🗝️',dur:600,craftOnly:true,mods:L=>({bne:15+L*4,trapd:10+L*3}),price:L=>0,desc:'+Breaking & Entry and +Trap Disarm for 10 min'},
+  coffee:{name:'Tradeskill Coffee',icon:'☕',dur:1800,craftOnly:true,mods:L=>({fab:10+L*3,ia:10+L*3,bne:6+L*2}),price:L=>0,desc:'+Fabrication, +Implant Assembly and +Breaking & Entry for 30 min'}});
+const PH_TOOLS={
+  tlib:{n:'Treatment Library',slot:'util1',ic:'📚',bon:L=>[['treat',8+L*2.2],['faid',4+L]],d:'Utils 1 tool: +Treatment and +First Aid'},
+  ptk:{n:'Precision Toolkit',slot:'util1',ic:'🧰',bon:L=>[['fab',8+L*2.2],['ia',6+L*1.6]],d:'Utils 1 tool: +Fabrication and +Implant Assembly'},
+  lp8:{n:'Lockpick of Eight',slot:'util3',ic:'🗝️',bon:L=>[['bne',8+L*2.2],['trapd',4+L]],d:'Utils 3 tool: +Breaking & Entry and +Trap Disarm'}};
+const PH_REC=[
+  {id:'d_fak',ts:'distill',n:'First-Aid Kits',ic:'🩹',rk:8,mats:[['bloom',2],['scrap',1]],out:{c:'fakit',n:3},src:'start'},
+  {id:'d_treat',ts:'distill',n:'Treatment Kit',ic:'🩺',rk:35,mats:[['bloom',3],['shard',1]],out:{c:'treatkit',n:2},src:'vendor'},
+  {id:'d_lock',ts:'distill',n:'Lockbreaker Kit',ic:'🗝️',rk:45,mats:[['bloom',2],['circuit',2]],out:{c:'lockkit',n:2},src:'vendor'},
+  {id:'d_coffee',ts:'distill',n:'Tradeskill Coffee',ic:'☕',rk:55,mats:[['bloom',3],['core',1]],out:{c:'coffee',n:2},src:'drop'},
+  {id:'f_tlib',ts:'forge',n:'Treatment Library',ic:'📚',rk:30,mats:[['ore',3],['circuit',2],['shard',1]],out:{tool:'tlib'},src:'vendor'},
+  {id:'f_ptk',ts:'forge',n:'Precision Toolkit',ic:'🧰',rk:45,mats:[['ore',4],['circuit',2],['shard',1]],out:{tool:'ptk'},src:'vendor'},
+  {id:'f_lp8',ts:'forge',n:'Lockpick of Eight',ic:'🗝️',rk:50,mats:[['ore',3],['circuit',3]],out:{tool:'lp8'},src:'vendor'}];
+for(const r of PH_REC){if(!QREC.some(x=>x.id===r.id))QREC.push(r);if(r.src==='start'&&!QSTART.includes(r.id))QSTART.push(r.id);}
+function phTool(k,L){const D=PH_TOOLS[k];L=Math.max(1,L|0);const it=genX(L,D.slot,2);it.name=D.n;it.phtool=k;it.crafted=P.name;
+  it.bonus=D.bon(L).map(([s,v])=>({s,v:Math.round(v)}));return it;}
+{const _qc=qCraft;qCraft=function(id,roll){const r=qRec(id);if(!r||!r.out||!r.out.tool)return _qc.apply(this,arguments);
+  const c=qCheck(id);if(!c.ok){warn(c.known?'Requirements not met':'You have not learned this recipe');return null;}
+  if(P.inv.length>=24){warn('Your pack is full');return null;}
+  for(const [mt,n] of r.mats)qTake(mt,n,1);const it=phTool(r.out.tool,P.level);P.inv.push(it);
+  qc().n++;qSkillUp(r.ts,c.req,roll);SFX.loot();toast(r.ic+' '+r.n+': '+it.name);log(r.ic+' Crafted <b>'+esc(it.name)+'</b> · '+it.bonus.map(fmtBonus).join(', '));save();return it;};}
+// First-Aid Kit: instant heal instead of a buff
+{const _uc=useConsum;useConsum=function(k){if(k!=='fakit')return _uc.apply(this,arguments);
+  if(!(P.consum.fakit>0)){warn('You have none');return;}if(P.dead)return;P.scd=P.scd||{};
+  if((P.scd.fakit||0)>T){warn('First-Aid Kit recharging ('+Math.ceil(P.scd.fakit-T)+'s)');return;}
+  if(P.hp>=S.maxHp-0.5){warn('Already at full health');return;}
+  P.consum.fakit--;P.scd.fakit=T+20;const sk=typeof skR==='function'?Math.min(1,skR('faid')):0.5;healPlayer(S.maxHp*(0.3+0.4*sk));SFX.heal();save();};}
+function phExports(){return {PH_TOOLS,PH_REC,phTool};}
+
+/* ================= Build ET (2026-12-14, Claude): Reach depth: Specialisations, Umbral Chips (DOJA chips), allegiance ranks =================
+   The Reach (game71) already has AO's Sanctuaries, Gardens + keys, Spirits, Redeemed/Unredeemed (Lightbound/Hollowsworn) and the
+   Shadowbreed (Umbral Familiar). This adds the rest of AO's Shadowlands progression:
+   - Umbral Chips (AO DOJA chips): drop from Reach enemies (more from elites, dynas and Keyguardians). Hand them in from the
+     Reach panel while you stand in the Reach with an allegiance; they raise your allegiance rank 0-10 (AO's faction titles).
+     Each rank makes your Garden blessing 10% stronger.
+   - Specialisations 1-4 (AO's Professor Dedlock specialisation quests): Lv 160/175/190/205, a number of Garden Keys and
+     Umbral Marks. Each one: +3% power, +2% max health, Umbral gear bought or dropped is 5% stronger, the Familiar hits 25% harder.
+   Character state P.rxs {v,spec,writs,pts} via a futureFields wrapper. Panel: two extra tabs in openReach. */
+const RXS_VER=1,RXS_RANK=[0,10,25,50,90,140,200,280,380,500,650];
+const RXS_TITLE={light:['Unsworn','Lightbound Initiate','Acolyte of Light','Lightkeeper','Dawnwarden','Radiant Adept','Sunward Knight','Keeper of the Flame','High Luminant','Dawnlord','Light Incarnate'],
+  hollow:['Unsworn','Hollow Initiate','Shade-touched','Duskwalker','Gloomwarden','Umbral Adept','Voidward Knight','Keeper of the Dark','High Hollow','Nightlord','Hollow Incarnate']};
+const RXS_SPEC=[null,{lv:160,keys:1,marks:120,n:'Specialisation I'},{lv:175,keys:2,marks:220,n:'Specialisation II'},{lv:190,keys:4,marks:360,n:'Specialisation III'},{lv:205,keys:6,marks:520,n:'Specialisation IV'}];
+function normRxs(o){o=o&&typeof o==='object'?o:{};return {v:RXS_VER,spec:clamp(o.spec|0,0,4),writs:Math.max(0,o.writs|0),pts:Math.max(0,o.pts|0)};}
+function rxs(c){c=c||P;if(!c.rxs||c.rxs.v!==RXS_VER)c.rxs=normRxs(c.rxs);return c.rxs;}
+{const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),{rxs:normRxs((s||{}).rxs)});};}
+const rxsRank=c=>{const p=rxs(c).pts;let r=0;for(let i=0;i<RXS_RANK.length;i++)if(p>=RXS_RANK[i])r=i;return r;};
+const rxsTitle=c=>{const R=rxi(c);return R.al?RXS_TITLE[R.al][rxsRank(c)]:'Unsworn';};
+const rxsInReach=()=>!!(typeof DUN!=='undefined'&&DUN&&(DUN.reach||(DUN.D&&DUN.D.reach)));
+// stats: specialisations
+{const _sf=statsFor;statsFor=function(c){const s=_sf.apply(this,arguments);const n=c&&c.rxs?c.rxs.spec|0:0;if(!n)return s;
+  s.power=(s.power||0)+3*n;s.maxHp=Math.round(s.maxHp*(1+0.02*n));return s;};}
+// stronger blessing per rank
+for(const k in RX_AL){const A=RX_AL[k],_b=A.bless;A.bless=function(L){const m=_b.apply(this,arguments),f=1+0.1*rxsRank();const o={};for(const s in m)o[s]=Math.round(m[s]*f*10)/10;return o;};}
+// Umbral gear +5% per specialisation
+{const _ui=umbralItem;umbralItem=function(slot,lvl){const it=_ui.apply(this,arguments);const n=rxs().spec|0;if(it&&n){const f=1+0.05*n;if(it.dmg)it.dmg=Math.round(it.dmg*f);if(it.armor)it.armor=Math.round(it.armor*f);}return it;};}
+// Familiar hits harder per specialisation
+{const _fk=KIND.familiar;KIND.familiar=function(t,a){const n=rxs().spec|0;return _fk.call(this,t,n?Object.assign({},a,{k:a.k*(1+0.25*n)}):a);};}
+// writ drops
+function rxsOnKill(e){if(SIMP||SIMST||!e||e.ally||e.guard||!rxsInReach())return;let n=0;
+  if(e.rxKind==='keyg')n=2;else if(e.rxKind)n=3;else if(e.boss)n=2;else if((e.elite||e.rare)&&Math.random()<0.25)n=1;else if(Math.random()<0.06)n=1;
+  if(!n)return;rxs().writs+=n;floatText(tmpV.set(P.pos.x,P.pos.y+3.2,P.pos.z),'+'+n+' 🔘','xp');log('🔘 <b>+'+n+' Umbral Chip'+(n>1?'s':'')+'</b> · hand them in from 🌑 Reach › 🔘 Chips');}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);if(e&&!was&&e.dead)try{rxsOnKill(e);}catch(x){}};}
+function rxsHandIn(){const X=rxs(),R=rxi();if(!R.al){warn('Choose an allegiance with the Arbiter first');return false;}if(!rxsInReach()){warn('Hand Chips in while you are in the Reach');return false;}
+  if(!X.writs){warn('You have no Umbral Chips');return false;}const r0=rxsRank();X.pts+=X.writs;const n=X.writs;X.writs=0;const r1=rxsRank();SFX.quest();
+  log('📜 Handed in <b>'+n+' Umbral Chip'+(n>1?'s':'')+'</b> · '+X.pts+' allegiance points');if(r1>r0)banner(RX_AL[R.al].ic+' '+rxsTitle().toUpperCase(),'Allegiance rank '+r1+' · Garden blessing +'+(r1*10)+'%');save();return true;}
+function rxsSpecCheck(){const X=rxs(),R=rxi(),n=X.spec+1,S0=RXS_SPEC[n];if(!S0)return null;const keys=Object.keys(R.keys).length;
+  const L=[[P.level>=S0.lv,'Level '+S0.lv+' (you are '+P.level+')'],[keys>=S0.keys,S0.keys+' Garden Key'+(S0.keys>1?'s':'')+' (you hold '+keys+')'],[R.marks>=S0.marks,S0.marks+' ◐ Umbral Marks (you hold '+R.marks+')'],[!!R.al,'An allegiance']];
+  return {n,S0,L,ok:L.every(x=>x[0])};}
+function rxsSpecDo(){const c=rxsSpecCheck();if(!c||!c.ok){warn('Requirements not met');return false;}rxi().marks-=c.S0.marks;rxs().spec=c.n;calcStats();SFX.level();
+  banner('🎓 '+c.S0.n.toUpperCase(),'+3% power · +2% health · stronger Umbral gear and Familiar');log('🎓 <b>'+c.S0.n+'</b> complete.');save();return true;}
+function rxsHtml(t){const X=rxs(),R=rxi();let h='';
+  if(t==='writ'){const r=rxsRank(),nx=RXS_RANK[r+1];h+=`<div class="stats">Umbral Chips drop from the Reach's enemies (more from elites, dynas and Keyguardians). Hand them in while you're in the Reach to rise in your allegiance. Each rank makes your Garden blessing 10% stronger.</div>`+
+    `<div class="item" style="display:block;cursor:default">${R.al?RX_AL[R.al].ic:'⚖️'} <b>${esc(rxsTitle())}</b> · rank ${r}/10<br><small>${X.pts} points${nx!=null?' · next rank at '+nx:' · top rank'} · 🔘 ${X.writs} Chip${X.writs===1?'':'s'} held · blessing +${r*10}%</small></div>`+
+    `<button class="sbtn${X.writs&&R.al&&rxsInReach()?'':' locked'}" data-act="rxswrit">🔘 Hand in ${X.writs} Chip${X.writs===1?'':'s'}</button>`+(R.al?'':'<div class="stats" style="margin-top:6px">Choose an allegiance with the Arbiter at the Threshold Sanctuary first.</div>');}
+  else{h+=`<div class="stats">Specialisations deepen what the Reach has taught you. Each one: +3% power, +2% max health, Umbral gear 5% stronger, your Umbral Familiar 25% stronger.</div>`;
+    for(let n=1;n<=4;n++){const S0=RXS_SPEC[n],done=X.spec>=n;h+=`<div class="jrow${done?' done':''}"><span class="jn">${done?'✔':n===X.spec+1?'•':'🔒'}</span><span style="flex:1"><b>${S0.n}</b> <span style="opacity:.7">· Lv ${S0.lv} · ${S0.keys} key${S0.keys>1?'s':''} · ${S0.marks} ◐</span></span></div>`;}
+    const c=rxsSpecCheck();if(c){h+=`<div class="h4" style="margin-top:8px">${c.S0.n}</div>`+c.L.map(([ok,t])=>`<div class="${ok?'up':'down'}">${ok?'✔':'✖'} ${esc(t)}</div>`).join('')+`<button class="sbtn${c.ok?'':' locked'}" data-act="rxsspec" style="margin-top:6px">🎓 Complete ${c.S0.n}</button>`;}
+    else h+='<div class="stats">All four specialisations complete.</div>';}
+  return h;}
+{const _or=openReach;openReach=function(tab){if(tab)RXP.tab=tab;const t=RXP.tab;_or.apply(this,arguments);const tb=pbody.querySelector('.tabs');
+  if(tb)for(const [k,n] of [['writ','🔘 Chips'],['spec','🎓 Specialisation']])tb.insertAdjacentHTML('beforeend',`<button data-act="rxtab" data-t="${k}" class="${t===k?'on':''}">${n}</button>`);
+  if(t==='writ'||t==='spec')pbody.insertAdjacentHTML('beforeend',rxsHtml(t));};}
+{const _s3=stage3Act;stage3Act=function(a,b){if(a==='rxswrit'){rxsHandIn();openReach('writ');return true;}if(a==='rxsspec'){rxsSpecDo();openReach('spec');return true;}return _s3(a,b);};}
+function rxsExports(){return {RXS_RANK,RXS_SPEC,rxs,rxsRank,rxsTitle,rxsHandIn,rxsSpecCheck,rxsSpecDo,rxsOnKill};}
+
+/* ================= Build EU (2026-12-14, Claude): Daily missions + Token Boards (AO daily missions, mission tokens, token boards) =================
+   - Daily missions: three orders a day at every 📟 terminal (new tab "☀ Daily missions" beside the mission board):
+     Cull (kill enemies near your level), Elite hunt (elites/rares/dyna) and Boss (any dungeon or dyna boss). Each pays XP,
+     credits and ✦ writs (the mission board's tokens); all three in a day add a bonus. They reset at 00:00 like the daily bonus.
+   - Token Boards: AO's back-slot token boards. The ✦ Writ exchange sells the next tier (1-10); each is a Back item at your
+     level with power, crit, health and evade growing with the tier. Buying tier n needs tier n-1 first (P.dly.tb remembers it).
+   State P.dly {v,day,have[3],done[3],bonus,tb} via a futureFields wrapper. */
+const DLY_VER=1,DLY_DEF=[
+  {k:'cull',n:'Cull the wilds',ic:'⚔️',need:20,d:'Defeat 20 enemies no more than 8 levels below you'},
+  {k:'elite',n:'Elite hunt',ic:'⭐',need:3,d:'Defeat 3 elites, rares or dyna bosses'},
+  {k:'boss',n:'Bring down a boss',ic:'💀',need:1,d:'Defeat any dungeon, raid or dyna boss near your level'}];
+const TB_COST=[0,8,12,18,25,35,48,64,85,110,140],TB_MAX=10;
+function normDly(o){o=o&&typeof o==='object'?o:{};const a=x=>[0,1,2].map(i=>Math.max(0,(Array.isArray(x)?x[i]:0)|0));
+  return {v:DLY_VER,day:Math.max(0,+o.day||0),have:a(o.have),done:a(o.done).map(x=>x?1:0),bonus:o.bonus?1:0,tb:clamp(o.tb|0,0,TB_MAX)};}
+{const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),{dly:normDly((s||{}).dly)});};}
+function dly(){if(!P.dly||P.dly.v!==DLY_VER)P.dly=normDly(P.dly);const d=periodStart(Date.now(),'day').getTime();const D=P.dly;
+  if(D.day!==d){D.day=d;D.have=[0,0,0];D.done=[0,0,0];D.bonus=0;}return D;}
+function dlyReward(){const L=P.level;return {xp:Math.round(xpNeed(L)*0.12),cr:20+L*15,w:4};}
+function dlyStep(i){const D=dly();if(D.done[i])return;D.have[i]=Math.min(DLY_DEF[i].need,D.have[i]+1);
+  if(D.have[i]>=DLY_DEF[i].need){D.done[i]=1;const r=dlyReward();gainXp(r.xp);P.credits+=r.cr;rmi().writs+=r.w;SFX.quest();
+    banner('☀ DAILY MISSION',DLY_DEF[i].n+' · +'+r.xp.toLocaleString()+' XP · +'+r.cr+'¢ · +'+r.w+' ✦');log('☀ Daily mission <b>'+DLY_DEF[i].n+'</b> done · +'+r.xp+' XP, +'+r.cr+'¢, +'+r.w+' ✦');
+    if(!D.bonus&&D.done.every(Boolean)){D.bonus=1;rmi().writs+=6;gainXp(r.xp);toast('☀ All three daily missions: +6 ✦ and bonus XP');}}
+  save();}
+function dlyOnKill(e){if(SIMP||SIMST||!e||e.ally||e.guard||e.vg||e.isShard||!P||P.dead)return;const lv=e.lv||1;
+  if(lv>=P.level-8)dlyStep(0);
+  if(e.elite||e.rare||(e.boss&&!DUN))dlyStep(1);
+  if(e.boss&&lv>=P.level-10)dlyStep(2);}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);if(e&&!was&&e.dead)try{dlyOnKill(e);}catch(x){}};}
+function dlyHtml(){const D=dly(),r=dlyReward();let h=`<div class="stats">Three daily missions, new every day at 00:00. Each pays ${r.xp.toLocaleString()} XP, ${r.cr}¢ and ${r.w} ✦; finish all three for +6 ✦ and bonus XP${D.bonus?' (✔ claimed today)':''}.</div>`;
+  DLY_DEF.forEach((m,i)=>{h+=`<div class="mis rmo"><span class="obadge${D.done[i]?' rmb':''}">${D.done[i]?'Done':'Daily'}</span> <b>${m.ic} ${m.n}</b><p>${m.d} · <b>${D.have[i]}/${m.need}</b></p></div>`;});
+  return h;}
+// terminal tab
+{const _rh=rmHead;rmHead=function(){const h=_rh.apply(this,arguments);return h.replace('<span class="rmw">',rmChip(RM.tab==='daily','rmtab','data-t="daily"','☀ Daily missions')+'<span class="rmw">');};}
+{const _ot=openTerminal;openTerminal=function(){if(RM.tab!=='daily')return _ot.apply(this,arguments);RM.remote=RM._rem||(panelOpen==='term'&&RM.remote);RM._rem=false;
+  openPanel(RM.remote?'🎲 MISSION BOARD':'COMBINE CONTRACT TERMINAL',rmHead()+dlyHtml(),'term');};}
+// token boards in the writ exchange
+function tbItem(t){const L=clamp(P.level,1,MAXLVL);const it=genX(L,'back',2);it.name='Contract Token Board · Tier '+t;it.tboard=t;
+  it.bonus=[{s:'power',v:t},{s:'crit',v:Math.ceil(t/2)},{s:'hp',v:Math.round(t*(6+L*0.6))},{s:'evade',v:Math.round(t*(2+L*0.4))}];it.value=10*t;return it;}
+RM_SHOP.push({id:'tboard',ic:'🎒',get n(){const t=Math.min(TB_MAX,dly().tb+1);return dly().tb>=TB_MAX?'Token Board (all tiers bought)':'Token Board · Tier '+t;},
+  get d(){return dly().tb>=TB_MAX?'You have bought every tier.':'A Back-slot board at your level: +power, +crit, +health, +evade, growing with the tier (AO token boards).';},
+  get w(){return dly().tb>=TB_MAX?9999:TB_COST[dly().tb+1];}});
+{const _rb=rmBuy;rmBuy=function(id){if(id!=='tboard')return _rb.apply(this,arguments);const D=dly(),r=rmi();if(D.tb>=TB_MAX){warn('You have every tier');return false;}
+  const t=D.tb+1,w=TB_COST[t];if(r.writs<w){warn('Need '+w+' ✦ writs');return false;}if(P.inv.length>=24){warn('Pack full');return false;}
+  r.writs-=w;D.tb=t;P.inv.push(tbItem(t));SFX.loot();toast('🎒 Token Board · Tier '+t);log('🎒 Bought <b>Contract Token Board · Tier '+t+'</b> (wear it in the Back slot)');save();return true;};}
+function dlyExports(){return {DLY_DEF,TB_COST,dly,dlyStep,dlyOnKill,dlyHtml,tbItem};}
+
+/* ================= Build EV (2026-12-14, Claude): Title levels + profession rank titles (AO TL1-7) =================
+   AO groups levels into Title Levels: TL1 1-14, TL2 15-49, TL3 50-99, TL4 100-149, TL5 150-189, TL6 190-204, TL7 205-220,
+   and every profession has a rank title for each. The HUD shows "Lv 120 · TL4"; reaching a TL unlocks that rank title in
+   P.titles, and the Journal gets a 🏅 Titles tab to pick which title shows under your name (rank titles, allegiance title,
+   arena titles and any title earned elsewhere). Old characters get every rank title up to their TL on load. */
+const TL_LV=[0,1,15,50,100,150,190,205];
+const tlOf=L=>{let t=1;for(let i=1;i<TL_LV.length;i++)if((L||1)>=TL_LV[i])t=i;return t;};
+const TL_RANK={
+  vanguard:['Recruit','Trooper','Sergeant','Lieutenant','Captain','Commander','Warlord'],
+  weaver:['Operative','Field Agent','Shadow Agent','Special Agent','Senior Agent','Master Spy','Phantom'],
+  mender:['Orderly','Field Medic','Surgeon','Physician','Chief Surgeon','Lifebinder','Saint of Mercy'],
+  flux:['Spark','Arc Adept','Fluxcaster','Lattice Mage','Archflux','Stormwright','Living Storm'],
+  runner:['Courier','Smuggler','Runner','Glint Dealer','Shadow Broker','Gridmaster','Ghost of the Glint'],
+  wright:['Tinker','Mechanic','Engineer','Dronesmith','Chief Engineer','Master Wright','Machine Lord'],
+  wild:['Wanderer','Tracker','Pathfinder','Wildheart','Beastcaller','Warden of the Wild','Primal'],
+  binder:['Novice Binder','Conjurer','Riftcaller','Summoner','Grand Summoner','Rift Lord','Archbinder'],
+  mind:['Dreamer','Mesmer','Mindweaver','Illusionist','Dreamlord','Master of Minds','Waking Dream'],
+  harm:['Squire','Sworn','Knight','Oathkeeper','Paladin','Lord Protector','Avatar of the Oath'],
+  exact:['Clerk','Assessor','Auditor','Exactor','High Exactor','Grand Tithe-master','Bane of Ledgers'],
+  fist:['Student','Brawler','Fighter','Ironpalm','Master','Grandmaster','Iron Sage'],
+  shade:['Cutthroat','Stalker','Nightblade','Veilblade','Shadowlord','Soul Reaver','Veil Incarnate'],
+  siege:['Grunt','Bruiser','Breacher','Siegebreaker','Juggernaut','Warbringer','Living Siege']};
+const tlRank=(prof,t)=>(TL_RANK[prof]||TL_RANK.vanguard)[clamp(t,1,7)-1];
+function tlGrant(quiet){if(!P||!P.prof)return;P.titles=P.titles||[];const T0=tlOf(P.level);let got=null;
+  for(let t=1;t<=T0;t++){const n=tlRank(P.prof,t);if(!P.titles.includes(n)){P.titles.push(n);got=n;}}
+  if(got&&!quiet){banner('🏅 TITLE LEVEL '+T0,'New title: «'+got+'» · pick it in 📜 Journal › 🏅 Titles');log('🏅 <b>Title Level '+T0+'</b> · new title «'+esc(got)+'»');}}
+{const _gx=gainXp;gainXp=function(){const L0=P.level;const r=_gx.apply(this,arguments);try{if(P.level!==L0&&tlOf(P.level)!==tlOf(L0))tlGrant(false);}catch(e){}return r;};}
+{const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{tlGrant(true);}catch(e){}return r;};}
+function tlTitlesHtml(){const T0=tlOf(P.level);const own=P.titles||[];let h=`<div class="stats">Title Level <b>TL${T0}</b> (AO's TL1-7: levels 1 / 15 / 50 / 100 / 150 / 190 / 205). Tap a title to show it under your name.</div>`;
+  h+=`<div class="h4">${esc(PROFS[P.prof]?PROFS[P.prof].name:'')} ranks</div>`+[1,2,3,4,5,6,7].map(t=>{const n=tlRank(P.prof,t),have=own.includes(n);
+    return `<div class="jrow${have?' done':''}"><span class="jn">${have?'🏅':'🔒'}</span><span style="flex:1"><b>TL${t}</b> · ${esc(n)} <span style="opacity:.7">· Lv ${TL_LV[t]}+</span></span>${have?`<button class="chip${P.title===n?' on':''}" data-act="tlshow" data-n="${esc(n)}">${P.title===n?'✔ Showing':'Show'}</button>`:''}</div>`;}).join('');
+  const rankSet=new Set(Object.values(TL_RANK).flat());const other=own.filter(n=>!rankSet.has(n));
+  if(typeof rxsTitle==='function'&&rxi().al){const n=rxsTitle();if(n!=='Unsworn')other.unshift(n);}
+  if(other.length)h+=`<div class="h4" style="margin-top:8px">Other titles</div><div class="chips">${[...new Set(other)].map(n=>`<button class="chip${P.title===n?' on':''}" data-act="tlshow" data-n="${esc(n)}">«${esc(n)}»</button>`).join('')}</div>`;
+  if(P.title)h+=`<button class="sbtn alt" data-act="tlshow" data-n="" style="margin-top:8px">Hide title</button>`;
+  return h;}
+{const _oj=openJournal;openJournal=function(tab){if(tab)jTab=tab;if(jTab!=='titles'){_oj.apply(this,arguments);const t=pbody.querySelector('.tabs');if(t)t.insertAdjacentHTML('beforeend','<button data-act="jtab" data-t="titles">🏅 Titles</button>');return;}
+  jTab='story';_oj();jTab='titles';const t=pbody.querySelector('.tabs');if(t){t.querySelectorAll('button').forEach(b=>b.classList.remove('on'));t.insertAdjacentHTML('beforeend','<button data-act="jtab" data-t="titles" class="on">🏅 Titles</button>');
+    while(t.nextSibling)t.nextSibling.remove();t.insertAdjacentHTML('afterend',tlTitlesHtml());}};}
+{const _s3=stage3Act;stage3Act=function(a,b){if(a==='tlshow'){const n=b.dataset.n;if(!n)P.title=null;else{P.titles=P.titles||[];if(!P.titles.includes(n))P.titles.push(n);P.title=P.title===n?null:n;}save();openJournal('titles');return true;}return _s3(a,b);};}
+function tlvExports(){return {TL_LV,TL_RANK,tlOf,tlRank,tlGrant,tlTitlesHtml};}
+
+/* ================= Build EW (2026-12-14, Claude): more AO tradeskill lines (🧪 Upgrades tab in 🛠 Tradeskills) =================
+   AO analogues, own names:
+   - Rebuilt Sempervyre (AO Rebuilt Perennium): a Sempervyre weapon + Rebuild Core + Stabiliser Flux -> QL 300 Rebuilt version.
+   - Weapon rails (AO crude / -000 / Mantis upgrades): three upgrade stages on any weapon, +6% damage and a bonus each.
+   - Veilcloth armour (AO Jobe armour tiers): Reach armour crafted at Tier 1, upgraded to Tier 2 and 3 with Veil Thread + Marks.
+   - Ancient bracers (AO Ancient Combat/Medical/Technical bracers): wrist pieces from Ancient Devices (Reach dungeon bosses).
+   - Blades of Dawn and Dusk (AO Sword of Dawn/Dusk): a melee blade from two Sunshards or two Duskshards + an Emberheart Core.
+   - Ofab requisitions (AO Ofab gear + Victory Points): bought in the ✦ Writ exchange a few levels below you, then raised to
+     your level here for ✦ writs (the same item keeps its name, stats regenerate at the new level).
+   New parts (🧰 parts bag): Rebuild Core / Stabiliser Flux / Veil Thread / Ancient Device / Sunshard / Duskshard, all from the Reach. */
+Object.assign(MATS,{reb_core:{n:'Rebuild Core',ic:'🔶'},reb_flux:{n:'Stabiliser Flux',ic:'🧪'},veilthr:{n:'Veil Thread',ic:'🧵'},
+  anc_dev:{n:'Ancient Device',ic:'🏺'},sunshard:{n:'Sunshard',ic:'🌞'},duskshard:{n:'Duskshard',ic:'🌘'}});
+const UP_RAIL=['','Crude Rail','Refined Rail','Masterwork Rail'],UP_RAILB=['','crit','power','aspd'];
+const UP_BRACER={combat:{n:'Ancient Combat Bracer',bon:L=>[['power',3+Math.round(L/30)],['wpn',6+L],['crit',2]]},medical:{n:'Ancient Medical Bracer',bon:L=>[['treat',6+L],['faid',4+L*0.8],['hp',Math.round(10+L*2)]]},
+  technical:{n:'Ancient Technical Bracer',bon:L=>[['fab',6+L],['ia',6+L],['bne',4+L*0.6]]}};
+const UP_VEIL=['head','armor','hands','legs','feet'];
+// regenerate a gear item's stats at level L, keeping its identity
+function upRegen(it,L,rIdx){const g=genItem(L,it.slot==='weapon'?'weapon':it.slot,rIdx==null?it.r:rIdx,it.slot==='weapon'?{wt:it.wt}:{fam:it.fam});
+  it.lvl=L;it.r=g.r;if(g.dmg)it.dmg=g.dmg;if(g.armor)it.armor=g.armor;it.req=g.req;it.bonus=g.bonus;it.value=g.value;if(it.ql)it.ql=L*5;return it;}
+const UPR=[
+  {id:'rebuild',n:'Rebuild a Sempervyre weapon',ic:'🔶',d:'QL 300 Rebuilt version: level 220, 10% more damage than the original line, one more bonus (AO Rebuilt Perennium).',
+    tgt:it=>it.per&&!it.reb,mats:[['reb_core',1],['reb_flux',1]],sk:'fab',req:()=>fabReq(1100),
+    apply:it=>{const k=PER_WPN[it.per].k*1.1;upRegen(it,220,3);it.dmg=Math.round(it.dmg*k);it.reb=1;it.ql=1100;it.name='Rebuilt '+PER_WPN[it.per].n;
+      for(const [s,v] of PER_WPN[it.per].bon)it.bonus.push({s,v:v+2});it.bonus.push({s:'power',v:6});return it.name;}},
+  {id:'rail',n:'Weapon rail upgrade',ic:'🔩',d:'Three stages on any weapon (Crude → Refined → Masterwork): +6% damage each, plus crit, power, then attack speed.',
+    tgt:it=>it.kind==='gear'&&it.slot==='weapon'&&(it.rail|0)<3,mats:it=>[[['scrap',2]],[['scrap',2],['circuit',2]],[['circuit',2],['core',1]]][(it&&it.rail)|0],sk:'fab',req:it=>fabReq(itemQL(it))+10*((it.rail|0)+1),q80:true,
+    apply:it=>{const s=(it.rail|0)+1;it.rail=s;it.dmg=Math.round(it.dmg*1.06)+1;const b=UP_RAILB[s],v=b==='aspd'?3:b==='crit'?2:3;const x=it.bonus.find(q=>q.s===b);if(x)x.v+=v;else it.bonus.push({s:b,v});return UP_RAIL[s]+' on '+it.name;}},
+  {id:'veil1',n:'Veilcloth armour · Tier 1',ic:'🧵',d:'A piece of Reach armour (pick the slot below) at your level, Rare. Upgrade it to Tier 2 and 3 (AO Jobe armour).',
+    make:true,lv:150,mats:[['veilthr',4],['ore',3]],marks:40,sk:'fab',req:()=>fabReq(P.level*5)-80,
+    apply:()=>{const s=UPC.slot;const it=genItem(P.level,s,2,{fam:PROF_FAM[P.prof]});it.veil=1;it.name='Veilcloth '+SLOTN[s]+' (T1)';it.bonus.push({s:'nres',v:Math.round(5+P.level*0.3)});P.inv.push(it);return it.name;}},
+  {id:'veilup',n:'Veilcloth armour · upgrade tier',ic:'🧵',d:'Tier 1 → 2 → 3: regenerates the piece at your level one rarity higher, keeping its Veilcloth bonus.',
+    tgt:it=>it.veil&&it.veil<3,mats:it=>[['veilthr',it&&it.veil===2?10:6]],marks:it=>it&&it.veil===2?160:80,sk:'fab',req:it=>fabReq(P.level*5)-40+(it&&it.veil===2?60:0),
+    apply:it=>{const t=it.veil+1,nr=it.bonus.find(b=>b.s==='nres');upRegen(it,P.level,Math.min(3,(it.r|0)+1));it.veil=t;it.bonus.push({s:'nres',v:Math.round((nr?nr.v:5)*1.4)});if(t===3)it.bonus.push({s:'dr',v:2});it.name='Veilcloth '+SLOTN[it.slot]+' (T'+t+')';return it.name;}},
+  {id:'bracer',n:'Ancient bracer',ic:'🏺',d:'A wrist piece from an Ancient Device: Combat (weapon skill, power, crit), Medical (Treatment, First Aid, health) or Technical (tradeskills). Pick the kind below.',
+    make:true,lv:150,mats:[['anc_dev',1],['circuit',2]],sk:'fab',req:()=>fabReq(P.level*5)-60,
+    apply:()=>{const B=UP_BRACER[UPC.bracer];const it=genX(P.level,'rwrist',3);it.name=B.n;it.anc=UPC.bracer;it.bonus=B.bon(P.level).map(([s,v])=>({s,v:Math.round(v)}));P.inv.push(it);return it.name;}},
+  {id:'dawn',n:'Blade of Dawn',ic:'🌞',d:'Epic blade at your level with +power and healing on hit feel: +health and +crit (AO Sword of Dawn).',
+    make:true,lv:150,mats:[['sunshard',2],['core',1]],sk:'fab',req:()=>fabReq(P.level*5)-40,
+    apply:()=>{const it=genItem(P.level,'weapon',3,{wt:'blade'});it.dmg=Math.round(it.dmg*1.2);it.name='Blade of Dawn';it.bonus.push({s:'hp',v:Math.round(20+P.level*2)},{s:'crit',v:4});P.inv.push(it);return it.name;}},
+  {id:'dusk',n:'Blade of Dusk',ic:'🌘',d:'Epic blade at your level with +power and +crit (AO Sword of Dusk).',
+    make:true,lv:150,mats:[['duskshard',2],['core',1]],sk:'fab',req:()=>fabReq(P.level*5)-40,
+    apply:()=>{const it=genItem(P.level,'weapon',3,{wt:'blade'});it.dmg=Math.round(it.dmg*1.22);it.name='Blade of Dusk';it.bonus.push({s:'power',v:6},{s:'crit',v:5});P.inv.push(it);return it.name;}},
+  {id:'ofab',n:'Raise an Ofab requisition',ic:'🎖️',d:'Raise an Ofab item (bought in the ✦ Writ exchange) to your level. Costs ✦ writs: 2 per level gained.',
+    tgt:it=>it.ofab&&it.lvl<P.level,mats:[],writs:it=>it?2*(P.level-it.lvl):0,sk:null,
+    apply:it=>{upRegen(it,P.level);return it.name+' → level '+P.level;}}];
+const UPC={rec:'rebuild',tgt:null,slot:'armor',bracer:'combat'};
+const upMats=(r,it)=>typeof r.mats==='function'?r.mats(it):r.mats;
+function upCheck(){const r=UPR.find(x=>x.id===UPC.rec)||UPR[0];const out={r,lines:[],ok:true,use:[]};const line=(ok,t)=>{out.lines.push([ok,t]);if(!ok)out.ok=false;};let it=null;
+  if(r.tgt){it=findItem(UPC.tgt);if(!it||!r.tgt(it)){out.ok=false;out.pick=true;return out;}out.it=it;}
+  if(r.lv)line(P.level>=r.lv,'Level '+r.lv+' (you are '+P.level+')');
+  const minq=r.q80&&it?Math.round(itemQL(it)*0.8):1;
+  for(const [mt,n] of upMats(r,it)){const h=bag().filter(o=>o.kind==='mat'&&o.mt===mt&&o.ql>=minq).reduce((a,o)=>a+o.n,0);out.use.push([mt,n,minq]);line(h>=n,n+'× '+MATS[mt].ic+' '+MATS[mt].n+(minq>1?' QL '+minq+'+':'')+' <span style="opacity:.75">(you have '+h+')</span>');}
+  const mk=typeof r.marks==='function'?r.marks(it):r.marks;if(mk){out.marks=mk;line(rxi().marks>=mk,mk+' ◐ Umbral Marks (you hold '+rxi().marks+')');}
+  const wr=r.writs?r.writs(it):0;if(wr){out.writs=wr;line(rmi().writs>=wr,wr+' ✦ writs (you hold '+rmi().writs+')');}
+  if(r.sk){const R=Math.max(1,r.req(it)),h=eff(r.sk);line(h>=R,'Fabrication '+R+' <span style="opacity:.75">(you have '+h+')</span>'+(h<R?' · <b>need '+(R-h)+' more</b>':''));}
+  if(r.make)line(P.inv.length<24,'Free pack slot');
+  return out;}
+function upDo(){const c=upCheck();if(!c.ok){warn(c.pick?'Pick an item first':'Requirements not met');return false;}
+  for(const [mt,n,minq] of c.use)rmMatTake(mt,minq,n);if(c.marks)rxi().marks-=c.marks;if(c.writs)rmi().writs-=c.writs;
+  const msg=c.r.apply(c.it);calcStats();SFX.loot();toast('🧪 '+msg);log('🧪 Upgrades: <b>'+esc(msg)+'</b>');save();return true;}
+function upHtml(){const c=upCheck(),r=c.r;
+  const left=UPR.map(x=>`<button class="item${x.id===r.id?' sel':''}" data-act="uprec" data-r="${x.id}"><span class="ico">${x.ic}</span><span><div class="nm">${esc(x.n)}</div></span></button>`).join('')+
+    `<div class="stats" style="opacity:.8;margin-top:6px">Rebuild Cores and Ancient Devices drop from Reach dungeon bosses and dynas; Stabiliser Flux, Veil Thread, Sunshards and Duskshards from Reach enemies.</div>`;
+  let right=`<div class="mis"><b>${r.ic} ${esc(r.n)}</b><p>${esc(r.d)}</p>`;
+  if(r.tgt){const L=[...Object.values(P.eq).filter(Boolean),...P.inv].filter(r.tgt);right+=`<div class="h4">Choose an item</div>`+(L.map(it=>itemRow(it,`<span class="pr" style="color:#cfcfcf">QL ${itemQL(it)}${isEquipped(it)?' · worn':''}</span>`,it.id===UPC.tgt,'uptgt')).join('')||'<div style="opacity:.6">No suitable items.</div>');}
+  if(r.id==='veil1')right+=`<div class="h4">Slot</div><div class="chips">${UP_VEIL.map(s=>`<button class="chip${s===UPC.slot?' on':''}" data-act="upslot" data-s="${s}">${SLOTN[s]}</button>`).join('')}</div>`;
+  if(r.id==='bracer')right+=`<div class="h4">Kind</div><div class="chips">${Object.keys(UP_BRACER).map(k=>`<button class="chip${k===UPC.bracer?' on':''}" data-act="upbr" data-k="${k}">${UP_BRACER[k].n.replace('Ancient ','').replace(' Bracer','')}</button>`).join('')}</div>`;
+  if(!c.pick)right+=`<div class="h4" style="margin-top:8px">Requirements</div>${c.lines.map(l=>rqLine(l[0],l[1])).join('')}<button class="sbtn${c.ok?'':' locked'}" data-act="updo" style="margin-top:8px">${c.ok?'Make':'Requirements not met'}</button>`;
+  return `<div class="cols"><div><div class="h4">Upgrades</div>${left}</div><div>${right}</div></div>`;}
+{const _oc=openCraft;openCraft=function(tab){if(tab)CR.tab=tab;if(CR.tab!=='up'){_oc.apply(this,arguments);const t=pbody.querySelector('.ctabs');if(t&&!t.querySelector('[data-t="up"]'))upTabBtn(t,false);return;}
+  CR.tab='bag';_oc();CR.tab='up';CR.lastTab='up';const t=pbody.querySelector('.ctabs');if(t){t.querySelectorAll('button').forEach(b=>b.classList.remove('on'));const ex=t.querySelector('[data-t="up"]');if(ex)ex.classList.add('on');else upTabBtn(t,true);
+    while(t.nextSibling)t.nextSibling.remove();t.insertAdjacentHTML('afterend',upHtml());}};}
+function upTabBtn(t,on){const h='<button data-act="ctab" data-t="up"'+(on?' class="on"':'')+'>🧪 Upgrades</button>';const rk=t.querySelector('.ctabr');if(rk)rk.insertAdjacentHTML('beforebegin',h);else t.insertAdjacentHTML('beforeend',h);}
+{const _s3=stage3Act;stage3Act=function(a,b){const D=b.dataset;
+  if(a==='uprec'){UPC.rec=D.r;UPC.tgt=null;openCraft('up');return true;}if(a==='uptgt'){UPC.tgt=D.id;openCraft('up');return true;}
+  if(a==='upslot'){UPC.slot=D.s;openCraft('up');return true;}if(a==='upbr'){UPC.bracer=D.k;openCraft('up');return true;}
+  if(a==='updo'){upDo();openCraft('up');return true;}return _s3(a,b);};}
+// Reach drops
+function upOnKill(e){if(SIMP||SIMST||!e||e.ally||e.guard||!(typeof rxsInReach==='function'&&rxsInReach()))return;const q=clamp(Math.round((e.lv||150)*5),1,IMPQL_MAX());const add=(mt,n)=>{bagAdd({kind:'mat',mt,ql:q},n||1);log(MATS[mt].ic+' <b>'+esc(MATS[mt].n)+'</b> · 🛠 Tradeskills › 🧪 Upgrades');};
+  if(e.boss||e.rxKind){if(Math.random()<0.5)add('reb_core');if(Math.random()<0.4)add('anc_dev');if(Math.random()<0.5)add(Math.random()<0.5?'sunshard':'duskshard');}
+  else{if(Math.random()<0.08)add('veilthr');if(Math.random()<0.03)add('reb_flux');if(Math.random()<0.02)add(Math.random()<0.5?'sunshard':'duskshard');}}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);if(e&&!was&&e.dead)try{upOnKill(e);}catch(x){}};}
+// Ofab requisitions in the ✦ Writ exchange
+RM_SHOP.push({id:'ofab',ic:'🎖️',n:'Ofab requisition',d:'A Rare Ofab weapon or armour piece 5 levels below you. Raise it to your level later in 🛠 Tradeskills › 🧪 Upgrades for ✦ writs (AO Ofab gear).',w:12});
+{const _rb=rmBuy;rmBuy=function(id){if(id!=='ofab')return _rb.apply(this,arguments);const r=rmi();if(r.writs<12){warn('Need 12 ✦ writs');return false;}if(P.inv.length>=24){warn('Pack full');return false;}
+  const L=Math.max(1,P.level-5),w=Math.random()<0.4;const it=genItem(L,w?'weapon':pick(ASLOTS),2,w?{wt:PROF_WT[P.prof]}:{fam:PROF_FAM[P.prof]});it.ofab=1;it.name='Ofab '+it.name;P.inv.push(it);r.writs-=12;SFX.loot();toast('🎖️ '+it.name);save();return true;};}
+function upExports(){return {UPR,UPC,upCheck,upDo,upHtml,upRegen,upOnKill};}
+
+/* ================= Build EX (2026-12-14, Claude): Lost Eden extras: Victory Points, Attunement Devices, mechs, air and orbital strikes =================
+   From the ao-universe.com Lost Eden guides, own names where it matters:
+   - Victory Points (VP): invasion wins (+60), repelled tower assaults (+40), invasion enemies (+1 each).
+   - Attunement Devices (AO: 200 VP each, bought at level 1, upgraded to 2/3 with global research + character level): seven
+     permanent devices (Combat, Defence, Health, Medical, Weave, Offence, Tradeskill). Upgrade 2 needs Lv 100 and 10 research
+     ranks, upgrade 3 needs Lv 180 and 30 research ranks, 300 / 600 VP. Bonuses are AO's numbers.
+   - Mechs (AO's mechanized vehicles): Personal / Scout / Assault frames unlocked with VP; summoned outside towns and dungeons
+     (12 s), they stay until you climb out; 5 min before you can board again. Big health, armour and power, no healing.
+   - Air and orbital strikes (AO: org-owned city + 1000 VP Laser Tagging Device): needs your org city (City Controller tier 1+)
+     and the Tagger. Airstrike (12 m, 2 s warning) or Orbital Bombardment (18 m, 4 s) at your target; 15 min shared lockout.
+   State P.le {v,vp,att{},mech{},tag,mcd,scd,on} via a futureFields wrapper. Panel: ⋯ menu entry "🛰 Lost Eden" (openLE). */
+const LE_VER=1;
+const LE_ATT={
+  combat:{n:'Combat Attunement',ic:'⚔️',b:[{wpn:10,ranged:10,melee:10},{wpn:30,ranged:30,melee:30},{wpn:75,ranged:75,melee:75}],d:'+combat skills'},
+  defense:{n:'Defence Attunement',ic:'🛡️',b:[{evade:10,dr:1},{evade:50,dr:2},{evade:100,dr:4}],d:'+evades, damage reduction'},
+  health:{n:'Health Attunement',ic:'❤️',b:[{hp:150,str:5,agi:5,sta:5,int:5,psy:5,sen:5,body:5,pool:5},{hp:500,str:15,agi:15,sta:15,int:15,psy:15,sen:15,body:15,pool:15},{hp:1000,str:25,agi:25,sta:25,int:25,psy:25,sen:25,body:25,pool:25}],d:'+health, all attributes, Body Dev, energy pool'},
+  medical:{n:'Medical Attunement',ic:'🩺',b:[{treat:10,faid:10},{treat:50,faid:50},{treat:100,faid:100}],d:'+Treatment, +First Aid'},
+  weave:{n:'Weave Attunement',ic:'🌀',b:[{weave:10},{weave:30},{weave:75}],d:'+Weave Craft'},
+  offense:{n:'Offence Attunement',ic:'💥',b:[{power:1},{power:4},{power:6}],d:'+power'},
+  trade:{n:'Tradeskill Attunement',ic:'🛠️',b:[{fab:10,ia:10,bne:10},{fab:40,ia:40,bne:40},{fab:60,ia:60,bne:60}],d:'+Fabrication, Implant Assembly, B&E'}};
+const LE_ATT_UP=[null,{cost:200},{cost:300,lv:100,rs:10},{cost:600,lv:180,rs:30}];
+const LE_MECH={
+  personal:{n:'Personal Mech',ic:'🤖',vp:300,hp:2.2,ar:1.5,pw:20,run:0,d:'Decent speed, light armour, good guns'},
+  scout:{n:'Scout Mech',ic:'🦿',vp:500,hp:2.0,ar:1.7,pw:15,run:25,d:'Fastest, medium armour, lighter guns'},
+  assault:{n:'Assault Mech',ic:'🦾',vp:800,hp:3.0,ar:2.2,pw:35,run:-15,d:'Slowest, toughest, most firepower'}};
+const LE_STRIKE={air:{n:'Airstrike',ic:'✈️',r:12,warn:2,k:5,col:0xffb347},orb:{n:'Orbital Bombardment',ic:'🛰️',r:18,warn:4,k:8,col:0x7ad8ff}};
+function normLE(o){o=o&&typeof o==='object'?o:{};const att={},mech={};for(const k in LE_ATT)if(o.att&&o.att[k])att[k]=clamp(o.att[k]|0,0,3);for(const k in LE_MECH)if(o.mech&&o.mech[k])mech[k]=1;
+  return {v:LE_VER,vp:Math.max(0,o.vp|0),att,mech,tag:!!o.tag,mcd:+o.mcd||0,scd:+o.scd||0,on:null};}
+function le(c){c=c||P;if(!c.le||c.le.v!==LE_VER)c.le=normLE(c.le);return c.le;}
+{const _ff=futureFields;futureFields=function(s){const L=normLE((s||{}).le);return Object.assign(_ff.apply(this,arguments),{le:L});};}
+function leVP(n,why){if(!(n>0))return;le().vp+=n;if(why)log('🎖 <b>+'+n+' Victory Points</b> ('+esc(why)+') · '+le().vp+' held');}
+// earning
+{const _ie=invEnd;invEnd=function(won){const r=_ie.apply(this,arguments);try{if(won&&!SIMST)leVP(60,'invasion repelled');}catch(e){}return r;};}
+{const _ea=endAssault;endAssault=function(res){const r=_ea.apply(this,arguments);try{if(res==='repelled'&&!SIMST)leVP(40,'tower held');}catch(e){}return r;};}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);try{if(e&&!was&&e.dead&&e.inv&&!SIMST)le().vp++;}catch(x){}};}
+// stats: attunements + mech
+const rschTotal=()=>RSCH_KEYS.reduce((a,k)=>a+rschRank(k),0);
+{const _sf=statsFor;statsFor=function(c){const s=_sf.apply(this,arguments);const L=c&&c.le;if(!L)return s;s.E=s.E||{};
+  for(const k in L.att){const lv=L.att[k];if(!lv)continue;const B=LE_ATT[k].b[lv-1];for(const st in B){const v=B[st];
+    if(st==='hp')s.maxHp=Math.round(s.maxHp+v);else if(st==='dr')s.dr=Math.min(60,(s.dr||0)+v);else if(st==='power')s.power=(s.power||0)+v;else s.E[st]=(s.E[st]||0)+v;}}
+  const M=L.on&&LE_MECH[L.on];if(M){s.maxHp=Math.round(s.maxHp*M.hp);if(s.armor)s.armor=Math.round(s.armor*M.ar);s.power=(s.power||0)+M.pw;if(M.run)s.E.run=(s.E.run||0)+M.run;}
+  return s;};}
+// mech piloting
+let LEM=null;// {g} visual
+function leMechVis(on){if(LEM){scene.remove(LEM.g);LEM=null;}if(!on||SIMP)return;const g=new THREE.Group();const M=MB(0x5a6470),A=MB(0xffb347);
+  part(g,geoBox,M,0,2.2,0,1.6,1.1,1.2);part(g,geoBox,A,0,2.4,0.62,0.9,0.3,0.06);for(const sx of [-0.55,0.55]){part(g,geoBox,M,sx,1.0,0,0.38,1.6,0.5);part(g,geoBox,M,sx*1.6,2.3,0.3,0.3,0.3,1.2);}
+  scene.add(g);LEM={g};}
+function leCanSummon(){if(DUN||FLAT)return 'Not inside dungeons or instances';const g=regionAt(P.pos.x,P.pos.z);if(g.id==='town'||OUTPOSTS.some(o=>o.id===g.id))return 'Not inside towns or outposts';if(P.dead)return 'You are dead';return null;}
+function leMechSummon(k){const L=le(),M=LE_MECH[k];if(!M||!L.mech[k]){warn('Unlock that mech first');return false;}if(L.on){warn('Already piloting a mech');return false;}
+  const why=leCanSummon();if(why){warn(why);return false;}if(Date.now()<L.mcd){warn('You can board a mech again in '+Math.ceil((L.mcd-Date.now())/1000)+'s');return false;}
+  if(P.mount)dismount();startCast(M.ic+' '+M.n,12,()=>{L.on=k;calcStats();P.hp=S.maxHp;leMechVis(true);SFX.level();banner(M.ic+' '+M.n.toUpperCase(),'Piloting · climb out from 🛰 Lost Eden');save();},{still:true});closePanel();return true;}
+function leMechLeave(dead){const L=le();if(!L.on)return;const M=LE_MECH[L.on];L.on=null;L.mcd=Date.now()+5*60e3;calcStats();P.hp=Math.min(P.hp,S.maxHp);leMechVis(false);
+  log(M.ic+' '+(dead?'Your <b>'+M.n+'</b> was destroyed':'You climb out of the <b>'+M.n+'</b>')+' · 5 min before you can board again');save();}
+{const _hp=healPlayer;healPlayer=function(v){if(P&&P.le&&P.le.on)return 0;return _hp.apply(this,arguments);};}
+{const _pd=playerDie;playerDie=function(){if(P&&P.le&&P.le.on){leMechLeave(true);}return _pd.apply(this,arguments);};}
+function leTick(){if(!LEM||!P)return;LEM.g.position.set(P.pos.x,P.pos.y,P.pos.z);LEM.g.rotation.y=P.rotY||0;if((DUN||FLAT)&&P.le&&P.le.on)leMechLeave(false);}
+{const _up=updProfK;updProfK=function(dt){const r=_up.apply(this,arguments);try{leTick();}catch(e){}return r;};}
+// strikes
+function leStrikeOk(){const L=le();if(!L.tag)return 'Buy the Laser Tagging Device first';let o=null;try{o=orgLoad();}catch(e){}if(!o||!o.t||!(o.t.ctrl>0))return 'Your org needs a city (City Controller tier 1+)';
+  if(Date.now()<L.scd)return 'Strike lockout: '+Math.ceil((L.scd-Date.now())/60000)+' min';const e=validTarget();if(!e||e.dead)return 'Target an enemy first';return null;}
+function leStrike(k){const why=leStrikeOk();if(why){warn(why);return false;}const S0=LE_STRIKE[k],e=validTarget(),x=e.pos.x,z=e.pos.z,L=le();L.scd=Date.now()+15*60e3;
+  ringFx(x,z,S0.col,S0.r,S0.warn);banner(S0.ic+' '+S0.n.toUpperCase(),'Impact in '+S0.warn+' s');closePanel();save();
+  setTimeout(()=>{try{let n=0;for(const q of enemies.slice())if(!q.dead&&!q.ally&&Math.hypot(q.pos.x-x,q.pos.z-z)<S0.r){dmgEnemy(q,S0.k*((basicAb().mult)||1));n++;}
+    ringFx(x,z,0xffffff,S0.r,0.6);SFX.level&&SFX.level();log(S0.ic+' <b>'+S0.n+'</b> hit '+n+' enem'+(n===1?'y':'ies'));}catch(err){}},S0.warn*1000);return true;}
+// purchases
+function leBuyAtt(k){const L=le(),cur=L.att[k]|0,U=LE_ATT_UP[cur+1];if(!U){warn('Already at level 3');return false;}
+  if(U.lv&&P.level<U.lv){warn('Needs level '+U.lv);return false;}if(U.rs&&rschTotal()<U.rs){warn('Needs '+U.rs+' research ranks');return false;}if(L.vp<U.cost){warn('Needs '+U.cost+' VP');return false;}
+  L.vp-=U.cost;L.att[k]=cur+1;calcStats();SFX.level();toast(LE_ATT[k].ic+' '+LE_ATT[k].n+' level '+(cur+1));save();return true;}
+function leBuyMech(k){const L=le(),M=LE_MECH[k];if(L.mech[k])return false;if(L.vp<M.vp){warn('Needs '+M.vp+' VP');return false;}L.vp-=M.vp;L.mech[k]=1;SFX.level();toast(M.ic+' '+M.n+' unlocked');save();return true;}
+function leBuyTag(){const L=le();if(L.tag)return false;if(L.vp<1000){warn('Needs 1000 VP');return false;}L.vp-=1000;L.tag=true;SFX.level();toast('🛰 Laser Tagging Device');save();return true;}
+function openLE(){const L=le();let h=`<div class="stats">🎖 <b>${L.vp}</b> Victory Points · from invasion wins (+60), tower assaults you hold (+40) and invasion enemies (+1). Research ranks: ${rschTotal()}.</div>`;
+  h+=`<div class="h4">Attunement Devices (permanent)</div>`+Object.keys(LE_ATT).map(k=>{const A=LE_ATT[k],lv=L.att[k]|0,U=LE_ATT_UP[lv+1],B=lv?A.b[lv-1]:null;
+    return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;cursor:default"><div>${A.ic} <b>${A.n}</b> <small>level ${lv}/3 · ${esc(A.d)}${B?' · now '+Object.entries(B).map(([s,v])=>'+'+v+' '+(STATN[s]||s)).join(', '):''}</small>${U?`<br><small style="opacity:.75">Next: ${U.cost} VP${U.lv?' · Lv '+U.lv:''}${U.rs?' · '+U.rs+' research ranks':''}</small>`:''}</div>${U?`<button class="sbtn" data-act="leatt" data-k="${k}">${lv?'Upgrade':'Buy'}</button>`:''}</div>`;}).join('');
+  h+=`<div class="h4" style="margin-top:8px">Mechs</div>`+(L.on?`<button class="sbtn" data-act="leout">Climb out of the ${LE_MECH[L.on].n}</button>`:'')+Object.keys(LE_MECH).map(k=>{const M=LE_MECH[k];
+    return `<div class="item" style="display:flex;justify-content:space-between;align-items:center;cursor:default"><div>${M.ic} <b>${M.n}</b> <small>${esc(M.d)} · ×${M.hp} health, ×${M.ar} armour, +${M.pw}% power</small></div>${L.mech[k]?`<button class="sbtn" data-act="lemech" data-k="${k}">Summon</button>`:`<button class="sbtn alt" data-act="lebuym" data-k="${k}">${M.vp} VP</button>`}</div>`;}).join('')+
+    `<div class="stats" style="opacity:.8">Summoning takes 12 s and only works outside towns, outposts and dungeons. Mechs can't be healed; if yours is destroyed you climb out alive. 5 min wait after leaving one.</div>`;
+  h+=`<div class="h4" style="margin-top:8px">Air and orbital strikes</div>`+(L.tag?Object.keys(LE_STRIKE).map(k=>`<button class="sbtn" data-act="lestrike" data-k="${k}" style="margin:2px">${LE_STRIKE[k].ic} ${LE_STRIKE[k].n} (${LE_STRIKE[k].r} m)</button>`).join('')+`<div class="stats" style="opacity:.8">At your current target. Needs your org city. 15 min lockout shared by both.${Date.now()<L.scd?' Ready in '+Math.ceil((L.scd-Date.now())/60000)+' min.':''}</div>`
+    :`<button class="sbtn alt" data-act="letag">Laser Tagging Device · 1000 VP</button>`);
+  openPanel('🛰 LOST EDEN',h,'le');}
+{const _s3=stage3Act;stage3Act=function(a,b){const D=b.dataset;
+  if(a==='leatt'){leBuyAtt(D.k);openLE();return true;}if(a==='lebuym'){leBuyMech(D.k);openLE();return true;}if(a==='lemech'){leMechSummon(D.k);return true;}
+  if(a==='leout'){leMechLeave(false);openLE();return true;}if(a==='letag'){leBuyTag();openLE();return true;}if(a==='lestrike'){leStrike(D.k);return true;}if(a==='openle'){openLE();return true;}return _s3(a,b);};}
+// ⋯ menu entry
+function menuAdd(id,label,fn){try{const m=document.getElementById('moreDrop');if(!m||document.getElementById(id.slice(1)))return;const b=document.createElement('button');b.className='mdi';b.id=id.slice(1);b.textContent=label;m.appendChild(b);btn(id,fn);}catch(e){}}
+menuAdd('#bLE','🛰 Lost Eden',()=>openLE());
+function leExports(){return {LE_ATT,LE_MECH,LE_STRIKE,le,leVP,openLE,leBuyAtt,leBuyMech,leBuyTag,leMechSummon,leMechLeave,leStrike,leStrikeOk,rschTotal};}
+
+/* ================= Build EY (2026-12-14, Claude): Legacy of Xan: Outzones, Alpha symbiants, Xan belts, Orbital Suite =================
+   - Outzones (AO LoX outzones, level 205+ instanced playfields): from 🌑 Reach › 🌐 Outzones (Lv 205+, Specialisation II) you
+     can enter any Reach zone as its Outzone: the zone's camps scale to Lv 205-220 while you are there. Outzone kills drop
+     Alpha symbiants and Xan Belt Components.
+   - Alpha symbiants (AO LoX Alpha symbiants): an Alpha version of a symbiant line, Ascendant, about 35% stronger, QL 300 at 220.
+   - Xan Triple Belt (AO Xan belt upgrades): 🛠 Tradeskills › 🧪 Upgrades turns a Matrix Belt + 3 Xan Belt Components into a
+     Xan Triple Belt (every chip socket, +60% matrix).
+   - Orbital Suite (AO LoX orbital apartments): a fourth apartment tier at level 205. */
+Object.assign(MATS,{xanpart:{n:'Xan Belt Component',ic:'🔗'}});
+APT_TIERS.push({n:'Orbital Suite',cr:150000,wr:60,lvl:205,troph:18,d:'A suite on the Combine orbital ring (AO Legacy of Xan orbital apartments): +4 trophy plaques.'});
+const OZ={pending:null,zone:null,lv0:null};
+const ozLv=Z=>[Math.max(205,Math.min(215,Z.lv[0]+25)),220];
+function ozCan(){if(P.level<205)return 'Outzones open at level 205';if((rxs().spec|0)<2)return 'Outzones need Specialisation II';return null;}
+function ozRestore(){if(!OZ.zone)return;const Z=RXZ[OZ.zone];if(Z&&OZ.lv0)Z.lv=OZ.lv0;OZ.zone=null;OZ.lv0=null;}
+const ozActive=()=>!!(OZ.zone&&DUN&&DUN.reach===OZ.zone);
+{const _re=rxEnter;rxEnter=function(zid,at){ozRestore();if(OZ.pending!==zid){OZ.pending=null;return _re.apply(this,arguments);}OZ.pending=null;
+  const Z=RXZ[zid];if(!Z)return false;const why=ozCan();if(why){warn(why);return false;}OZ.lv0=Z.lv;Z.lv=ozLv(Z);OZ.zone=zid;
+  const r=_re.apply(this,arguments);if(!r){ozRestore();return r;}banner('🌐 OUTZONE · '+Z.name.toUpperCase(),'Lv '+Z.lv[0]+'-220 · Alpha symbiants and Xan Belt Components drop here');return r;};}
+{const _up=updProfK;updProfK=function(dt){const r=_up.apply(this,arguments);try{if(OZ.zone&&!(DUN&&DUN.reach===OZ.zone))ozRestore();}catch(e){}return r;};}
+function genAlpha(lv,slot){const it=symGive(Math.min(MAXLVL,lv),symLineFor(P.prof),slot);it.r=ASC;it.alpha=1;it.bonus=it.bonus.map(b=>({s:b.s,v:Math.max(1,Math.round(b.v*1.35))}));
+  it.name=it.name.replace(' Symbiant',' Alpha Symbiant');it.value=Math.round(it.value*1.6);return it;}
+function ozOnKill(e){if(SIMP||SIMST||!e||e.ally||e.guard||!ozActive())return;const lv=e.lv||210;
+  if(Math.random()<((e.boss||e.rxKind)?0.3:0.02)){const it=genAlpha(lv);dropLoot(e.pos.x,e.pos.z,it);log('🧬 An <b>Alpha symbiant</b> dropped');}
+  if(Math.random()<((e.boss||e.rxKind)?0.6:0.05)){bagAdd({kind:'mat',mt:'xanpart',ql:clamp(lv*5,1,IMPQL_MAX())},1);log('🔗 <b>Xan Belt Component</b> · 🛠 Tradeskills › 🧪 Upgrades');}}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);if(e&&!was&&e.dead)try{ozOnKill(e);}catch(x){}};}
+UPR.push({id:'xanbelt',n:'Xan Triple Belt',ic:'🔗',d:'Turn a Matrix Belt into a Xan Triple Belt: every chip socket open and +60% matrix (AO Xan belt upgrades). Chips stay in it.',
+  tgt:it=>it.kind==='belt'&&!it.xan,mats:[['xanpart',3]],sk:'fab',req:it=>fabReq(itemQL(it)),
+  apply:it=>{it.xan=1;it.sockets=DL_SOCK_MAX;for(const b of it.bonus)if(b.s==='mx')b.v=Math.round(b.v*1.6);it.name=it.name.replace('Matrix Belt','Xan Triple Belt');return it.name;}});
+function ozHtml(){const why=ozCan();let h=`<div class="stats">Outzones are the Reach turned up: enter any zone as its Outzone and its camps fight at level 205-220. Outzone kills drop <b>Alpha symbiants</b> (35% stronger than normal symbiants) and <b>Xan Belt Components</b> (🧪 Upgrades › Xan Triple Belt).${why?'<br><b>'+esc(why)+'</b>':''}</div>`;
+  const here=DUN&&DUN.reach?RXZ[DUN.reach]:null;const atS=here&&Math.hypot(P.pos.x-RX_LAY.sanct.x,P.pos.z-RX_LAY.sanct.z)<22;
+  if(!atS)h+='<div class="stats">Open the Outzone from any Reach Sanctuary.</div>';
+  for(const z of RX_ZONES)h+=`<div class="item" style="display:flex;justify-content:space-between;align-items:center;cursor:default"><div>🌐 <b>${esc(z.name)} Outzone</b> <small>Lv ${ozLv(OZ.zone===z.id&&OZ.lv0?{lv:OZ.lv0}:z)[0]}-220</small></div>${atS&&!why?`<button class="sbtn" data-act="ozgo" data-z="${z.id}">Enter</button>`:''}</div>`;
+  return h;}
+{const _or=openReach;openReach=function(tab){if(tab)RXP.tab=tab;const t=RXP.tab;_or.apply(this,arguments);const tb=pbody.querySelector('.tabs');
+  if(tb)tb.insertAdjacentHTML('beforeend',`<button data-act="rxtab" data-t="oz" class="${t==='oz'?'on':''}">🌐 Outzones</button>`);if(t==='oz')pbody.insertAdjacentHTML('beforeend',ozHtml());};}
+{const _s3=stage3Act;stage3Act=function(a,b){if(a==='ozgo'){const z=b.dataset.z;OZ.pending=z;rxEnter(z);return true;}return _s3(a,b);};}
+function ozExports(){return {OZ,ozLv,ozCan,genAlpha,ozOnKill,ozHtml};}
+
+/* ================= Build EZ (2026-12-14, Claude): Alien Invasion extras: Legion armour, viral weapons, Clinique Plastique =================
+   - Legion armour (AO Kyr'Ozch alien armour): Legion enemies (invasions, Legion levels, breaches) drop Legion Bio-Material.
+     🧪 Upgrades › Analyse it with a Structural Analyzer (trader, Lv 30+) into one of six types, then build an Epic armour
+     piece of that type: Strong, Supple, Enduring, Observant, Arithmetic or Spiritual (AO's six alien armour types).
+   - Viral weapons (AO viral weapon upgrades): Legion bosses drop Viral Serum; two of them upgrade any weapon once:
+     +10% damage, +4% power, +2% crit.
+   - Clinique Plastique (AO's appearance clinic): ⋯ menu › 💉 Clinique Plastique in Halden's Rest: skin tone, height and build
+     (looks only; stats untouched), saved in P.clothing (cp). */
+Object.assign(MATS,{biomat:{n:'Legion Bio-Material',ic:'🧫'},analyzer:{n:'Structural Analyzer',ic:'🔬'},viral:{n:'Viral Serum',ic:'🦠'},
+  bio_str:{n:'Bio-Material: Strong',ic:'🧬'},bio_sup:{n:'Bio-Material: Supple',ic:'🧬'},bio_end:{n:'Bio-Material: Enduring',ic:'🧬'},
+  bio_obs:{n:'Bio-Material: Observant',ic:'🧬'},bio_ari:{n:'Bio-Material: Arithmetic',ic:'🧬'},bio_spi:{n:'Bio-Material: Spiritual',ic:'🧬'}});
+const AI_TYPES={bio_str:{n:'Strong',b:['str','sta','body']},bio_sup:{n:'Supple',b:['agi','evade','run']},bio_end:{n:'Enduring',b:['sta','hp','body']},
+  bio_obs:{n:'Observant',b:['sen','crit','percep']},bio_ari:{n:'Arithmetic',b:['int','weave','fab']},bio_spi:{n:'Spiritual',b:['psy','en','pool']}};
+const AIC={type:'bio_str'};
+UPR.push(
+  {id:'analyse',n:'Analyse Legion Bio-Material',ic:'🔬',d:'A Structural Analyzer reads one Bio-Material into one of six armour types (random, like AO).',
+    make:false,mats:[['biomat',1],['analyzer',1]],sk:'fab',req:()=>Math.max(1,fabReq(P.level*5)-120),
+    apply:()=>{const k=pick(Object.keys(AI_TYPES));bagAdd({kind:'mat',mt:k,ql:clamp(P.level*5,1,IMPQL_MAX())},1);return 'Bio-Material: '+AI_TYPES[k].n;}},
+  {id:'alienarm',n:'Legion armour piece',ic:'🧬',d:'An Epic armour piece at your level built from analysed Bio-Material: pick the type and the slot below (AO alien armour).',
+    make:true,lv:30,mats:()=>[[AIC.type,1],['scrap',2]],sk:'fab',req:()=>fabReq(P.level*5)-60,
+    apply:()=>{const A=AI_TYPES[AIC.type],s=UPC.slot;const it=genItem(P.level,s,3,{fam:PROF_FAM[P.prof]});it.alien=AIC.type;it.name=A.n+' Legion '+SLOTN[s];
+      it.bonus=A.b.map(st=>({s:st,v:Math.max(1,bonusVal(st,P.level,1.25))}));P.inv.push(it);return it.name;}},
+  {id:'viral',n:'Viral weapon upgrade',ic:'🦠',d:'Two Viral Serums upgrade any weapon once: +10% damage, +4% power, +2% crit (AO viral weapons).',
+    tgt:it=>it.kind==='gear'&&it.slot==='weapon'&&!it.viral,mats:[['viral',2]],sk:'fab',req:it=>fabReq(itemQL(it))-40,
+    apply:it=>{it.viral=1;it.dmg=Math.round(it.dmg*1.1);for(const [s,v] of [['power',4],['crit',2]]){const x=it.bonus.find(b=>b.s===s);if(x)x.v+=v;else it.bonus.push({s,v});}it.name='Viral '+it.name;return it.name;}});
+// type + slot pickers for the Legion armour recipe
+{const _uh=upHtml;upHtml=function(){let h=_uh.apply(this,arguments);if(UPC.rec!=='alienarm')return h;
+  const pick_=`<div class="h4">Type</div><div class="chips">${Object.keys(AI_TYPES).map(k=>`<button class="chip${k===AIC.type?' on':''}" data-act="aitype" data-k="${k}">${AI_TYPES[k].n} (${bag().filter(o=>o.kind==='mat'&&o.mt===k).reduce((a,o)=>a+o.n,0)})</button>`).join('')}</div>`+
+    `<div class="h4">Slot</div><div class="chips">${UP_VEIL.map(s=>`<button class="chip${s===UPC.slot?' on':''}" data-act="upslot" data-s="${s}">${SLOTN[s]}</button>`).join('')}</div>`;
+  return h.replace('<div class="h4" style="margin-top:8px">Requirements</div>',pick_+'<div class="h4" style="margin-top:8px">Requirements</div>');};}
+// drops + trader
+function aiOnKill(e){if(SIMP||SIMST||!e||e.ally||e.guard||!isLegion(e))return;const q=clamp((e.lv||P.level)*5,1,IMPQL_MAX());
+  if(Math.random()<(e.boss?0.8:0.06)){bagAdd({kind:'mat',mt:'biomat',ql:q},1);log('🧫 <b>Legion Bio-Material</b> · 🛠 Tradeskills › 🧪 Upgrades');}
+  if(e.boss&&Math.random()<0.5){bagAdd({kind:'mat',mt:'viral',ql:q},1);log('🦠 <b>Viral Serum</b> · 🛠 Tradeskills › 🧪 Upgrades');}}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);if(e&&!was&&e.dead)try{aiOnKill(e);}catch(x){}};}
+{const _tv=tsVendorHtml;tsVendorHtml=function(){const h=_tv.apply(this,arguments);if(P.level>=30&&!tsStock.some(x=>x.o.mt==='analyzer')){tsStock.push({o:{kind:'mat',mt:'analyzer',ql:1},pr:60+P.level*2});return _tv.apply(this,arguments);}return h;};}
+{const _s3=stage3Act;stage3Act=function(a,b){if(a==='aitype'){AIC.type=b.dataset.k;openCraft('up');return true;}return _s3(a,b);};}
+// ---------- Clinique Plastique ----------
+const CP_SKIN=[null,0xf1d1b5,0xe0b28e,0xc68e63,0xa87a58,0x8a5a3a,0x6b4a32,0x4a3020,0x9aa0b8,0x7ab0a0,0xb08ac0];
+const CP_H=[0.9,0.95,1,1.05,1.1],CP_W=[0.9,0.95,1,1.07,1.15];
+{const _nc=normCloth;normCloth=function(c){const o=_nc.apply(this,arguments);const p=c&&c.cp;if(p&&typeof p==='object')o.cp={s:clamp(p.s|0,0,CP_SKIN.length-1),h:clamp(p.h??2,0,4)|0,w:clamp(p.w??2,0,4)|0};return o;};}
+const cpOf=()=>{const CL=P.clothing||(P.clothing={});return CL.cp||(CL.cp={s:0,h:2,w:2});};
+{const _bp=buildPlayerModel;buildPlayerModel=function(){const r=_bp.apply(this,arguments);try{cpApply();}catch(e){}return r;};}
+function cpApply(){if(!PM||!PM.g)return;const c=cpOf(),br=breedOf(P);const h=CP_H[c.h]||1,w=CP_W[c.w]||1;PM.g.scale.set(br.w*w,br.h*h,br.w*w);
+  const sk=CP_SKIN[c.s];if(sk==null)return;PM.g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color&&m.material.color.getHex()===br.skin){m.material=m.material.clone();m.material.color.setHex(sk);}});}
+function cpCanUse(){const g=regionAt(P.pos.x,P.pos.z);return g.id==='town'&&!DUN;}
+function openClinique(){const c=cpOf();const hex=n=>'#'+n.toString(16).padStart(6,'0');let h=`<div class="stats">Clinique Plastique (AO's appearance clinic): change how you look. Looks only, your breed's stats don't change. ${cpCanUse()?'':'<b>Visit the clinic in Halden\'s Rest to make changes.</b>'}</div>`;
+  h+=`<div class="h4">Skin tone</div><div class="chips">${CP_SKIN.map((s,i)=>`<button class="chip${c.s===i?' on':''}" data-act="cpset" data-k="s" data-v="${i}">${s==null?'Breed default':`<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:${hex(s)};vertical-align:middle"></span>`}</button>`).join('')}</div>`;
+  h+=`<div class="h4">Height</div><div class="chips">${['Short','Shorter','Normal','Taller','Tall'].map((n,i)=>`<button class="chip${c.h===i?' on':''}" data-act="cpset" data-k="h" data-v="${i}">${n}</button>`).join('')}</div>`;
+  h+=`<div class="h4">Build</div><div class="chips">${['Slim','Lean','Normal','Broad','Heavy'].map((n,i)=>`<button class="chip${c.w===i?' on':''}" data-act="cpset" data-k="w" data-v="${i}">${n}</button>`).join('')}</div>`;
+  h+=`<div class="stats" style="opacity:.8">Face, hair and body type are at your apartment mirror.</div>`;openPanel('💉 CLINIQUE PLASTIQUE',h,'cp');}
+{const _s3=stage3Act;stage3Act=function(a,b){if(a==='cpset'){if(!cpCanUse()){warn('Visit the clinic in Halden\'s Rest');return true;}const c=cpOf();c[b.dataset.k]=+b.dataset.v;buildPlayerModel();save();openClinique();return true;}return _s3(a,b);};}
+menuAdd('#bClinic','💉 Clinique Plastique',()=>openClinique());
+function aiExports(){return {AI_TYPES,AIC,aiOnKill,openClinique,cpApply,cpOf};}
+
+/* ================= Build FA (2026-12-14, Claude): holiday events (AO holiday encounters, own names) =================
+   Real-calendar events (device clock):
+   - Hallowtide (20 Oct - 7 Nov): pumpkins in Halden's Rest; world boss "The Gourd-Headed Uncle" (AO Uncle Pumpkin-Head);
+     enemies sometimes drop Candied Gourds (+10% XP for 30 min).
+   - Frostfall (8 Dec - 6 Jan): a decorated tree in Halden's Rest; world boss "Grimsnow the Gift-Thief" (AO Skroog'd /
+     Return the Stolen Gifts); enemies drop Gift Boxes that open at once (credits, ✦ writs, consumables, sometimes gear).
+   - Dustreach Birthday (16-23 Nov): world boss "The Candlewick Colossus" (AO birthday world bosses), birthday cake buff.
+   The world boss stands a short walk east of Halden's Rest, scales to your level, and returns 10 minutes after it falls.
+   It drops an Epic piece named for the event and a pile of event treats. __dr.holOverride forces an event (tests). */
+const HOL_DEF={
+  hallow:{n:'Hallowtide',ic:'🎃',boss:'The Gourd-Headed Uncle',t:'mauler',col:0xff8a1a,glow:0xffb347,pre:'Hallowed',treat:'gourd'},
+  frost:{n:'Frostfall',ic:'🎄',boss:'Grimsnow the Gift-Thief',t:'raider',col:0xe8f4ff,glow:0x7ad8ff,pre:'Frostgift',treat:'cocoa'},
+  bday:{n:'Dustreach Birthday',ic:'🎂',boss:'The Candlewick Colossus',t:'mauler',col:0xffd25a,glow:0xff7ad8,pre:'Candlelit',treat:'cake'}};
+Object.assign(CONSUM,{
+  gourd:{name:'Candied Gourd',icon:'🎃',dur:1800,craftOnly:true,mods:L=>({}),price:L=>0,desc:'+10% XP for 30 min (Hallowtide)'},
+  cocoa:{name:'Frostfall Cocoa',icon:'☕',dur:1800,craftOnly:true,mods:L=>({run:15,hp:10+L*3}),price:L=>0,desc:'+run speed and +health for 30 min (Frostfall)'},
+  cake:{name:'Birthday Cake',icon:'🎂',dur:1800,craftOnly:true,mods:L=>({power:5,crit:2}),price:L=>0,desc:'+5% power and +2% crit for 30 min (Dustreach Birthday)'}});
+const HOL={live:null,next:0,acc:0,deco:null};
+function hol(){if(typeof window!=='undefined'&&window.__dr&&window.__dr.holOverride!==undefined)return window.__dr.holOverride||null;
+  const d=new Date(),m=d.getMonth()+1,day=d.getDate();
+  if((m===10&&day>=20)||(m===11&&day<=7))return 'hallow';if((m===12&&day>=8)||(m===1&&day<=6))return 'frost';if(m===11&&day>=16&&day<=23)return 'bday';return null;}
+const HOL_AT={x:TOWN+34,z:6};
+function holSpawn(k){const H=HOL_DEF[k],lv=clamp(P.level,1,MAXLVL);const e=makeElite(H.t,HOL_AT.x,HOL_AT.z,lv,H.boss,H.col,{hp:6,dmg:1.3,scale:2.2,glow:H.glow,xp:8});
+  e.hol=k;e.leash=45;HOL.live=e;log(H.ic+' <b>'+esc(H.boss)+'</b> has appeared east of Halden\'s Rest!');banner(H.ic+' '+H.n.toUpperCase(),H.boss+' is east of Halden\'s Rest');}
+function holTick(dt){if(state!=='play'||SIMST||SIMP)return;HOL.acc+=dt;if(HOL.acc<2)return;HOL.acc=0;const k=hol();holDeco(k);
+  if(HOL.live&&(HOL.live.dead||!enemies.includes(HOL.live)))HOL.live=null;
+  if(!k||DUN||FLAT||HOL.live||T<HOL.next)return;if(Math.hypot(P.pos.x-HOL_AT.x,P.pos.z-HOL_AT.z)>150)return;holSpawn(k);}
+{const _up=updProfK;updProfK=function(dt){const r=_up.apply(this,arguments);try{holTick(dt);}catch(e){}return r;};}
+function holGift(){const L=P.level,r=Math.random();let t;
+  if(r<0.35){const c=30+L*12;P.credits+=c;t='+'+c+'¢';}else if(r<0.6){rmi().writs+=2;t='+2 ✦ writs';}
+  else if(r<0.85){const k=pick(['cocoa','vigor','keen','ward','fakit']);P.consum[k]=(P.consum[k]||0)+1;t=CONSUM[k].name;}
+  else{const it=genItem(L,null,Math.max(2,rollRarity(30)));if(P.inv.length<24)P.inv.push(it);else dropLoot(P.pos.x+1,P.pos.z,it);t=it.name;}
+  log('🎁 <b>Gift Box</b>: '+esc(t));floatText(tmpV.set(P.pos.x,P.pos.y+2.8,P.pos.z),'🎁','xp');}
+function holOnKill(e){if(SIMP||SIMST||!e||e.ally||e.guard)return;const k=hol();if(!k)return;
+  if(e.hol){HOL.live=null;HOL.next=T+600;const H=HOL_DEF[k];const it=genItem(P.level,Math.random()<0.4?'weapon':pick(ASLOTS),3);it.name=H.pre+' '+it.name;it.hol=k;dropLoot(e.pos.x,e.pos.z,it);
+    P.consum[H.treat]=(P.consum[H.treat]||0)+3;if(k==='frost')for(let i=0;i<3;i++)holGift();SFX.level();log(H.ic+' <b>'+esc(H.boss)+'</b> falls · '+esc(it.name)+' · 3× '+CONSUM[H.treat].name+'. Back in 10 minutes.');return;}
+  if(k==='frost'&&Math.random()<0.03)holGift();
+  else if(k!=='frost'&&Math.random()<0.02){const H=HOL_DEF[k];P.consum[H.treat]=(P.consum[H.treat]||0)+1;log(CONSUM[H.treat].icon+' '+CONSUM[H.treat].name);}}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);if(e&&!was&&e.dead)try{holOnKill(e);}catch(x){}};}
+// Candied Gourd: +10% XP while it lasts
+{const _gx=gainXp;gainXp=function(v){if(v>0&&P&&(P.buffs||[]).some(b=>b.id==='c_gourd'&&b.until>T))v=Math.round(v*1.1);return _gx.call(this,v,...[].slice.call(arguments,1));};}
+// decorations in Halden's Rest
+function holDeco(k){if(HOL.deco&&HOL.deco.k===k)return;if(HOL.deco){scene.remove(HOL.deco.g);HOL.deco=null;}if(!k||SIMP)return;const g=new THREE.Group();
+  if(k==='frost'){const y=heightAt(8,-8);part(g,geoBox,MB(0x5a3a22),8,y+0.6,-8,0.3,1.2,0.3);for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.6-i*0.32,1.3,8),MB(0x1f6a3a));c.position.set(8,y+1.4+i*0.75,-8);g.add(c);}
+    for(let i=0;i<14;i++){const a=i*2.4,r=1.2-(i%4)*0.25;part(g,geoIco,MB([0xff4a4a,0xffd25a,0x7ad8ff,0xff7ad8][i%4]),8+Math.cos(a)*r,y+1.4+(i%4)*0.75,-8+Math.sin(a)*r,0.13,0.13,0.13);}
+    part(g,geoIco,MB(0xffe08a),8,y+4.3,-8,0.28,0.28,0.28);}
+  else{const pts=k==='hallow'?[[6,-6],[-6,-6],[10,4],[-10,4],[0,10]]:[[4,-4],[-4,-4]];for(const [x,z] of pts){const y=heightAt(x,z);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.45,10,8),MB(k==='hallow'?0xff8a1a:0xffd25a));m.scale.set(1.2,0.85,1.2);m.position.set(x,y+0.38,z);g.add(m);part(g,geoBox,MB(k==='hallow'?0x3a6a2a:0xff7ad8),x,y+0.82,z,0.08,0.22,0.08);}}
+  scene.add(g);HOL.deco={k,g};}
+{const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{const k=hol();if(k){const H=HOL_DEF[k];setTimeout(()=>{try{toast(H.ic+' '+H.n+' is on: '+H.boss+' east of Halden\'s Rest');}catch(e){}},2500);}}catch(e){}return r;};}
+function holExports(){return {HOL_DEF,HOL,hol,holSpawn,holGift,holOnKill,holTick};}
+
+/* ================= Build FB (2026-12-14, Claude): jewellery, Weave Disk programming, backpacks, mail =================
+   - Jewellery (AO Jewelry Creation): 🧪 Upgrades › Jeweller makes a Rare ring or necklace at your level with the two stats you
+     pick, from Vyre Shards, ore and an Emberheart Core.
+   - Weave Disk programming (AO nanocrystal creation): 🧪 Upgrades › Program a Weave Disk: a disk for YOUR profession near your
+     level (Implant Assembly skill), from shards, circuits and a core. Never the rare/exclusive Weaves.
+   - Backpacks (AO backpacks): ⋯ menu › 🎒 Backpacks. Up to three backpacks per character (trader, credits), 20 items each,
+     carried anywhere; move items between your pack and a backpack. Saved per character in P.bpk.
+   - Mail (AO mail): ⋯ menu › ✉️ Mail. Send a note, credits and up to 3 items to another character in your roster; it is
+     waiting in their mailbox next time you play them (written straight into their roster sheet). P.mail via futureFields. */
+const BP_MAX=3,BP_SIZE=20,BP_COST=[0,2000,12000,60000];
+const JW_STATS=['hp','en','crit','power','str','agi','sta','int','psy','sen'];
+const JWC={slot:'rfinger',s:['crit','power']};
+UPR.push(
+  {id:'jewel',n:'Jeweller: ring or necklace',ic:'💍',d:'A Rare ring or necklace at your level with the two stats you pick (AO jewellery).',
+    make:true,lv:10,mats:[['shard',2],['ore',2],['core',1]],sk:'fab',req:()=>Math.max(1,fabReq(P.level*5)-100),
+    apply:()=>{const it=genX(P.level,JWC.slot,2);it.name=(JWC.slot==='neck'?'Jeweller\'s Pendant':'Jeweller\'s Ring')+' of '+JWC.s.map(s=>STATN[s]).join(' & ');it.crafted=P.name;
+      it.bonus=JWC.s.map(s=>({s,v:Math.max(1,bonusVal(s,P.level,1.15))}));P.inv.push(it);return it.name;}},
+  {id:'disk',n:'Program a Weave Disk',ic:'💿',d:'A Weave Disk for your profession near your level (AO nanocrystal creation). Learn it from the 📖 Weave Book as usual.',
+    make:true,lv:5,mats:[['shard',3],['circuit',2],['core',1]],sk:'ia',req:()=>Math.max(1,iaReq(P.level*5)-60),
+    apply:()=>{const L=P.level;const pool=Object.values(WEAVES).filter(w=>(w.prof===P.prof||w.prof==='any')&&!w.starter&&!w.mab&&!w.excl&&!w.rare&&w.lvl<=L+2&&w.lvl>=L-8);
+      const w=pool.length?pick(pool):null;if(!w)return 'Nothing to program at your level';const d=genDisk(w.id);P.inv.push(d);return d.name;}});
+// skill label in the Upgrades requirements (Fabrication or Implant Assembly)
+{const _uc=upCheck;upCheck=function(){const c=_uc.apply(this,arguments);if(c.r&&c.r.sk==='ia')c.lines=c.lines.map(l=>[l[0],l[1].replace(/^Fabrication /,'Implant Assembly ')]);return c;};}
+{const _uh=upHtml;upHtml=function(){let h=_uh.apply(this,arguments);if(UPC.rec!=='jewel')return h;
+  const p=`<div class="h4">Piece</div><div class="chips">${[['rfinger','Ring'],['neck','Necklace']].map(([s,n])=>`<button class="chip${JWC.slot===s?' on':''}" data-act="jwslot" data-s="${s}">${n}</button>`).join('')}</div>`+
+    `<div class="h4">Stats (pick two)</div><div class="chips">${JW_STATS.map(s=>`<button class="chip${JWC.s.includes(s)?' on':''}" data-act="jwstat" data-s="${s}">${STATN[s]}</button>`).join('')}</div>`;
+  return h.replace('<div class="h4" style="margin-top:8px">Requirements</div>',p+'<div class="h4" style="margin-top:8px">Requirements</div>');};}
+// ---------- backpacks ----------
+function normBpk(o){return (Array.isArray(o)?o:[]).slice(0,BP_MAX).map(b=>(Array.isArray(b)?b:[]).map(migrateItem).filter(Boolean).slice(0,BP_SIZE));}
+function normMail(o){return (Array.isArray(o)?o:[]).slice(0,30).map(m=>m&&typeof m==='object'?{from:String(m.from||'?').slice(0,40),t:+m.t||0,msg:String(m.msg||'').slice(0,300),cr:Math.max(0,m.cr|0),items:(Array.isArray(m.items)?m.items:[]).map(migrateItem).filter(Boolean).slice(0,3)}:null).filter(Boolean);}
+{const _ff=futureFields;futureFields=function(s){s=s||{};return Object.assign(_ff.apply(this,arguments),{bpk:normBpk(s.bpk),mail:normMail(s.mail)});};}
+const bpk=()=>P.bpk||(P.bpk=[]);
+const BPC={i:0};
+function bpBuy(){const B=bpk(),n=B.length+1;if(n>BP_MAX){warn('You have every backpack');return false;}const c=BP_COST[n];if(P.credits<c){warn('Needs '+c+'¢');return false;}P.credits-=c;B.push([]);SFX.coin();toast('🎒 Backpack '+n);save();return true;}
+function bpPut(id){const B=bpk()[BPC.i];if(!B)return false;const it=P.inv.find(x=>x.id===id);if(!it)return false;if(B.length>=BP_SIZE){warn('That backpack is full');return false;}P.inv.splice(P.inv.indexOf(it),1);B.push(it);save();return true;}
+function bpTake(id){const B=bpk()[BPC.i];if(!B)return false;const i=B.findIndex(x=>x.id===id);if(i<0)return false;if(P.inv.length>=24){warn('Your pack is full');return false;}P.inv.push(B.splice(i,1)[0]);save();return true;}
+function openBackpacks(){const B=bpk();let h=`<div class="stats">Backpacks carry ${BP_SIZE} more items each, anywhere (AO backpacks). You have ${B.length}/${BP_MAX}.${B.length<BP_MAX?` Next one: <b>${BP_COST[B.length+1].toLocaleString()}¢</b>.`:''}</div>`;
+  if(B.length<BP_MAX)h+=`<button class="sbtn" data-act="bpbuy">🎒 Buy backpack ${B.length+1} · ${BP_COST[B.length+1].toLocaleString()}¢</button>`;
+  if(B.length){BPC.i=clamp(BPC.i,0,B.length-1);const cur=B[BPC.i];h+=`<div class="tabs" style="margin-top:8px">${B.map((b,i)=>`<button data-act="bptab" data-i="${i}" class="${i===BPC.i?'on':''}">🎒 Backpack ${i+1} (${b.length}/${BP_SIZE})</button>`).join('')}</div>`;
+    h+=`<div class="cols"><div><div class="h4">Your pack (${P.inv.length}/24)</div>${P.inv.filter(it=>!isEquipped(it)).map(it=>itemRow(it,'<span class="pr">→</span>',false,'bpput')).join('')||'<div style="opacity:.6">Empty</div>'}</div>`+
+      `<div><div class="h4">Backpack ${BPC.i+1}</div>${cur.map(it=>itemRow(it,'<span class="pr">←</span>',false,'bptake')).join('')||'<div style="opacity:.6">Empty</div>'}</div></div>`;}
+  openPanel('🎒 BACKPACKS',h,'bp');}
+// ---------- mail ----------
+const MLC={to:null,cr:0,items:[],msg:''};
+function mailSend(){const to=roster.chars.find(c=>c.id===MLC.to);if(!to||to.id===activeId){warn('Pick another character');return false;}
+  const cr=Math.max(0,Math.min(P.credits,MLC.cr|0));const its=MLC.items.map(id=>P.inv.find(x=>x.id===id)).filter(Boolean).slice(0,3);if(!cr&&!its.length&&!MLC.msg.trim()){warn('Nothing to send');return false;}
+  save();const sh=roster.chars.find(c=>c.id===to.id);sh.mail=normMail(sh.mail);if(sh.mail.length>=30){warn(to.name+'\'s mailbox is full');return false;}
+  P.credits-=cr;for(const it of its)P.inv.splice(P.inv.indexOf(it),1);sh.mail.push({from:P.name,t:Date.now(),msg:MLC.msg.trim().slice(0,300),cr,items:its});
+  writeRoster(roster);save();MLC.cr=0;MLC.items=[];MLC.msg='';SFX.coin();toast('✉️ Sent to '+to.name);return true;}
+function mailTake(i){const M=P.mail||[];const m=M[i];if(!m)return false;if(P.inv.length+m.items.length>24){warn('Make room in your pack first');return false;}
+  P.credits+=m.cr;for(const it of m.items)P.inv.push(it);M.splice(i,1);SFX.coin();toast('✉️ Collected');save();return true;}
+function openMail(tab){const M=P.mail||(P.mail=[]);const t=tab||'in';let h=`<div class="tabs"><button data-act="mltab" data-t="in" class="${t==='in'?'on':''}">📥 Inbox (${M.length})</button><button data-act="mltab" data-t="out" class="${t==='out'?'on':''}">📤 Send</button></div>`;
+  if(t==='in')h+=M.length?M.map((m,i)=>`<div class="mis"><b>From ${esc(m.from)}</b> <small style="opacity:.7">${new Date(m.t).toLocaleString()}</small>${m.msg?`<p>${esc(m.msg)}</p>`:''}<p>${m.cr?m.cr.toLocaleString()+'¢ ':''}${m.items.map(it=>esc(it.name)).join(', ')}</p><button class="sbtn" data-act="mltake" data-i="${i}">Collect${m.cr||m.items.length?'':' & delete'}</button></div>`).join(''):'<div class="stats">No mail.</div>';
+  else{const others=roster.chars.filter(c=>c.id!==activeId);if(!others.length)h+='<div class="stats">Make another character to send them mail.</div>';
+    else{if(!others.some(c=>c.id===MLC.to))MLC.to=others[0].id;
+      h+=`<div class="h4">To</div><div class="chips">${others.map(c=>`<button class="chip${c.id===MLC.to?' on':''}" data-act="mlto" data-id="${c.id}">${esc(c.name)} (${c.level})</button>`).join('')}</div>`+
+        `<div class="h4">Message</div><input id="mlMsg" maxlength="300" value="${esc(MLC.msg)}" placeholder="Optional note" style="width:100%;box-sizing:border-box;padding:8px;font-size:15px">`+
+        `<div class="h4">Credits (you have ${P.credits.toLocaleString()}¢)</div><input id="mlCr" type="number" min="0" max="${P.credits}" value="${MLC.cr||0}" style="width:160px;padding:8px;font-size:15px">`+
+        `<div class="h4">Items (up to 3)</div>${P.inv.filter(it=>!isEquipped(it)).map(it=>itemRow(it,MLC.items.includes(it.id)?'<span class="pr">✔</span>':'',MLC.items.includes(it.id),'mlitem')).join('')||'<div style="opacity:.6">Nothing in your pack</div>'}`+
+        `<button class="sbtn" data-act="mlsend" style="margin-top:8px">✉️ Send</button>`;}}
+  openPanel('✉️ MAIL',h,'mail');}
+const mlRead=()=>{const m=document.getElementById('mlMsg'),c=document.getElementById('mlCr');if(m)MLC.msg=m.value;if(c)MLC.cr=Math.max(0,parseInt(c.value,10)||0);};
+{const _s3=stage3Act;stage3Act=function(a,b){const D=b.dataset;
+  if(a==='jwslot'){JWC.slot=D.s;openCraft('up');return true;}if(a==='jwstat'){const s=D.s;if(JWC.s.includes(s))JWC.s=JWC.s.filter(x=>x!==s);else{JWC.s.push(s);if(JWC.s.length>2)JWC.s.shift();}if(!JWC.s.length)JWC.s=['crit'];openCraft('up');return true;}
+  if(a==='bpbuy'){bpBuy();openBackpacks();return true;}if(a==='bptab'){BPC.i=+D.i;openBackpacks();return true;}if(a==='bpput'){bpPut(D.id);openBackpacks();return true;}if(a==='bptake'){bpTake(D.id);openBackpacks();return true;}
+  if(a==='mltab'){mlRead();openMail(D.t);return true;}if(a==='mlto'){mlRead();MLC.to=D.id;openMail('out');return true;}
+  if(a==='mlitem'){mlRead();const id=D.id;if(MLC.items.includes(id))MLC.items=MLC.items.filter(x=>x!==id);else if(MLC.items.length<3)MLC.items.push(id);else warn('Up to 3 items');openMail('out');return true;}
+  if(a==='mlsend'){mlRead();if(mailSend())openMail('in');else openMail('out');return true;}if(a==='mltake'){mailTake(+D.i);openMail('in');return true;}
+  return _s3(a,b);};}
+menuAdd('#bBackpacks','🎒 Backpacks',()=>openBackpacks());
+menuAdd('#bMail','✉️ Mail',()=>openMail('in'));
+{const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{const n=(P.mail||[]).length;if(n)setTimeout(()=>{try{toast('✉️ You have '+n+' letter'+(n>1?'s':'')+' · ⋯ menu › Mail');}catch(e){}},3500);}catch(e){}return r;};}
+function fbExports(){return {BP_COST,bpk,bpBuy,bpPut,bpTake,openBackpacks,openMail,mailSend,mailTake,MLC,JWC};}
+
+/* ================= Build FC (2026-12-14, Claude): the Arena (PvP-lite for a solo game: AO duels, Backyards, PvP titles) =================
+   ⋯ menu › ⚔️ Arena: duel a champion built from one of your other characters (their name, profession colours and level) or a
+   random challenger at your level. The champion appears next to you (outside towns and dungeons); you have 3 minutes.
+   Win: arena rating up, credits and ✦ writs. Lose (you fall or time runs out): rating down; arena deaths cost no XP.
+   Rating starts at 1000; titles at 1100/1250/1400/1600/1800 (AO PvP titles) join your 🏅 Titles. State P.arena via futureFields. */
+const AR_TITLES=[[1100,'Pit Brawler'],[1250,'Duellist'],[1400,'Gladiator'],[1600,'Arena Champion'],[1800,'Warlord of the Pit']];
+const AR={on:null};
+function normArena(o){o=o&&typeof o==='object'?o:{};return {v:1,r:clamp(+o.r||1000,0,5000),w:Math.max(0,o.w|0),l:Math.max(0,o.l|0)};}
+{const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),{arena:normArena((s||{}).arena)});};}
+const ari=()=>P.arena||(P.arena=normArena(null));
+function arWhere(){if(DUN||FLAT)return 'Not inside dungeons or instances';const g=regionAt(P.pos.x,P.pos.z);if(g.id==='town'||OUTPOSTS.some(o=>o.id===g.id))return 'Step outside the town or outpost first';if(AR.on)return 'Finish the current duel first';if(P.dead)return 'You are dead';return null;}
+function arStart(id){const why=arWhere();if(why){warn(why);return false;}let name,prof,lv;
+  if(id==='rand'){prof=pick(Object.keys(PROFS));lv=P.level;name=pick(['Kade','Vessa','Orin','Tarq','Mirelle','Joss','Quill','Rook','Sable','Ivo'])+' the '+PROFS[prof].name;}
+  else{const c=roster.chars.find(x=>x.id===id);if(!c||c.id===activeId){warn('Pick another character');return false;}name=c.name;prof=c.prof;lv=c.level;}
+  const pr=PROFS[prof]||PROFS.vanguard,a=P.rotY||0,x=P.pos.x+Math.sin(a)*9,z=P.pos.z+Math.cos(a)*9;
+  const e=makeElite('raider',x,z,clamp(lv,1,MAXLVL),'⚔️ '+name,pr.color,{hp:4,dmg:1.35,scale:1.1,glow:pr.visor||0xffd25a,xp:0.01});
+  e.arena=1;e.leash=60;e.state='chase';e.nextAtk=T+2;AR.on={e,id,name,lv,t0:T,until:T+180};closePanel();ringFx(x,z,0xffd25a,3,1);
+  banner('⚔️ DUEL','vs '+name+' (Lv '+lv+') · 3 minutes');return true;}
+function arEnd(won,why){const D=AR.on;if(!D)return;AR.on=null;const A=ari(),diff=(D.lv-P.level);
+  if(D.e&&!D.e.dead&&enemies.includes(D.e))removeEnemy(D.e);
+  if(won){const g=Math.round(clamp(25+diff*2,8,45));A.r+=g;A.w++;const cr=50+P.level*10;P.credits+=cr;rmi().writs+=2;SFX.level();banner('⚔️ VICTORY','+'+g+' rating · '+A.r);log('⚔️ Beat <b>'+esc(D.name)+'</b> · +'+g+' rating ('+A.r+') · +'+cr+'¢ · +2 ✦');}
+  else{const l=Math.round(clamp(15-diff,5,25));A.r=Math.max(0,A.r-l);A.l++;banner('⚔️ DEFEAT',(why||'')+' -'+l+' rating · '+A.r);log('⚔️ Lost to <b>'+esc(D.name)+'</b>'+(why?' ('+esc(why)+')':'')+' · -'+l+' rating ('+A.r+')');}
+  P.titles=P.titles||[];for(const [r,n] of AR_TITLES)if(A.r>=r&&!P.titles.includes(n)){P.titles.push(n);toast('🏅 New title «'+n+'»');}save();}
+{const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;_ke(e);try{if(e&&!was&&e.dead&&e.arena&&AR.on&&AR.on.e===e)arEnd(true);}catch(x){}};}
+{const _pd=playerDie;playerDie=function(){const inDuel=!!AR.on;const r=_pd.apply(this,arguments);try{if(inDuel)arEnd(false,'you fell');}catch(e){}return r;};}
+{const _xl=applyXpLoss;applyXpLoss=function(){if(AR._noLoss&&T-AR._noLoss<5)return {unsaved:0,lost:0};return _xl.apply(this,arguments);};}
+{const _pd2=playerDie;playerDie=function(){if(AR.on)AR._noLoss=T;return _pd2.apply(this,arguments);};}
+{const _up=updProfK;updProfK=function(dt){const r=_up.apply(this,arguments);try{const D=AR.on;if(D){if(T>D.until)arEnd(false,'time ran out');else if(D.e.dead===false&&!enemies.includes(D.e))arEnd(false,'your challenger left');}}catch(e){}return r;};}
+function openArena(){const A=ari();const nx=AR_TITLES.find(([r])=>A.r<r);let h=`<div class="stats">Rating <b>${A.r}</b> · ${A.w} wins, ${A.l} losses${nx?' · next title «'+nx[1]+'» at '+nx[0]:''}. Duels happen where you stand (outside towns and dungeons), 3 minutes, and losing costs no XP.${AR.on?'<br><b>Duel in progress vs '+esc(AR.on.name)+'</b>':''}</div>`;
+  const why=arWhere();if(why&&!AR.on)h+=`<div class="stats"><b>${esc(why)}</b></div>`;
+  const others=roster.chars.filter(c=>c.id!==activeId);
+  h+=`<div class="h4">Challengers</div>`+others.map(c=>`<div class="item" style="display:flex;justify-content:space-between;align-items:center;cursor:default"><div>⚔️ <b>${esc(c.name)}</b> <small>Lv ${c.level} ${esc(PROFS[c.prof]?PROFS[c.prof].name:'')}</small></div><button class="sbtn${why?' locked':''}" data-act="arfight" data-id="${c.id}">Duel</button></div>`).join('')+
+    `<div class="item" style="display:flex;justify-content:space-between;align-items:center;cursor:default"><div>🎲 <b>Random challenger</b> <small>Lv ${P.level}, any profession</small></div><button class="sbtn${why?' locked':''}" data-act="arfight" data-id="rand">Duel</button></div>`;
+  h+=`<div class="h4" style="margin-top:8px">Titles</div>`+AR_TITLES.map(([r,n])=>`<div class="jrow${A.r>=r?' done':''}"><span class="jn">${A.r>=r?'🏅':'🔒'}</span><span style="flex:1">«${esc(n)}» <span style="opacity:.7">· rating ${r}</span></span></div>`).join('');
+  if(AR.on)h+=`<button class="sbtn alt" data-act="arquit" style="margin-top:8px">Concede the duel</button>`;
+  openPanel('⚔️ ARENA',h,'arena');}
+{const _s3=stage3Act;stage3Act=function(a,b){if(a==='arfight'){arStart(b.dataset.id);return true;}if(a==='arquit'){arEnd(false,'conceded');openArena();return true;}return _s3(a,b);};}
+menuAdd('#bArena','⚔️ Arena',()=>openArena());
+function arExports(){return {AR,AR_TITLES,ari,arStart,arEnd,openArena};}
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -14701,7 +15320,7 @@ function updHUD(dt){
     H.tstate.textContent=(t.enraged?'ENRAGED ':'')+(t.boss?'Boss · ':'')+(T<t.stunUntil?'Stunned ':'')+(T<t.rootUntil?'Rooted ':'')+(t.dot?(t.dot.en?'Leeched ':'Searing '):'')+(T<(t.hexUntil||0)?'Hexed ':'')+(t.state==='return'?'Evading':'')+' · '+Math.round(dist2D(t.pos,P.pos))+'m';}
   else H.tframe.classList.add('hidden');
   if(hudAcc>0.2){hudAcc=0;
-    H.pname.innerHTML=`${esc(P.name)}${titleHtml()}${xpLockHtml()}${restHtml()} <em>Lv ${P.level} ${pr.name}</em>`;H.credits.textContent=P.credits+' ¢';
+    H.pname.innerHTML=`${esc(P.name)}${titleHtml()}${xpLockHtml()}${restHtml()} <em>Lv ${P.level} · TL${tlOf(P.level)} ${pr.name}</em>`;H.credits.textContent=P.credits+' ¢';
     let b='';{const u=mxUsed();if(u){const c=mxCap();b+=`<span class="bf wvmxc${u>c*0.9?' low':''}" title="Matrix: running buff Weaves use ${u} of ${c}">◇<b>${u}/${c}</b></span>`;}}for(const bf of P.buffs){const left=bf.until-T;b+=`<span class="bf${left<20?' low':''}" title="${esc(bf.name)}: ${Object.keys(bf.mods).map(k=>'+'+bf.mods[k]+' '+SHORT[k]).join(' ')}">${bf.icon}<b>${fmtT(left)}</b></span>`;}
     if(T<P.bulwarkUntil)b+=`<span class="bf">🛡️<b>${Math.ceil(P.bulwarkUntil-T)}s</b></span>`;if(P.hot)b+=`<span class="bf">❋<b>${Math.ceil(P.hot.until-T)}s</b></span>`;b+=stage2Chips()+profKChips();if(T<(P.slowUntil||0))b+=`<span class="bf slow">🐌<b>${Math.ceil(P.slowUntil-T)}s</b></span>`;if(inTown(P.pos))b+='<span class="bf safe">🏠 Safe</span>';H.buffs.innerHTML=b;
     $('#bSk').classList.toggle('pts',P.sp>0);$('#spBadge').textContent=P.sp>0?P.sp:'';
@@ -14860,7 +15479,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports,phExports,rxsExports,dlyExports,tlvExports,upExports,leExports,ozExports,aiExports,holExports,fbExports,arExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>
