@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261215T202314-c5d61a01">
+<meta name="dr-build" content="20261215T202504-73bb374e">
 <script>
 (function(){
-var BUILD='20261215T202314-c5d61a01';window.DR_BUILD=BUILD;
+var BUILD='20261215T202504-73bb374e';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -16167,15 +16167,18 @@ openBackpacks=openBags;
 function bagExports(){return {BAG_CAP,BAG_COST,isBag,genBag,packBags,bagOf,bagPutIn,bagTakeOut,bagBuy,bagRename,bagSortItems,openBags,BAGS};}
 
 /* ================= Build FL (2026-12-15, Claude): 📚 Item Database in the Loadout Planner =================
-   An Auno-style browser for the special items: the ones that never drop as random loot.
-   - Planner › 📚 Item Database lists every dungeon / raid unique, dyna-boss drop, Profession Armoury item and quest-only item.
+   An Auno-style browser for the special items: special drops and tradeskill-only items, never random loot.
+   - Planner › 📚 Item Database lists every dungeon / raid unique, dyna-boss drop, symbiant (pocket bosses, Alpha from Outzones),
+     Profession Armoury item, quest-only item and tradeskill-only item (Sempervyre, Veilcloth, Ancient bracers, Blades of
+     Dawn / Dusk, Legion armour, Jeweller rings and pendants).
    - Search by name or source, pick a stat to see who buffs it and by how much (sorted best first), filter by slot,
      source, owned / missing, and your profession.
    - Items you have on any character, in a bag or in the bank show normally (✓ and where); the rest are greyed out.
    - Every row says where the item comes from; tap a row for the full item text.
    - New packs can add their own items with idbReg(()=>[{key,grp,make,where,lv,profs}]). */
 const IDB={q:'',stat:'',slot:'',src:'',own:'all',mine:1,n:60,open:'',cache:null,ck:''};
-const IDB_GRP={dun:'🏰 Dungeons',raid:'⚔️ Raids',dyna:'👑 Dyna bosses',pit:'🎖 Profession Armoury',quest:'📜 Quests'};
+const IDB_GRP={dun:'🏰 Dungeons',raid:'⚔️ Raids',dyna:'👑 Dyna bosses',pit:'🎖 Profession Armoury',quest:'📜 Quests',sym:'🧩 Symbiants',trade:'🛠 Tradeskills'};
+const IDB_KEYF=[];// extra ownership keys: it=>key|null
 const IDB_SRC=[];
 function idbReg(fn){IDB_SRC.push(fn);IDB.cache=null;}
 // --- sources ---
@@ -16197,6 +16200,36 @@ idbReg(()=>{if(typeof QI==='undefined')return [];const by={};
     const L=d?clamp(Math.max(d.lv,Math.min(P.level,d.lv+3)),1,MAXLVL):clamp(P.level,1,MAXLVL);
     out.push({key:'q:'+id,grp:'quest',profs,lv:d?d.lv:1,where,make:()=>qiMake(id,L,d?d.t:'')});}
   return out;});
+// symbiants: every line x implant slot, previewed at the pocket boss of your band (Alpha versions from Outzones at 205+)
+const idbSymKey=it=>it&&it.kind==='imp'&&it.sym?(it.alpha?'sa:':'s:')+it.sym+'|'+it.slot:null;IDB_KEYF.push(idbSymKey);
+idbReg(()=>{if(typeof SYM_LINES==='undefined')return [];const pb=POCKETS.filter(b=>b.lv<=Math.max(P.level,POCKETS[0].lv)).pop()||POCKETS[0];const out=[];
+  for(const line in SYM_LINES)for(const sl of IMPSLOTS){
+    out.push({key:'s:'+line+'|'+sl,grp:'sym',lv:pb.lv,where:'🧩 Pocket bosses (⋯ › 🧩 Symbiants): pattern pieces from kills, summon at an Echo Shrine · shown at '+pb.n+' Lv '+pb.lv+' (every 10-level band has one)',
+      make:()=>{const it=symGive(pb.lv,line,sl);it.name=it.name.replace(/^QL \d+ /,'');return it;}});
+    if(typeof genAlpha==='function')out.push({key:'sa:'+line+'|'+sl,grp:'sym',lv:205,where:'🌐 Outzones (🌑 Reach › Outzones, Lv 205+): Alpha symbiants drop from Outzone kills, bosses most often',
+      make:()=>{const it=symGive(Math.max(205,P.level),line,sl);it.r=typeof ASC!=='undefined'?ASC:it.r;it.alpha=1;it.bonus=it.bonus.map(b=>({s:b.s,v:Math.max(1,Math.round(b.v*1.35))}));it.name='Alpha '+it.name.replace(/^QL \d+ /,'');return it;}});}
+  return out;});
+// tradeskill-only items, made in a sandbox (the recipes push into P.inv, so it is swapped out and restored)
+function idbSandbox(fn){const inv=P.inv,u={...UPC},a=typeof AIC!=='undefined'?{...AIC}:null,j=typeof JWC!=='undefined'?{...JWC,s:JWC.s.slice()}:null;P.inv=[];
+  try{fn();return P.inv.filter(x=>x&&x.name);}catch(e){console.warn('idb craft',e);return [];}finally{P.inv=inv;Object.assign(UPC,u);if(a)Object.assign(AIC,a);if(j)Object.assign(JWC,j);}}
+const idbJwKey=it=>it&&it.kind!=='imp'&&/^Jeweller's /.test(it.name||'')&&Array.isArray(it.bonus)?'j:'+it.slot+'|'+it.bonus.map(b=>b.s).sort().join(','):null;IDB_KEYF.push(idbJwKey);
+function idbUpWhere(id,extra){const r=UPR.find(x=>x.id===id);if(!r)return '🛠 Tradeskills';let m=[];try{m=(typeof r.mats==='function'?r.mats():r.mats)||[];}catch(e){}
+  const sk=r.sk==='ia'?'Implant Assembly':r.sk?'Fabrication':'';
+  return '🛠 Tradeskills › 🧪 Upgrades · '+r.n+(m.length?' · '+m.map(([mt,n])=>n+'× '+(MATS[mt]?MATS[mt].n:mt)).join(', '):'')+(r.marks?' + Umbral Marks':'')+(sk?' · '+sk:'')+(r.lv?' · Lv '+r.lv+'+':'')+(extra||'');}
+idbReg(()=>{if(typeof UPR==='undefined')return [];const out=[];const has=id=>UPR.some(x=>x.id===id);const run=id=>UPR.find(x=>x.id===id).apply;
+  const add=(key,where,lv,make)=>out.push({key,grp:'trade',where,lv,make});
+  if(has('veil1'))for(const sl of UP_VEIL)for(let t=1;t<=3;t++)add('n:veilcloth '+(SLOTN[sl]||sl).toLowerCase()+' (t'+t+')',idbUpWhere(t===1?'veil1':'veilup',t>1?' (from Tier '+(t-1)+')':''),150,
+    ()=>idbSandbox(()=>{UPC.slot=sl;run('veil1')();const it=P.inv[0];for(let k=1;k<t;k++)run('veilup')(it);})[0]);
+  if(has('bracer'))for(const b in UP_BRACER)add('n:'+UP_BRACER[b].n.toLowerCase(),idbUpWhere('bracer',' · Ancient Devices drop from Reach dungeon bosses'),150,()=>idbSandbox(()=>{UPC.bracer=b;run('bracer')();})[0]);
+  for(const id of ['dawn','dusk'])if(has(id))add('n:blade of '+id,idbUpWhere(id,id==='dawn'?' · Sunshards from the Reach':' · Duskshards from the Reach'),150,()=>idbSandbox(()=>run(id)())[0]);
+  if(has('alienarm'))for(const ty in AI_TYPES)for(const sl of UP_VEIL)add('n:'+(AI_TYPES[ty].n+' legion '+(SLOTN[sl]||sl)).toLowerCase(),idbUpWhere('alienarm',' · Legion Bio-Material from Legion enemies, read with a Structural Analyzer'),30,
+    ()=>idbSandbox(()=>{AIC.type=ty;UPC.slot=sl;run('alienarm')();})[0]);
+  if(has('jewel'))for(const sl of ['rfinger','neck'])for(let i=0;i<JW_STATS.length;i++)for(let k=i+1;k<JW_STATS.length;k++){const st=[JW_STATS[i],JW_STATS[k]];
+    add('j:'+sl+'|'+st.slice().sort().join(','),idbUpWhere('jewel',' · you pick the two stats'),10,()=>idbSandbox(()=>{JWC.slot=sl;JWC.s=st.slice();run('jewel')();})[0]);}
+  if(typeof PER_WPN!=='undefined'&&typeof perWeapon==='function')for(const k in PER_WPN){const q=clamp(P.level*5,250,1000);
+    add('n:'+PER_WPN[k].n.toLowerCase(),'🛠 Tradeskills › Sempervyre (4 steps, Fabrication + Breaking & Entry) · Sheets and Rivets from wild enemies Lv 50+, Echo Apparatus from dungeon bosses Lv 50+, frames from terminal contracts · QL from the frame',50,()=>perWeapon(k,q));
+    if(has('rebuild'))add('n:rebuilt '+PER_WPN[k].n.toLowerCase(),idbUpWhere('rebuild',' · on a finished '+PER_WPN[k].n+' · Rebuild Core and Stabiliser Flux from the Reach'),220,()=>{const it=perWeapon(k,q);run('rebuild')(it);return it;});}
+  return out;});
 // --- catalogue (built once per level / profession, items made for preview only) ---
 function idbAll(){const ck=P.level+'|'+P.prof;if(IDB.cache&&IDB.ck===ck)return IDB.cache;const rows=[];
   for(const fn of IDB_SRC){let L=[];try{L=fn()||[];}catch(e){console.warn('idb source',e);}
@@ -16205,7 +16238,7 @@ function idbAll(){const ck=P.level+'|'+P.prof;if(IDB.cache&&IDB.ck===ck)return I
       r.sk=it.kind==='imp'?'imp':it.kind==='disk'?'disk':it.slot||'other';r.s=(it.name+' '+r.where).toLowerCase();rows.push(r);}}
   IDB.cache=rows;IDB.ck=ck;return rows;}
 const idbKeyOf=it=>it.uniq?'u:'+it.uniq:it.pit!=null?'p:'+it.pit:it.qi?'q:'+it.qi:null;
-function idbOwned(){const m={};const add=(it,loc)=>{if(!it||typeof it!=='object')return;const k=idbKeyOf(it);if(k&&!m[k])m[k]=loc;const n='n:'+String(it.name||'').replace(/ \(Veteran\)/,'').toLowerCase();if(!m[n])m[n]=loc;
+function idbOwned(){const m={};const add=(it,loc)=>{if(!it||typeof it!=='object')return;const k=idbKeyOf(it);if(k&&!m[k])m[k]=loc;for(const f of IDB_KEYF){let x=null;try{x=f(it);}catch(e){}if(x&&!m[x])m[x]=loc;}const n='n:'+String(it.name||'').replace(/ \(Veteran\)/,'').toLowerCase();if(!m[n])m[n]=loc;
     if(Array.isArray(it.items))it.items.forEach(x=>add(x,loc+' › '+(it.name||'bag')));};
   const ch=(c,who)=>{(c.inv||[]).forEach(it=>add(it,'🎒 '+who));Object.values(c.eq||{}).forEach(it=>add(it,'🧍 '+who+' (worn)'));Object.values(c.imps||{}).forEach(it=>add(it,'💉 '+who+' (installed)'));};
   if(P&&P.name)ch(P,P.name);try{for(const c of (roster.chars||[]))if(c&&c.id!==activeId)ch(c,c.name||'?');}catch(e){}
@@ -16240,7 +16273,7 @@ function idbListHtml(){const L=idbList(),n=L.filter(r=>r.own).length;
 function idbHtml(){const all=idbAll();const stats=new Set(),slots=new Set();all.forEach(r=>{Object.keys(r.stats).forEach(s=>stats.add(s));slots.add(r.sk);});
   const sel=(k,opts,v)=>`<select data-idb="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}"${a===v?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
   const so=[...stats].sort((a,b)=>idbChipN(a).localeCompare(idbChipN(b)));
-  return `<div class="stats" style="opacity:.85">Special items only: dungeon and raid uniques, dyna-boss drops, the Profession Armoury and quest rewards. Greyed out = not on any of your characters, bags or bank.</div>
+  return `<div class="stats" style="opacity:.85">Special drops and tradeskill-only items: dungeon and raid uniques, dyna-boss drops, symbiants, the Profession Armoury, quest rewards and tradeskill items. Greyed out = not on any of your characters, bags or bank.</div>
   <div class="idbf"><input id="idbq" type="search" placeholder="🔎 Search name or source" value="${esc(IDB.q)}">
   ${sel('stat',[['','📈 Any stat']].concat(so.map(s=>[s,'📈 '+idbChipN(s)])),IDB.stat)}
   ${sel('slot',[['','🧩 Any slot']].concat([...slots].map(s=>[s,idbSlotN(s)]).sort((a,b)=>a[1].localeCompare(b[1]))),IDB.slot)}
@@ -16260,7 +16293,7 @@ function openItemDb(){idbStyle();BXS.tab='help';openPlanner('help');BXS.tab='db'
   if(a==='idbrow'){IDB.open=IDB.open===D.k?'':D.k;idbRefresh();return true;}
   if(a==='idbmore'){IDB.n+=60;idbRefresh();return true;}
   return _sa.apply(this,arguments);};}
-function idbExports(){return {IDB,IDB_SRC,idbReg,idbAll,idbList,idbOwned,openItemDb};}
+function idbExports(){return {IDB,IDB_SRC,IDB_KEYF,idbReg,idbAll,idbList,idbOwned,openItemDb};}
 
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
