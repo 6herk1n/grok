@@ -18,7 +18,7 @@ idbReg(()=>{const out=[];
     out.push({key:'u:'+key,grp,where,lv:u.kind==='imp'?Math.round((u.ql||10)/5):u.lvl||1,make:()=>makeUnique(key,0)});}
   return out;});
 idbReg(()=>{if(typeof PIT==='undefined')return [];return PIT.map(r=>({key:'p:'+r.i,grp:'pit',profs:r.profs,lv:r.lo,
-  where:'🎖 Profession Armoury (⋯ menu) · '+PIT_CUR[r.cur].ic+' '+PIT_CUR[r.cur].n+' · Lv '+r.lo+'–'+r.hi+(r.f==='j3'?' · '+(/^Lightbound /.test(r.name)?'Lightbound':'Hollowsworn')+' only':''),
+  where:'🎖 Profession Armoury (⋯ menu) · '+(PIT_CUR[r.cur].n.startsWith(PIT_CUR[r.cur].ic)?'':PIT_CUR[r.cur].ic+' ')+PIT_CUR[r.cur].n+' · Lv '+r.lo+'–'+r.hi+(r.f==='j3'?' · '+(/^Lightbound /.test(r.name)?'Lightbound':'Hollowsworn')+' only':''),
   make:()=>pitMake(r,clamp(P.level,r.lo,r.hi))}));});
 idbReg(()=>{if(typeof QI==='undefined')return [];const by={};
   for(const d of (typeof AOQ!=='undefined'?AOQ:[])){const R=d.rew||{};const add=(id,prof)=>{(by[id]=by[id]||[]).push({d,prof});};
