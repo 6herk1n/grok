@@ -618,7 +618,7 @@ async def main():
               P.story.done=[...new Set([...(P.story.done||[]),'mine'].concat(Array.from({length:40},(_,i)=>'s'+(i+1))))];
               o.enter=d.enterDungeon('mine',{});const U=d.DUN;if(!U)return o;for(const e of d.enemies.slice())d.removeEnemy(e);
               const b=U.chests.find(c=>c.kind==='locked');o.box=!!b;P.sb.bne=400;P.sb.percep=400;P.sb.trapd=400;d.calcStats();
-              if(b){P.pos.set(b.x+1.5,b.y,b.z);const n=d.dunFeatInteract(P.pos);o.boxLabel=!!(n&&/Pick the lock/.test(n.label));const l0=d.loots.length;
+              if(b){let n=null;for(const [dx,dz] of [[1.5,0],[-1.5,0],[0,1.5],[0,-1.5],[1.1,1.1],[-1.1,-1.1],[1.1,-1.1],[-1.1,1.1]]){P.pos.set(b.x+dx,b.y,b.z+dz);n=d.dunFeatInteract(P.pos);if(n&&/Pick the lock/.test(n.label))break;}o.boxLabel=!!(n&&/Pick the lock/.test(n.label));const l0=d.loots.length;
                 for(let k=0;k<30&&!b.opened;k++){b.jam=0;P.hp=d.S.maxHp;d.dunFeatDo(n);}o.opened=b.opened&&d.loots.length>l0;}
               const q=U.plates[0];o.plate=!!q;if(q){P.pos.set(q.x+1.8,P.pos.y,q.z);d.skuDunTick();const n=d.dunFeatInteract(P.pos);o.spot=!!(q.spot&&n&&n.t==='trap');
                 for(let k=0;k<30&&n&&!q.dis;k++){q.armed=true;d.dunFeatDo(n);}o.disarm=!!q.dis&&q.re===Infinity;}
