@@ -30,7 +30,7 @@ function bagBuy(){if(P.credits<BAG_COST){warn('A backpack costs '+BAG_COST.toLoc
   P.credits-=BAG_COST;const B=genBag('Backpack',[]);P.inv.push(B);BAGS.id=B.id;SFX.coin();toast('🎒 New backpack (holds '+BAG_CAP+')');save();return true;}
 function bagRename(bid){const B=bagOf(bid);if(!B){warn('Take the bag out of the bank to rename it');return false;}
   let n=null;try{n=prompt('Name this bag (e.g. Implants, Twink gear, QL 200 armour)',B.name);}catch(e){}if(n===null)return false;n=String(n).trim().slice(0,24);if(!n)n='Backpack';B.name=n;save();toast('🎒 Renamed: '+n);return true;}
-function bagSort(bid){const B=bagOf(bid);if(!B)return;B.items.sort((a,b)=>String(itemType(a)).localeCompare(String(itemType(b)))||(b.ql||b.lvl||0)-(a.ql||a.lvl||0)||String(a.name).localeCompare(String(b.name)));save();}
+function bagSortItems(bid){const B=bagOf(bid);if(!B)return;B.items.sort((a,b)=>String(itemType(a)).localeCompare(String(itemType(b)))||(b.ql||b.lvl||0)-(a.ql||a.lvl||0)||String(a.name).localeCompare(String(b.name)));save();}
 // item text
 {const _ic=icoOf;icoOf=function(it){return isBag(it)?'🎒':_ic.apply(this,arguments);};}
 {const _it=itemType;itemType=function(it){return isBag(it)?'🎒 Backpack · '+(it.items||[]).length+'/'+(it.cap||BAG_CAP)+' items':_it.apply(this,arguments);};}
@@ -67,11 +67,11 @@ function openBags(){const L=packBags();if(!L.find(x=>x.id===BAGS.id))BAGS.id=L[0
 openBackpacks=openBags;
 {const _s3=stage3Act;stage3Act=function(a,b){const D=b.dataset;
   if(a==='bgopen'){BAGS.id=D.id;openBags();return true;}if(a==='bgtab'){BAGS.id=D.id;openBags();return true;}if(a==='bgbuy'){bagBuy();openBags();return true;}
-  if(a==='bgren'){const r=bagRename(D.id);if(panelOpen==='bags')openBags();else if(r)openInventory();return true;}if(a==='bgsort'){bagSort(D.id);openBags();return true;}
+  if(a==='bgren'){const r=bagRename(D.id);if(panelOpen==='bags')openBags();else if(r)openInventory();return true;}if(a==='bgsort'){bagSortItems(D.id);openBags();return true;}
   if(a==='bgin'){bagPutIn(BAGS.id,D.id);openBags();return true;}if(a==='bgout'){bagTakeOut(BAGS.id,D.id);openBags();return true;}return _s3(a,b);};}
 // one-time note after the old backpacks were turned into bags
 {const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{if(P._bagMig){const n=P._bagMig;delete P._bagMig;setTimeout(()=>{try{
   log('🎒 <b>Backpacks are items now (AO style):</b> your '+n+' backpack'+(n>1?'s are':' is')+' in your pack with everything inside. Each holds '+BAG_CAP+' items and can go in the bank. Tap one → ✏️ Rename to name it.');
   toast('🎒 Your backpacks are now bag items in your pack');if(P.inv.length>24)warn('Your pack is over 24: put a bag in the bank');}catch(e){}},2500);save();}}catch(e){}return r;};}
 (function(){const st=document.createElement('style');st.id='bagcss';st.textContent='.bgpeek{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:4px 0 6px;max-height:120px;overflow:auto}.bggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}';document.head.appendChild(st);})();
-function bagExports(){return {BAG_CAP,BAG_COST,isBag,genBag,packBags,bagOf,bagPutIn,bagTakeOut,bagBuy,bagRename,bagSort,openBags,BAGS};}
+function bagExports(){return {BAG_CAP,BAG_COST,isBag,genBag,packBags,bagOf,bagPutIn,bagTakeOut,bagBuy,bagRename,bagSortItems,openBags,BAGS};}
