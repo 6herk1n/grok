@@ -23,12 +23,12 @@ function campWithType(types){let b=null,bd=1e9;for(const c of CAMPS){if(!campOpe
 {const _dm=drawMap;drawMap=function(){_dm.apply(this,arguments);try{netDraw();}catch(e){}};}
 function netDraw(){const c=mctx2,w=mapW2S;const lab=(x,z,t,col,dy)=>{const q=w(x,z);c.font='bold 12px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.fillStyle=col||'#fff';c.strokeText(t,q[0],q[1]+(dy==null?-14:dy));c.fillText(t,q[0],q[1]+(dy==null?-14:dy));};
   const kn=knownNodes();
-  for(const n of CONDUIT){const q=w(n.x,n.z);const known=kn.includes(n.id)&&nodeOpen(n);c.strokeStyle=known?'#5ff2ff':'rgba(160,160,160,.7)';c.lineWidth=known?3:2;c.beginPath();c.arc(q[0],q[1],known?11:8,0,7);c.stroke();
+  if(mapLy('conduit'))for(const n of CONDUIT){const q=w(n.x,n.z);const known=kn.includes(n.id)&&nodeOpen(n);c.strokeStyle=known?'#5ff2ff':'rgba(160,160,160,.7)';c.lineWidth=known?3:2;c.beginPath();c.arc(q[0],q[1],known?11:8,0,7);c.stroke();
     if(known){c.fillStyle='#5ff2ff';c.font='bold 11px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🌀',q[0]+13,q[1]+11);}}
   const T0=netTargets();let tip='';
   for(const m of T0){const q=w(m.t.x,m.t.z);
     if(m.story){c.fillStyle='#ffd25a';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();for(let i=0;i<10;i++){const r=i%2?5:11,a=-Math.PI/2+i*Math.PI/5;c.lineTo(q[0]+Math.cos(a)*r,q[1]+Math.sin(a)*r);}c.closePath();c.fill();c.stroke();lab(m.t.x,m.t.z,m.label,'#ffd25a');}
-    else if(!m.track){c.fillStyle='rgba(255,210,90,.45)';c.strokeStyle='#000';c.lineWidth=1.5;c.beginPath();c.moveTo(q[0],q[1]-7);c.lineTo(q[0]+6,q[1]);c.lineTo(q[0],q[1]+7);c.lineTo(q[0]-6,q[1]);c.closePath();c.fill();c.stroke();lab(m.t.x,m.t.z,m.label,'rgba(255,225,160,.85)');}
+    else if(!m.track&&mapLy('quest')){c.fillStyle='rgba(255,210,90,.45)';c.strokeStyle='#000';c.lineWidth=1.5;c.beginPath();c.moveTo(q[0],q[1]-7);c.lineTo(q[0]+6,q[1]);c.lineTo(q[0],q[1]+7);c.lineTo(q[0]-6,q[1]);c.closePath();c.fill();c.stroke();lab(m.t.x,m.t.z,m.label,'rgba(255,225,160,.85)');}
     if(!(m.story||m.track))continue;const r=netRoute(m.t);if(!r||!r.best)continue;
     const a=w(r.to.x,r.to.z);c.save();c.setLineDash([6,5]);c.strokeStyle='#5ff2ff';c.lineWidth=2.5;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(q[0],q[1]);c.stroke();c.restore();
     lab(r.to.x,r.to.z,'🌀 '+r.to.name+' · '+Math.round(r.after)+' m to '+(m.story?'story':'mission'),'#9ff6ff',24);

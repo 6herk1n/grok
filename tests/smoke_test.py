@@ -763,6 +763,30 @@ async def main():
         print("  ok  ao quests" if not any(x.startswith("[ao quests]") for x in problems) else "  FAIL ao quests")
         await ctx.close()
 
+        # Map search (game112): the Find box lists quests you can take, a search finds a dungeon, tapping a result sets the waypoint, Show filters map layers
+        where[0] = "map search"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke find"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            await pg.evaluate("(()=>{const d=window.__dr;d.startGame(d.simChar('vanguard',130,2,undefined,'Smoke find'));d.P.pos.x=1300;d.P.pos.z=0;d.openMap();})()")
+            await pg.dispatch_event("#mapFind", "pointerdown"); await pg.wait_for_timeout(200)
+            r = {"list": await pg.evaluate("document.querySelectorAll('#mfdBox .r').length>5")}
+            await pg.click('#msF b[data-f="dun"]'); await pg.fill("#msIn", "heartwood"); await pg.wait_for_timeout(100)
+            r["found"] = await pg.evaluate("/Heartwood Hollow/.test((document.querySelector('#mfdBox .r .n')||{}).textContent||'')")
+            await pg.click("#mfdBox .r >> nth=0"); await pg.wait_for_timeout(200)
+            r["wp"] = await pg.evaluate("(()=>{const d=window.__dr,w=d.P.uwp,h=d.MFD.hi;return !!w&&!!h&&Math.hypot(w.x-h.x,w.z-h.z)<5&&Math.abs(w.x-1400)<5&&document.getElementById('mfdBox').classList.contains('hidden');})()")
+            await pg.dispatch_event("#mapShow", "pointerdown"); await pg.wait_for_timeout(100); await pg.click('#mfdLy b[data-k="*dun"]')
+            r["layers"] = await pg.evaluate("(()=>{const L=window.__dr.MAPLY;return !L.dun&&!!L.quest&&!!L.camp;})()")
+            await pg.click('#mfdLy b[data-k="*all"]')
+            r["layersAll"] = await pg.evaluate("Object.keys(window.__dr.MAPLY).length===0")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[map search] {r}")
+        except Exception as e:
+            problems.append(f"[map search] {str(e)[:200]}")
+        print("  ok  map search" if not any(x.startswith("[map search]") for x in problems) else "  FAIL map search")
+        await ctx.close()
+
         # Legion levels (game73): Legion kills level the Legion bar, Generals give Breach Keys, perks, the Breach Forge, boarding a Breachship and leaving it
         where[0] = "legion"
         ctx, pg = await fresh()

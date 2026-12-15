@@ -353,10 +353,10 @@ html.notouch #joy{display:none}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261214T163602-eb870535">
+<meta name="dr-build" content="20261215T115644-b4778c21">
 <script>
 (function(){
-var BUILD='20261214T163602-eb870535';window.DR_BUILD=BUILD;
+var BUILD='20261215T115644-b4778c21';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -3982,6 +3982,8 @@ function updUwp(){const w=P.uwp;if(!w||DUN||P.dead||state!=='play'){uwpBeam.visi
 function uwpMini(c,tf,R){const w=P.uwp;if(!w||DUN)return;let q=tf(w.x,w.z);const dx=q[0]-R,dy=q[1]-R,d=Math.hypot(dx,dy);if(d>R-12)q=[R+dx/d*(R-12),R+dy/d*(R-12)];
   c.fillStyle='#59c8ff';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.arc(q[0],q[1]-6,7,Math.PI*0.85,Math.PI*2.15);c.lineTo(q[0],q[1]+6);c.closePath();c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(q[0],q[1]-6,2.6,0,7);c.fill();}
 // ---- full-screen world map ----
+// map layer filters (game112 Show panel switches these off; empty = everything shown)
+const MAPLY={};const mapLy=k=>!MAPLY[k];
 const MAP={open:false,cx:0,cz:0,ppm:1,dirty:true,fogDirty:true,base:null,fog:null,ptr:new Map(),acc:0};
 const mapUI=(()=>{const d=document.createElement('div');d.id='mapUI';d.className='hidden';
   d.innerHTML=`<canvas id="mapC"></canvas><div class="mapbar"><button class="sbtn" id="mapClose">✕ Close</button><button class="sbtn alt" id="mapClear">📍 Clear waypoint</button><button class="sbtn alt" id="mapMe">◎ Me</button><button class="sbtn alt mz" id="mapOut">−</button><button class="sbtn alt mz" id="mapIn">+</button><span id="mapInfo"></span></div><div class="maphint">Tap the map to set a waypoint · tap it again to remove · drag to pan · pinch to zoom</div>`;
@@ -4005,18 +4007,18 @@ function drawMap(){const {W,H,dpr}=mapSize();const c=mctx2;c.setTransform(dpr,0,
   c.textAlign='center';c.textBaseline='middle';
   // region names
   c.font='bold '+Math.round(clamp(MAP.ppm*14,12,22))+'px sans-serif';
-  BIOMES.forEach((b,i)=>{let x,z;if(i===0){x=-120;z=150;}else if(b.mapAt){[x,z]=b.mapAt;}else{const a=b.a*Math.PI/3;x=Math.cos(a)*335;z=Math.sin(a)*335;}const q=mapW2S(x,z);const known=vis(x,z);c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.75)';c.fillStyle=known?'#fff2dc':'rgba(255,255,255,.45)';const t=known?b.name:'??? · '+b.name.split(' ').pop();c.strokeText(t,q[0],q[1]);c.fillText(t,q[0],q[1]);
+  if(mapLy('region'))BIOMES.forEach((b,i)=>{let x,z;if(i===0){x=-120;z=150;}else if(b.mapAt){[x,z]=b.mapAt;}else{const a=b.a*Math.PI/3;x=Math.cos(a)*335;z=Math.sin(a)*335;}const q=mapW2S(x,z);const known=vis(x,z);c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.75)';c.fillStyle=known?'#fff2dc':'rgba(255,255,255,.45)';const t=known?b.name:'??? · '+b.name.split(' ').pop();c.strokeText(t,q[0],q[1]);c.fillText(t,q[0],q[1]);
     if(known){c.font='600 '+Math.round(clamp(MAP.ppm*10,10,14))+'px sans-serif';const l='Lv '+b.lv[0]+'–'+b.lv[1]+(b.gate&&!gateOpen(b.gate)?' · 🔒':'');c.strokeText(l,q[0],q[1]+16);c.fillText(l,q[0],q[1]+16);c.font='bold '+Math.round(clamp(MAP.ppm*14,12,22))+'px sans-serif';}});
   const lab=(x,z,t,col)=>{const q=mapW2S(x,z);c.font='bold 12px sans-serif';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.fillStyle=col||'#fff';c.strokeText(t,q[0],q[1]-14);c.fillText(t,q[0],q[1]-14);};
   // town + outposts
   {const a=mapW2S(-TOWN,-TOWN);c.strokeStyle='#f0e0c0';c.lineWidth=2;c.strokeRect(a[0],a[1],TOWN*2*MAP.ppm,TOWN*2*MAP.ppm);lab(0,-TOWN,"Halden's Rest",'#ffe8b0');}
-  fzMap(c,mapW2S,lab,vis);for(const o of OUTPOSTS){const q=mapW2S(o.x,o.z);const open=!GATES[o.id]||gateOpen(o.id);c.fillStyle=o.fz?FACTIONS[fzById(o.fz).side].col:open?'#5ff2ff':'#777';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke();lab(o.x,o.z,(open?'':'🔒 ')+o.name);}
-  for(const k in DUNGEONS){const d=DUNGEONS[k];const q=mapW2S(d.door.x,d.door.z);c.fillStyle='#ff9a2a';c.strokeStyle='#000';c.lineWidth=2;c.fillRect(q[0]-6,q[1]-6,12,12);c.strokeRect(q[0]-6,q[1]-6,12,12);lab(d.door.x,d.door.z,d.name,'#ffc890');}
-  for(const k in RAIDS){const d=RAIDS[k];if(!d.door||!vis(d.door.x,d.door.z))continue;const q=mapW2S(d.door.x,d.door.z);c.fillStyle='#ff6a2a';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.moveTo(q[0],q[1]-9);c.lineTo(q[0]+9,q[1]);c.lineTo(q[0],q[1]+9);c.lineTo(q[0]-9,q[1]);c.closePath();c.fill();c.stroke();lab(d.door.x,d.door.z,'⚔ '+d.name+' (raid)','#ffb080');}
-  for(const s of TSITES){const q=mapW2S(s.x,s.z);const o=TW[s.id]&&TW[s.id].owner;c.fillStyle=o?FACTIONS[o].col:'#9a9a9a';c.strokeStyle='#000';c.beginPath();c.moveTo(q[0],q[1]-8);c.lineTo(q[0]+7,q[1]);c.lineTo(q[0],q[1]+8);c.lineTo(q[0]-7,q[1]);c.closePath();c.fill();c.stroke();}
-  for(const k of BANKS){if(!bankOpenAt(k))continue;const q=mapW2S(k.x,k.z);c.fillStyle='#ffd34a';c.strokeStyle='#000';c.lineWidth=2;c.fillRect(q[0]-6,q[1]-6,12,12);c.strokeRect(q[0]-6,q[1]-6,12,12);c.fillStyle='#2a1a00';c.font='bold 10px sans-serif';c.fillText('B',q[0],q[1]+0.5);}
-  for(const cp of CAMPS){if(!campOpen(cp)||!vis(cp.x,cp.z))continue;const q=mapW2S(cp.x,cp.z);const ready=cp.left>0||cp.awake&&campLive(cp).length>0;c.fillStyle=ready?'#ff7a2a':'#a0a0a0';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.moveTo(q[0],q[1]-8);c.lineTo(q[0]+8,q[1]+6);c.lineTo(q[0]-8,q[1]+6);c.closePath();c.fill();c.stroke();if(MAP.ppm>1.2)lab(cp.x,cp.z,cp.name+' · Lv '+cp.lv[0]+'–'+cp.lv[1],'#ffd0a0');}
-  questMap(c,mapW2S,lab,vis);dynaMap(c,mapW2S,lab,vis);
+  if(mapLy('zone'))fzMap(c,mapW2S,lab,vis);if(mapLy('hub'))for(const o of OUTPOSTS){const q=mapW2S(o.x,o.z);const open=!GATES[o.id]||gateOpen(o.id);c.fillStyle=o.fz?FACTIONS[fzById(o.fz).side].col:open?'#5ff2ff':'#777';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.arc(q[0],q[1],7,0,7);c.fill();c.stroke();lab(o.x,o.z,(open?'':'🔒 ')+o.name);}
+  if(mapLy('dun'))for(const k in DUNGEONS){const d=DUNGEONS[k];const q=mapW2S(d.door.x,d.door.z);c.fillStyle='#ff9a2a';c.strokeStyle='#000';c.lineWidth=2;c.fillRect(q[0]-6,q[1]-6,12,12);c.strokeRect(q[0]-6,q[1]-6,12,12);lab(d.door.x,d.door.z,d.name,'#ffc890');}
+  if(mapLy('dun'))for(const k in RAIDS){const d=RAIDS[k];if(!d.door||!vis(d.door.x,d.door.z))continue;const q=mapW2S(d.door.x,d.door.z);c.fillStyle='#ff6a2a';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.moveTo(q[0],q[1]-9);c.lineTo(q[0]+9,q[1]);c.lineTo(q[0],q[1]+9);c.lineTo(q[0]-9,q[1]);c.closePath();c.fill();c.stroke();lab(d.door.x,d.door.z,'⚔ '+d.name+' (raid)','#ffb080');}
+  if(mapLy('tower'))for(const s of TSITES){const q=mapW2S(s.x,s.z);const o=TW[s.id]&&TW[s.id].owner;c.fillStyle=o?FACTIONS[o].col:'#9a9a9a';c.strokeStyle='#000';c.beginPath();c.moveTo(q[0],q[1]-8);c.lineTo(q[0]+7,q[1]);c.lineTo(q[0],q[1]+8);c.lineTo(q[0]-7,q[1]);c.closePath();c.fill();c.stroke();}
+  if(mapLy('bank'))for(const k of BANKS){if(!bankOpenAt(k))continue;const q=mapW2S(k.x,k.z);c.fillStyle='#ffd34a';c.strokeStyle='#000';c.lineWidth=2;c.fillRect(q[0]-6,q[1]-6,12,12);c.strokeRect(q[0]-6,q[1]-6,12,12);c.fillStyle='#2a1a00';c.font='bold 10px sans-serif';c.fillText('B',q[0],q[1]+0.5);}
+  if(mapLy('camp'))for(const cp of CAMPS){if(!campOpen(cp)||!vis(cp.x,cp.z))continue;const q=mapW2S(cp.x,cp.z);const ready=cp.left>0||cp.awake&&campLive(cp).length>0;c.fillStyle=ready?'#ff7a2a':'#a0a0a0';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.moveTo(q[0],q[1]-8);c.lineTo(q[0]+8,q[1]+6);c.lineTo(q[0]-8,q[1]+6);c.closePath();c.fill();c.stroke();if(MAP.ppm>1.2)lab(cp.x,cp.z,cp.name+' · Lv '+cp.lv[0]+'–'+cp.lv[1],'#ffd0a0');}
+  if(mapLy('quest'))questMap(c,mapW2S,lab,vis);if(mapLy('boss'))dynaMap(c,mapW2S,lab,vis);
   // waypoint
   if(P.uwp){const q=mapW2S(P.uwp.x,P.uwp.z);c.fillStyle='#59c8ff';c.strokeStyle='#000';c.lineWidth=2.5;c.beginPath();c.arc(q[0],q[1]-14,10,Math.PI*0.8,Math.PI*2.2);c.lineTo(q[0],q[1]);c.closePath();c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(q[0],q[1]-14,4,0,7);c.fill();}
   // player arrow (map north is up)
@@ -4048,7 +4050,7 @@ for(const [id,fn] of [['#mapClose',closeMap],['#mapClear',()=>{clearUwp();drawMa
 addEventListener('resize',()=>{if(MAP.open){mapClampView();drawMap();}});
 function updMap(dt){if(!MAP.open)return;MAP.acc+=dt;if(MAP.acc>0.25||MAP.dirty){MAP.acc=0;drawMap();}}
 function updWorld2(dt){updCull(dt);updRegions(dt);updExplore(dt);updUwp();updMap(dt);}
-function worldExports(){return {WORLD,HALF,CORE_HALF,BIOMES,biomeW,biomeIdx,regionAt,get RG(){return RG;},TCH,PROPB,WATERM,EXP:()=>EXP,EX_N,exploredPct,exploreMark,openMap,closeMap,toggleMap,get MAP(){return MAP;},mapS2W,mapW2S,mapTap,setUwp,clearUwp,uwpBeam,uwpEl,normWp,CAMPS,updCull,heightAt,drawMap};}
+function worldExports(){return {WORLD,HALF,CORE_HALF,BIOMES,biomeW,biomeIdx,regionAt,get RG(){return RG;},TCH,PROPB,WATERM,EXP:()=>EXP,EX_N,exploredPct,exploreMark,openMap,closeMap,toggleMap,get MAP(){return MAP;},MAPLY,mapS2W,mapW2S,mapTap,setUwp,clearUwp,uwpBeam,uwpEl,normWp,CAMPS,updCull,heightAt,drawMap};}
 
 /* ================= RAIDS (team instances with a lockout) =================
    Data-driven: a RAIDS entry is a dungeon (same room/boss/loot engine as DUNGEONS) plus:
@@ -13759,12 +13761,12 @@ function campWithType(types){let b=null,bd=1e9;for(const c of CAMPS){if(!campOpe
 {const _dm=drawMap;drawMap=function(){_dm.apply(this,arguments);try{netDraw();}catch(e){}};}
 function netDraw(){const c=mctx2,w=mapW2S;const lab=(x,z,t,col,dy)=>{const q=w(x,z);c.font='bold 12px sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';c.fillStyle=col||'#fff';c.strokeText(t,q[0],q[1]+(dy==null?-14:dy));c.fillText(t,q[0],q[1]+(dy==null?-14:dy));};
   const kn=knownNodes();
-  for(const n of CONDUIT){const q=w(n.x,n.z);const known=kn.includes(n.id)&&nodeOpen(n);c.strokeStyle=known?'#5ff2ff':'rgba(160,160,160,.7)';c.lineWidth=known?3:2;c.beginPath();c.arc(q[0],q[1],known?11:8,0,7);c.stroke();
+  if(mapLy('conduit'))for(const n of CONDUIT){const q=w(n.x,n.z);const known=kn.includes(n.id)&&nodeOpen(n);c.strokeStyle=known?'#5ff2ff':'rgba(160,160,160,.7)';c.lineWidth=known?3:2;c.beginPath();c.arc(q[0],q[1],known?11:8,0,7);c.stroke();
     if(known){c.fillStyle='#5ff2ff';c.font='bold 11px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🌀',q[0]+13,q[1]+11);}}
   const T0=netTargets();let tip='';
   for(const m of T0){const q=w(m.t.x,m.t.z);
     if(m.story){c.fillStyle='#ffd25a';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();for(let i=0;i<10;i++){const r=i%2?5:11,a=-Math.PI/2+i*Math.PI/5;c.lineTo(q[0]+Math.cos(a)*r,q[1]+Math.sin(a)*r);}c.closePath();c.fill();c.stroke();lab(m.t.x,m.t.z,m.label,'#ffd25a');}
-    else if(!m.track){c.fillStyle='rgba(255,210,90,.45)';c.strokeStyle='#000';c.lineWidth=1.5;c.beginPath();c.moveTo(q[0],q[1]-7);c.lineTo(q[0]+6,q[1]);c.lineTo(q[0],q[1]+7);c.lineTo(q[0]-6,q[1]);c.closePath();c.fill();c.stroke();lab(m.t.x,m.t.z,m.label,'rgba(255,225,160,.85)');}
+    else if(!m.track&&mapLy('quest')){c.fillStyle='rgba(255,210,90,.45)';c.strokeStyle='#000';c.lineWidth=1.5;c.beginPath();c.moveTo(q[0],q[1]-7);c.lineTo(q[0]+6,q[1]);c.lineTo(q[0],q[1]+7);c.lineTo(q[0]-6,q[1]);c.closePath();c.fill();c.stroke();lab(m.t.x,m.t.z,m.label,'rgba(255,225,160,.85)');}
     if(!(m.story||m.track))continue;const r=netRoute(m.t);if(!r||!r.best)continue;
     const a=w(r.to.x,r.to.z);c.save();c.setLineDash([6,5]);c.strokeStyle='#5ff2ff';c.lineWidth=2.5;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(q[0],q[1]);c.stroke();c.restore();
     lab(r.to.x,r.to.z,'🌀 '+r.to.name+' · '+Math.round(r.after)+' m to '+(m.story?'story':'mission'),'#9ff6ff',24);
@@ -15984,6 +15986,108 @@ aoqAdd([
 ]);
 function aoLgExports(){return {};}
 
+/* ========== Build FJ: map search (2026-12-15, Claude) ==========
+   A 🔍 Find button on the world map. Type a quest, giver, dungeon, camp, boss, hub or creature and tap a result:
+   the map flies there, marks it and sets your waypoint. With nothing typed it lists the quests you can take now, nearest first. */
+const MFD={open:false,f:'all',q:'',hi:null,L:[]};
+const MFD_F=[['all','All'],['quest','❗ Quests'],['dun','🚪 Dungeons'],['place','📍 Places'],['camp','⛺ Camps'],['boss','💀 Bosses'],['npc','👤 People']];
+(function(){if(document.getElementById('mfdcss'))return;const st=document.createElement('style');st.id='mfdcss';
+  st.textContent=`#mfdBox{position:absolute;left:calc(10px + var(--sl));top:calc(66px + var(--st));width:min(420px,calc(100vw - 20px - var(--sl) - var(--sr)));max-height:calc(100% - 130px - var(--st) - var(--sb));display:flex;flex-direction:column;background:rgba(18,14,11,.94);border:1px solid #5a4632;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.6);z-index:2;touch-action:auto}
+#mfdBox.hidden{display:none}#msIn{margin:10px 10px 6px;padding:10px 12px;font-size:16px;border-radius:9px;border:1px solid #6a5440;background:#0c0907;color:#fff2dc;outline:none}
+#msF{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 8px}#msF b{font-size:12px;font-weight:800;padding:6px 9px;border-radius:14px;background:#2a2018;color:#d8c8b0;cursor:pointer;user-select:none}#msF b.on{background:#ffd25a;color:#1b0d05}
+#msL{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 6px 8px}#msL .r{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:9px;cursor:pointer}#msL .r:active,#msL .r:hover{background:#2a2018}
+#msL .i{font-size:18px;width:24px;text-align:center;flex:none}#msL .t{flex:1;min-width:0}#msL .n{font-weight:800;font-size:14px;color:#fff2dc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#msL .s{font-size:12px;color:#b8a890;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msL .d{font-size:12px;font-weight:800;color:#59c8ff;flex:none;text-align:right}#msL .h{font-size:12px;color:#b8a890;padding:6px 8px;font-weight:700}`;document.head.appendChild(st);})();
+const mfdBtn=(()=>{const b=document.createElement('button');b.className='sbtn alt';b.id='mapFind';b.textContent='🔍 Find';const bar=mapUI.querySelector('.mapbar');bar.insertBefore(b,$('#mapClear'));return b;})();
+const mfdBox=(()=>{const d=document.createElement('div');d.id='mfdBox';d.className='hidden';
+  d.innerHTML='<input id="msIn" type="search" placeholder="Quest, dungeon, camp, boss, hub, creature…" autocomplete="off" autocorrect="off" spellcheck="false"><div id="msF">'+MFD_F.map(f=>'<b data-f="'+f[0]+'">'+f[1]+'</b>').join('')+'</div><div id="msL"></div>';
+  mapUI.appendChild(d);return d;})();
+const mfdDir=(x,z)=>{const b=Math.atan2(x-P.pos.x,-(z-P.pos.z));return ['N','NE','E','SE','S','SW','W','NW'][((Math.round(b/(Math.PI/4))%8)+8)%8];};
+function mfdVis(x,z){const k=exIdx(x,z);return k>=0&&!!EXP[k];}
+// every findable thing in the open world: {k:kind,i:icon,n:name,s:subtitle,x,z,hay,pri}
+function mfdIndex(){const L=[],add=(k,i,n,s,x,z,extra,pri)=>{if(x==null||z==null||!isFinite(x)||!isFinite(z))return;L.push({k,i,n,s,x,z,hay:(n+' '+s+' '+(extra||'')).toLowerCase(),pri:pri||0});};
+  const gate=typeof RX_GATE!=='undefined'?RX_GATE:null;
+  // quests you can take, quests to hand in, and where your accepted quests point
+  try{const by={};for(const d of SQ){if(!qAvail(d))continue;(by[d.g]=by[d.g]||[]).push(d);}
+    for(const g in by){const G=GV[g];if(!G)continue;const zn=G.virt?(RXZ[G.rx]?RXZ[G.rx].name:'the Umbral Reach'):'';
+      for(const d of by[g]){const lv=d.lv?'Lv '+d.lv+' · ':'';
+        if(G.virt){if(gate){add('quest','❗',d.t,lv+G.name+' · '+zn+' '+(G.spot==='garden'?'Garden':'Sanctuary')+' (via the Reach gate)',gate.x,gate.z,G.name+' reach '+zn,2);L[L.length-1].lv=d.lv||0;}}
+        else add('quest','❗',d.t,lv+'from '+G.name,G.x,G.z,G.name,2);if(L.length)L[L.length-1].lv=d.lv||0;}}
+    for(const q of P.quests||[]){let t=null,o='';try{t=qTarget(q);o=objText(q)||'';}catch(e){}if(!t)continue;
+      add('quest',q.stage==='return'?'✅':'📋',q.title||'Quest',(q.stage==='return'?'Hand in · ':'In progress · ')+String(o).replace(/<[^>]+>/g,''),t.x,t.z,t.label||'',3);}}catch(e){console.warn('mfd quests',e);}
+  try{for(const g of GIVERS){if(g.virt)continue;const st=giverState(g);if(st==='none')continue;add('npc',st==='return'?'✅':st==='offer'?'❗':'💬',g.name,st==='return'?'Quest to hand in':st==='offer'?'Has quests for you':'Quest giver',g.x,g.z,'giver quest',1);}}catch(e){}
+  // places
+  add('place','🏠',"Halden's Rest",'Home town · bank, vendors, quest givers',0,0,'town haldens rest home',1);
+  for(const o of OUTPOSTS){const open=!GATES[o.id]||gateOpen(o.id);add('place',open?'🏕':'🔒',o.name,(open?'Hub':'Locked hub')+(o.lv?' · Lv '+[].concat(o.lv).join('–'):''),o.x,o.z,'hub outpost');}
+  try{for(const n of CONDUIT){if(n.id==='town')continue;add('place','🌀',n.name,'Conduit node · fast travel',n.x,n.z,'conduit node travel');}}catch(e){}
+  try{for(const b of BANKS){if(bankOpenAt(b))add('place','🏦',b.name||'Bank','Bank terminal',b.x,b.z,'bank');}}catch(e){}
+  try{for(const s of TSITES){const o=TW[s.id]&&TW[s.id].owner;add('place','🗼',s.name,'Tower site'+(s.lv?' · Lv '+s.lv:'')+(o?' · held by '+FACTIONS[o].name:''),s.x,s.z,'tower field');}}catch(e){}
+  try{BIOMES.forEach((b,i)=>{let x,z;if(i===0){x=-120;z=150;}else if(b.mapAt){[x,z]=b.mapAt;}else{const a=b.a*Math.PI/3;x=Math.cos(a)*335;z=Math.sin(a)*335;}
+    if(mfdVis(x,z))add('place','🗺',b.name,'Region · Lv '+b.lv[0]+'–'+b.lv[1]+(b.sub?' · '+b.sub:''),x,z,'region zone');});}catch(e){}
+  if(gate){add('place','🌑','The Umbral Reach','Gate to the Reach · every zone and Sanctuary',gate.x,gate.z,'reach shadow umbral gate '+Object.values(RXZ).map(Z=>Z.name).join(' '),1);
+    for(const Z of Object.values(RXZ))add('place','🌑',Z.name,'Umbral Reach zone · Lv '+Z.lv[0]+'–'+Z.lv[1]+' · enter at the Reach gate',gate.x,gate.z,'reach umbral');}
+  // dungeons and raids
+  // Reach dungeons have no door in Kessra: they point at the Reach gate (Legion breaches open from their own beacons)
+  for(const k in DUNGEONS){const d=DUNGEONS[k];if(!d.door||/^breach/.test(k))continue;const lv=d.lvl?' · Lv '+d.lvl[0]+'–'+d.lvl[1]:'';
+    if(Math.abs(d.door.x)<=HALF&&Math.abs(d.door.z)<=HALF)add('dun','🚪',d.name,'Dungeon'+lv,d.door.x,d.door.z,'dungeon instance '+k);
+    else if(gate)add('dun','🚪',d.name,'Umbral Reach dungeon'+lv+' · enter at the Reach gate',gate.x,gate.z,'dungeon instance reach '+k);}
+  try{for(const k in RAIDS){const d=RAIDS[k];if(!d.door||!mfdVis(d.door.x,d.door.z))continue;add('dun','⚔',d.name,'Raid'+(d.lv?' · Lv '+[].concat(d.lv).join('–'):''),d.door.x,d.door.z,'raid');}}catch(e){}
+  // camps (search by the creatures in them too) and bosses you've seen
+  const en=t=>ETYPES[t]&&ETYPES[t].name||t;
+  for(const c of CAMPS){if(!campOpen(c)||!mfdVis(c.x,c.z))continue;const mix=[...new Set(c.mix||[])].map(en);add('camp','⛺',c.name,'Camp · Lv '+c.lv[0]+'–'+c.lv[1]+(mix.length?' · '+mix.join(', '):''),c.x,c.z,'camp mobs '+(c.mix||[]).join(' '));}
+  try{for(const k of P.dynaSeen||[]){const D=DYNAS[k];if(!D)continue;const up=dyUp(k);add('boss','💀',D.name,'Boss · Lv '+D.lv+(D.sub?' · '+D.sub:'')+(up?' · UP':' · down'),D.x,D.z,'dyna boss named '+(D.t||''));}}catch(e){}
+  // people standing in the world (vendors, trainers, quartermasters)
+  try{const seen=new Set(L.map(r=>r.n));for(const n of NPCS){if(!n||!n.name||seen.has(n.name)||n.x==null)continue;if(Math.abs(n.x)>HALF||Math.abs(n.z)>HALF)continue;add('npc','👤',n.name,n.title||n.role||'In the world',n.x,n.z,n.k||'');seen.add(n.name);}}catch(e){}
+  return L;}
+// quests far below your level go to the end of the list (still there, just not first)
+const mfdLow=r=>r.lv&&P.level-r.lv>25?1:0;
+function mfdFind(){const q=MFD.q.trim().toLowerCase(),toks=q.split(/\s+/).filter(Boolean),f=MFD.f;let L=MFD.L.filter(r=>f==='all'||r.k===f);
+  for(const r of L)r.dist=Math.hypot(r.x-P.pos.x,r.z-P.pos.z);
+  if(!toks.length){if(f==='all')L=L.filter(r=>r.k==='quest');return {h:f==='all'?(L.length?'Quests you can take or hand in · your level first, then nearest':'No quests open to you right now'):'',L:L.sort((a,b)=>b.pri-a.pri||mfdLow(a)-mfdLow(b)||a.dist-b.dist)};}
+  L=L.filter(r=>toks.every(t=>r.hay.includes(t)));for(const r of L){const n=r.n.toLowerCase();r.sc=n.startsWith(q)?3:n.includes(q)?2:toks.every(t=>n.includes(t))?1:0;}
+  return {h:L.length?'':'Nothing matches «'+MFD.q+'»',L:L.sort((a,b)=>b.sc-a.sc||b.pri-a.pri||a.dist-b.dist)};}
+function mfdRender(){const R=mfdFind(),el=$('#msL'),M=R.L.slice(0,80);
+  el.innerHTML=(R.h?'<div class="h">'+esc(R.h)+'</div>':'')+M.map((r,i)=>'<div class="r" data-i="'+i+'"><span class="i">'+r.i+'</span><span class="t"><div class="n">'+esc(r.n)+'</div><div class="s">'+esc(r.s)+'</div></span><span class="d">'+(r.dist<30?'here':(r.dist>=1000?(r.dist/1000).toFixed(1)+' km':Math.round(r.dist)+' m')+' '+mfdDir(r.x,r.z))+'</span></div>').join('')+(R.L.length>80?'<div class="h">+'+(R.L.length-80)+' more · type to narrow it down</div>':'');
+  el._M=M;MFD.R=(MFD.q.trim()||MFD.f!=='all')?R.L:null;MAP.dirty=true;for(const b of mfdBox.querySelectorAll('#msF b'))b.classList.toggle('on',b.dataset.f===MFD.f);}
+function mfdGo(r){if(!r)return;MFD.hi={x:r.x,z:r.z,t:performance.now()};MAP.cx=r.x;MAP.cz=r.z;MAP.ppm=Math.max(MAP.ppm,2.2);mapClampView();
+  if(r.dist>=5)setUwp(r.x,r.z);mfdShow(false);drawMap();}
+function mfdShow(on){MFD.open=on;if(!on)MFD.R=null;else lyShow(false);MAP.dirty=true;mfdBox.classList.toggle('hidden',!on);mfdBtn.classList.toggle('alt',!on);if(on){MFD.L=mfdIndex();mfdRender();const i=$('#msIn');if(!('ontouchstart' in window))setTimeout(()=>i.focus(),30);}else $('#msIn').blur();}
+mfdBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();SFX.ui();mfdShow(!MFD.open);});
+$('#msIn').addEventListener('input',e=>{MFD.q=e.target.value;mfdRender();});
+$('#msIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();const M=$('#msL')._M;if(M&&M.length)mfdGo(M[0]);}else if(e.key==='Escape')mfdShow(false);});
+mfdBox.addEventListener('pointerdown',e=>e.stopPropagation());
+mfdBox.addEventListener('click',e=>{const f=e.target.closest('#msF b');if(f){MFD.f=f.dataset.f;SFX.ui();mfdRender();return;}const r=e.target.closest('#msL .r');if(r){SFX.ui();mfdGo($('#msL')._M[+r.dataset.i]);}});
+// the found spot pulses on the map for a few seconds
+{const _dm=drawMap;drawMap=function(){const r=_dm.apply(this,arguments);try{const h=MFD.hi;if(h&&MAP.open){const a=(performance.now()-h.t)/1000;if(a>6)MFD.hi=null;else{const c=mctx2,q=mapW2S(h.x,h.z),p=(a*1.6)%1;
+    c.strokeStyle='rgba(255,210,90,'+(1-p).toFixed(2)+')';c.lineWidth=4;c.beginPath();c.arc(q[0],q[1],12+p*34,0,7);c.stroke();c.strokeStyle='#ffd25a';c.lineWidth=3;c.beginPath();c.arc(q[0],q[1],14,0,7);c.stroke();MAP.dirty=true;}}}catch(e){}return r;};}
+{const _mh=mapHide;mapHide=function(){mfdShow(false);return _mh.apply(this,arguments);};}
+// every match of the current search lights up on the map, so you can see them all at once
+{const _dm=drawMap;drawMap=function(){const r=_dm.apply(this,arguments);try{const R=MFD.open&&MFD.R;if(R&&MAP.open){const c=mctx2,seen=new Set();c.textAlign='center';c.textBaseline='middle';
+    for(const m of R.slice(0,300)){const k=Math.round(m.x)+','+Math.round(m.z);const q=mapW2S(m.x,m.z);if(q[0]<-20||q[1]<-20||q[0]>innerWidth+20||q[1]>innerHeight+20)continue;
+      if(!seen.has(k)){seen.add(k);c.fillStyle='rgba(255,210,90,.18)';c.strokeStyle='#ffd25a';c.lineWidth=2.5;c.beginPath();c.arc(q[0],q[1],15,0,7);c.fill();c.stroke();
+        if(MAP.ppm>1.4||R.length<=12){c.font='bold 12px sans-serif';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.85)';c.fillStyle='#ffe8a0';c.strokeText(m.i+' '+m.n,q[0],q[1]+26);c.fillText(m.i+' '+m.n,q[0],q[1]+26);}}}}}catch(e){}return r;};}
+/* ---- Show: switch map layers on and off (remembered on this device) ---- */
+const MFD_LY_KEY='dustreach_mapfilter_v1';
+const MFD_LY=[['quest','❗ Quests'],['dun','🚪 Dungeons & raids'],['camp','⛺ Camps'],['boss','💀 Bosses'],['hub','🏕 Hubs'],['conduit','🌀 Conduits'],['bank','🏦 Banks'],['tower','🗼 Towers'],['zone','🚩 Faction zones'],['region','🗺 Region names']];
+try{const o=JSON.parse(localStorage.getItem(MFD_LY_KEY)||'{}');for(const [k] of MFD_LY)if(o&&o[k])MAPLY[k]=true;}catch(e){}
+function lySave(){const o={};for(const [k] of MFD_LY)if(MAPLY[k])o[k]=1;lsSet(MFD_LY_KEY,JSON.stringify(o));}
+const lyBtn=(()=>{const b=document.createElement('button');b.className='sbtn alt';b.id='mapShow';b.textContent='🎛 Show';mapUI.querySelector('.mapbar').insertBefore(b,$('#mapClear'));return b;})();
+const lyBox=(()=>{const d=document.createElement('div');d.id='mfdLy';d.className='hidden';mapUI.appendChild(d);return d;})();
+function lyRender(){const n=MFD_LY.filter(([k])=>MAPLY[k]).length;lyBox.innerHTML='<div class="h">Show on the map'+(n?' · '+n+' hidden':'')+'</div><div class="g">'+MFD_LY.map(([k,t])=>'<b data-k="'+k+'" class="'+(MAPLY[k]?'':'on')+'">'+t+'</b>').join('')+'</div><div class="g"><b data-k="*all" class="x">Show all</b><b data-k="*quest" class="x">Only quests</b><b data-k="*dun" class="x">Only dungeons</b><b data-k="*camp" class="x">Only camps</b></div>';
+  lyBtn.textContent='🎛 Show'+(n?' ('+(MFD_LY.length-n)+')':'');lyBtn.classList.toggle('alt',!lyBox.classList.contains('hidden')?false:true);}
+function lyShow(on){lyBox.classList.toggle('hidden',!on);if(on&&MFD.open)mfdShow(false);lyRender();}
+function lySet(k){if(k==='*all'){for(const [x] of MFD_LY)delete MAPLY[x];}else if(k[0]==='*'){const only=k.slice(1);for(const [x] of MFD_LY){if(x===only)delete MAPLY[x];else MAPLY[x]=true;}}else if(MAPLY[k])delete MAPLY[k];else MAPLY[k]=true;lySave();lyRender();drawMap();}
+lyBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();SFX.ui();lyShow(lyBox.classList.contains('hidden'));});
+lyBox.addEventListener('pointerdown',e=>e.stopPropagation());
+lyBox.addEventListener('click',e=>{const b=e.target.closest('b[data-k]');if(b){SFX.ui();lySet(b.dataset.k);}});
+{const _mh=mapHide;mapHide=function(){lyShow(false);return _mh.apply(this,arguments);};}
+lyRender();
+(function(){const st=document.createElement('style');st.id='mfdlycss';st.textContent=`#mfdLy{position:absolute;left:calc(10px + var(--sl));top:calc(66px + var(--st));width:min(420px,calc(100vw - 20px - var(--sl) - var(--sr)));background:rgba(18,14,11,.94);border:1px solid #5a4632;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.6);z-index:2;padding:8px 10px 10px;touch-action:auto}
+#mfdLy.hidden{display:none}#mfdLy .h{font-size:12px;color:#b8a890;font-weight:700;padding:2px 2px 8px}#mfdLy .g{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#mfdLy b{font-size:13px;font-weight:800;padding:8px 11px;border-radius:16px;background:#2a2018;color:#8a7a68;cursor:pointer;user-select:none;text-decoration:line-through}#mfdLy b.on{background:#3a5a46;color:#e8ffe8;text-decoration:none}
+#mfdLy b.x{background:#2a2018;color:#ffd25a;text-decoration:none;font-size:12px}`;document.head.appendChild(st);})();
+function mfdExports(){return {MFD,mfdIndex,mfdFind,mfdShow,mfdGo,mfdRender,MAPLY,lySet,lyShow};}
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -16319,7 +16423,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports,phExports,rxsExports,dlyExports,tlvExports,upExports,leExports,ozExports,aiExports,holExports,fbExports,arExports,w4Exports,pitExports,aoqExports,aoRxExports,aoKsExports,aoLgExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports,phExports,rxsExports,dlyExports,tlvExports,upExports,leExports,ozExports,aiExports,holExports,fbExports,arExports,w4Exports,pitExports,aoqExports,aoRxExports,aoKsExports,aoLgExports,mfdExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>
