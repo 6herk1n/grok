@@ -3,7 +3,7 @@
    - TEAMD: one team dungeon per region band, reusing that region's dungeon map in a harder "team" mode.
        content = level the dungeon is tuned for; members count only within ±TD_RANGE of it (roster characters only, mercenaries never count)
        minTeam = total team size needed (you + counted companions); req = list of {role} / {prof} / {any:[...]} entries, each with a why.
-   - Level bands: levels 1-10, 11-20, 21-30 (31+ when the cap rises). Going past a band edge needs one clear of that band's team dungeon.
+   - Level bands: levels 1-10, 11-20, 21-30 (31+ when the cap rises). Going past a band edge needs one clear of that band's team dungeon (Build FN: only at 50/100/150/200, TD_GATED; the rest are optional).
        XP is held at the edge (and a banner says why). Characters already past an edge when this shipped are grandfathered (marked 'grand').
    - Level sync: while teamed (open world too), everyone above the lowest team member is scaled down to that level (in a team dungeon:
        never above its content level). Synced: level-based HP/energy/armour/damage, spent attribute/skill points, gear above the sync level,
@@ -35,8 +35,10 @@ function roleOfChar(c){return (c&&c.party&&c.party.role)||ROLE[c&&c.prof]||'dps'
 function bandTD(b){return Object.values(TEAMD).find(t=>t.band===b)||null;}
 function normTG(t,lv){t=t&&typeof t==='object'?t:{};const o={n:t.n&&typeof t.n==='object'?t.n:{}};TD_BANDS.forEach((E,i)=>{const k='b'+(i+1);const v=t[k];o[k]=v==='clear'||v==='grand'?v:(lv>E?'grand':0);});return o;}
 function tgOf(c){if(!c.tg||typeof c.tg!=='object'||!('b1' in c.tg))c.tg=normTG(c.tg,c.level||1);return c.tg;}
-// highest level this character may reach right now (band edge until the band's team dungeon is cleared)
-function bandCapOf(c){const tg=tgOf(c);for(let i=0;i<TD_BANDS.length;i++){const E=TD_BANDS[i];if((c.level||1)<=E&&!tg['b'+(i+1)])return E;}return 999;}
+// Build FN: only these band edges lock levelling until their team dungeon is cleared; the other team dungeons are optional (perk point + Paragon gear)
+const TD_GATED=[50,100,150,200];const bandGated=E=>TD_GATED.includes(E);
+// highest level this character may reach right now (gated band edge until the band's team dungeon is cleared)
+function bandCapOf(c){const tg=tgOf(c);for(let i=0;i<TD_BANDS.length;i++){const E=TD_BANDS[i];if((c.level||1)<=E&&bandGated(E)&&!tg['b'+(i+1)])return E;}return 999;}
 function bandCapMsg(E,quiet){const b=TD_BANDS.indexOf(E)+1,td=bandTD(b);const msg='Level '+(E+1)+'+ unlocks after one team clear of '+(td?td.name:'this region\'s team dungeon')+' (team of '+(td?td.minTeam:3)+'+'+(td&&td.req.length?', needs '+td.req.map(reqLabel).join(' + '):'')+')';
   if(quiet)return msg;if(T-TDS.capT>25){TDS.capT=T;banner('LEVEL CAP '+E+': XP BANKED',msg+'. Your XP is saved in the XP bank and paid out when the cap lifts');log('🔒 <b>Level cap '+E+'.</b> '+esc(msg)+'. XP you earn now goes into your 🏦 XP bank (after your research %) and is paid out once you clear it. Open 👥 Team to see what you need.');}return msg;}
 function tgClear(b,c){c=c||P;const tg=tgOf(c);tg['b'+b]='clear';}
@@ -82,7 +84,7 @@ function teamDoorHtml(id){const td=TEAMD[id];if(!td)return '';const ck=teamDunCh
   return `<div class="mis tdbox" style="border-color:#ff5fd2"><b style="font-size:16px;color:#ff5fd2">👥 ${esc(td.name)}</b> <span style="opacity:.75">· ${esc(td.sub)}</span>
     <div style="font-size:13px;margin:4px 0">Tuned for <b>level ${td.content}</b> (members count within ±${TD_RANGE}). Higher members are <b>level-synced</b> down. Bosses: <b>${esc(td.mech.buster.name)}</b> (tank-buster), <b>${esc(td.mech.pulse.name)}</b> (team-wide damage: bring healing), <b>${esc(td.mech.adds.name)}</b> (adds)${td.mech.seal?`, <b>${esc(td.mech.seal.name)}</b> (only a ${esc(sealProfs(td.mech.seal).map(k=>PROFS[k].name).join(' or '))} can break it)`:''}.</div>
     <div class="h4" style="margin:4px 0">Requirements</div>${tdRowsHtml(ck.rows)}
-    <div style="font-size:13px;margin-top:4px">🏅 First clear: unlocks <b>levels ${E+1}+</b>${st==='clear'?' (done ✔)':st==='grand'?' (you were already past it ✔)':''} and <b>+1 bonus perk point</b> for everyone counted. Only team bosses drop <b style="color:#ff5fd2">Paragon</b> gear.</div>
+    <div style="font-size:13px;margin-top:4px">🏅 First clear: ${bandGated(E)?`unlocks <b>levels ${E+1}+</b>${st==='clear'?' (done ✔)':st==='grand'?' (you were already past it ✔)':''} and `:''}<b>+1 bonus perk point</b> for everyone counted.${bandGated(E)?'':` Optional: it doesn't lock levelling (only ${TD_GATED.join(', ')} do).`} Only team bosses drop <b style="color:#ff5fd2">Paragon</b> gear.</div>
     ${ck.ok?hmPickHtml('t:'+id):''}<button class="sbtn${ck.ok?'':' locked'}" style="margin-top:8px;background:${ck.ok?'#a8338a':''}" data-act="${ck.ok?'tdenter':'noop'}" data-id="${id}">${ck.ok?'👥 Enter '+esc(td.name):'🔒 '+esc(ck.rows.find(r=>!r.ok).t)}</button></div>`;}
 /* ---------- team boss mechanics ---------- */
 function tdTeamList(){const L=[{e:P,f:S.maxHp,tank:roleOfChar(P)==='tank',prof:P.prof}];for(const a of comps())L.push({e:a,f:a.maxHp,tank:a.role==='tank',prof:a.prof||((roster.chars.find(c=>c.id===a.snapId)||{}).prof)});return L;}
@@ -118,13 +120,13 @@ function sheetGive(c,it){c.inv=c.inv||[];if(c.inv.length<24){c.inv.push(it);retu
 function teamBossLoot(e){const td=tdActive();if(!td)return;const n=e.boss.final?(1+(Math.random()<0.3?1:0)):(Math.random()<0.35?1:0);
   for(let i=0;i<n;i++){const it=genParagon(td.content);it.dropBy=e.T.name;dropLoot(e.pos.x+rand(-2,2),e.pos.z-2+rand(-1,1),it);}
   if(e.boss.final)teamDunClear(td);}
-function teamDunClear(td){const tg=tgOf(P);const k='b'+td.band;const first=!tg.n[td.key];tg.n[td.key]=(tg.n[td.key]|0)+1;const was=tg[k];tg[k]='clear';const E=TD_BANDS[td.band-1];
+function teamDunClear(td){const tg=tgOf(P);const k='b'+td.band;const first=!tg.n[td.key];tg.n[td.key]=(tg.n[td.key]|0)+1;const was=tg[k];tg[k]='clear';const E=TD_BANDS[td.band-1];const opened=was!=='clear'&&was!=='grand'&&bandGated(E);
   if(first){P.ppBonus=(P.ppBonus|0)+1;P.pp=ppAvail();}
   const names=[];for(const id of (DUN.tdCounted||[])){const c=roster.chars.find(x=>x.id===id);if(!c)continue;const ct=tgOf(c);const f1=!ct.n[td.key];ct.n[td.key]=(ct.n[td.key]|0)+1;ct[k]='clear';if(f1)c.ppBonus=(c.ppBonus|0)+1;
     if(f1||Math.random()<0.4){const it=genParagon(td.content,c.prof);it.dropBy=td.name;sheetGive(c,it);names.push(c.name+(f1?' (+1 perk point, '+it.name+')':' ('+it.name+')'));}else names.push(c.name);}
-  setTimeout(()=>banner('👥 TEAM CLEAR · '+td.name.toUpperCase(),(was!=='clear'&&was!=='grand'?'Levels '+(E+1)+'+ unlocked! ':'')+(first?'+1 bonus perk point':'Paragon gear for the team')),2600);
-  log('🏅 <b>'+esc(td.name)+'</b> cleared'+(first?': <b>+1 bonus perk point</b>':'')+(was!=='clear'&&was!=='grand'?', <b>levels '+(E+1)+'+ unlocked</b>':'')+'.'+(names.length?' Team credit: '+esc(names.join(', '))+'.':''));
-  if(P.level>=E&&was!=='clear'&&was!=='grand')gainXp(0);save();}
+  setTimeout(()=>banner('👥 TEAM CLEAR · '+td.name.toUpperCase(),(opened?'Levels '+(E+1)+'+ unlocked! ':'')+(first?'+1 bonus perk point':'Paragon gear for the team')),2600);
+  log('🏅 <b>'+esc(td.name)+'</b> cleared'+(first?': <b>+1 bonus perk point</b>':'')+(opened?', <b>levels '+(E+1)+'+ unlocked</b>':'')+'.'+(names.length?' Team credit: '+esc(names.join(', '))+'.':''));
+  if(P.level>=E&&opened)gainXp(0);save();}
 /* ---------- role AI: tank taunts, hold stance ---------- */
 function tdUpdate(dt){if(state!=='play')return;TDS.acc+=dt;if(TDS.acc<0.25)return;const st=TDS.acc;TDS.acc=0;
   const L=syncCalc();if(L!==SYNC.lv||TDS.sync===-1){const was=SYNC.lv;SYNC.lv=L;TDS.sync=0;calcStats();if(was!==L){for(const a of allies.slice())if(a.comp&&!a.dead){const h=a.hp/a.maxHp;removeAlly(a);TDS.keepHp=TDS.keepHp||{};TDS.keepHp[a.snapId]=h;}teamSync();
@@ -139,8 +141,8 @@ function tdUpdate(dt){if(state!=='play')return;TDS.acc+=dt;if(TDS.acc<0.25)retur
 function syncHudLine(){if(!SYNC.lv)return '';return `<div class="tmsync">⇩ Level sync: Lv ${SYNC.lv}</div>`;}
 function teamPanelExtra(){const tg=tgOf(P);const cap=Math.min(MAXLVL,bandCapOf(P));let h='';
   h+=`<div class="h4">Progress & level sync</div><div style="font-size:13px">`+(cap<MAXLVL?`🔒 You can level to <b>${cap}</b>. ${esc(bandCapMsg(cap,true))}.`:`✔ No band lock for you right now (max level ${MAXLVL}).`)+
-    ` Bands: `+TD_BANDS.map((E,i)=>{const v=tg['b'+(i+1)],td=bandTD(i+1);return `<b class="${v?'up':'down'}">${E}→${E+1} ${v==='clear'?'✔ cleared':v==='grand'?'✔ already past':'needs '+esc(td?td.name:'team clear')}</b>`;}).join(' · ')+`</div>`;
+    ` Level gates: `+TD_BANDS.map((E,i)=>{if(!bandGated(E))return '';const v=tg['b'+(i+1)],td=bandTD(i+1);return `<b class="${v?'up':'down'}">${E}→${E+1} ${v==='clear'?'✔ cleared':v==='grand'?'✔ already past':'needs '+esc(td?td.name:'team clear')}</b>`;}).filter(Boolean).join(' · ')+`</div>`;
   h+=`<div style="font-size:13px;margin-top:4px">${SYNC.lv?`⇩ <b>Level sync on: everyone is scaled to level ${SYNC.lv}</b> (stats, damage, healing, gear above that level, perk ranks; Weaves above it are locked).`:'Level sync: when a lower-level character is on the team, everyone above them is scaled down to their level (anti power-levelling).'} Companions get ${Math.round(TD_SHARE*100)}% of kill XP on their own sheets if they're within ${TD_RANGE} levels; kill XP drops when someone is far above the content.</div>`;
-  h+=`<div class="h4">Team dungeons</div>`+Object.values(TEAMD).map(td=>{const ck=teamDunCheck(td.key);const D=DUNGEONS[td.key];return `<div class="mis tdbox" style="border-color:${ck.ok?'#4fe36a':'#ff5fd2'}"><b style="color:#ff5fd2">👥 ${esc(td.name)}</b> <small>· ${esc(D.name)} door · Lv ${td.content} · unlocks ${TD_BANDS[td.band-1]+1}+</small>${tdRowsHtml(ck.rows.filter(r=>!/^Team summoned/.test(r.t)||!r.ok))}</div>`;}).join('');
+  h+=`<div class="h4">Team dungeons</div>`+Object.values(TEAMD).map(td=>{const ck=teamDunCheck(td.key);const D=DUNGEONS[td.key];return `<div class="mis tdbox" style="border-color:${ck.ok?'#4fe36a':'#ff5fd2'}"><b style="color:#ff5fd2">👥 ${esc(td.name)}</b> <small>· ${esc(D.name)} door · Lv ${td.content} · ${bandGated(TD_BANDS[td.band-1])?'unlocks '+(TD_BANDS[td.band-1]+1)+'+':'optional'}</small>${tdRowsHtml(ck.rows.filter(r=>!/^Team summoned/.test(r.t)||!r.ok))}</div>`;}).join('');
   return h;}
-function tdExports(){return {TEAMD,TEAM_ROLES,TD_RANGE,TD_BANDS,TEAM_COMP,PARA,SYNC,TDS,normTG,tgOf,bandCapOf,tgClear,syncCalc,effLvP,syncLocked,abLv,teamXpAdj,teamShareXp,sheetGainXp,teamDunCheck,enterTeamDungeon,teamDoorHtml,teamBossTick,genParagon,teamDunClear,tdUpdate,tdMembers,reqLabel,roleOfChar,tdActive,teamPanelExtra,bandTD};}
+function tdExports(){return {TD_GATED,bandGated,TEAMD,TEAM_ROLES,TD_RANGE,TD_BANDS,TEAM_COMP,PARA,SYNC,TDS,normTG,tgOf,bandCapOf,tgClear,syncCalc,effLvP,syncLocked,abLv,teamXpAdj,teamShareXp,sheetGainXp,teamDunCheck,enterTeamDungeon,teamDoorHtml,teamBossTick,genParagon,teamDunClear,tdUpdate,tdMembers,reqLabel,roleOfChar,tdActive,teamPanelExtra,bandTD};}

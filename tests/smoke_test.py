@@ -684,7 +684,7 @@ async def main():
             r = await pg.evaluate("""(()=>{const d=window.__dr,o={};o.cap=d.MAXLVL>=200&&d.TIERS.length>=12;
               o.regions=d.XN.regions.every((R,b)=>{const [x,z]=d.xnAt(b*36+18,1400);return d.BIOMES[d.XNB+b]&&d.regionAt(x,z).name===d.BIOMES[d.XNB+b].name&&d.xnLv(x,z)>=R.lv[0]&&d.xnLv(x,z)<=R.lv[1];});
               o.dungeons=d.XNBD().every(B=>d.DUNGEONS[B.dun.id]&&d.BOSSES[B.boss[1].k]);o.types=d.xrTypes(155).length>=3;const s=d.xnSpot(175);o.spot=d.inXN(s.x,s.z);
-              o.team=d.TD_BANDS[d.TD_BANDS.length-1]===190;d.startGame(d.simChar('vanguard',146,2,undefined,'Smoke cap'));const P=d.P;const R=d.XN.regions[4];P.pos.set(R.hx+3,d.heightAt(R.hx+3,R.hz+3),R.hz+3);
+              o.team=d.TD_BANDS[d.TD_BANDS.length-1]===200;o.gates=[[49,50],[60,100],[100,100],[120,150],[170,200],[201,999]].every(([lv,cap])=>d.bandCapOf({level:lv,tg:{b1:0}})===cap);d.startGame(d.simChar('vanguard',146,2,undefined,'Smoke cap'));const P=d.P;const R=d.XN.regions[4];P.pos.set(R.hx+3,d.heightAt(R.hx+3,R.hz+3),R.hz+3);
               o.enter=d.enterDungeon(d.XNBD()[4].dun.id,{});o.boss=!!d.enemies.find(e=>e.boss&&!e.dead);d.exitDungeon(true);return o;})()""")
             if not all(v is True for v in r.values()):
                 problems.append(f"[level 200] {r}")

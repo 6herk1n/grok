@@ -7,7 +7,7 @@
    Every band follows Build M's recipe: four or five enemy types (`XNBD()[b].en`, code-built from the shared rigs by `xnBuild`), two bosses, a solo
    dungeon, six camps, props, a hub (quartermaster, contract terminal, bank, Save Point, Conduit), a 4-piece set, a weapon per weapon type, an ocular,
    a relic heart and an exclusive Weave. Each band also has an element (`el`): its enemies deal and resist that damage type (Build DA).
-   Team gates: TD_BANDS 100-190 (the Riftscar dungeon at 100, then each band's dungeon in team mode). Weave ranks to 200 (the two lines Build M
+   Team gates: TD_BANDS 100-200 (only 100/150/200 lock levelling since Build FN) (the Riftscar dungeon at 100, then each band's dungeon in team mode). Weave ranks to 200 (the two lines Build M
    extended get five more ranks each), absorb/damage-shield ranks to 200, Tier 8-11 perks, Tiers 8-11 (game2), a dyna per band (game17 data),
    pocket bosses 110-200 (game45 data). Enemy health past 100 (`eHpK`) is extended from the level sims so time-to-kill stays flat.
    Registries are built inside hoisted functions (game5 calls expansionData() -> expansionDataN() before this file runs). Exports `capNExports`. */
@@ -342,14 +342,14 @@ const XN_WLV=[[104,124,144,164,184],[114,134,154,174,194]];
   PERKS['t9_'+base]={id:'t9_'+base,line,tier:9,name:X+' Transcendence',icon:m.icon,ranks:5,mods:(r,c)=>m.mods(2*r,c),txt:m.txt,ab:null,tierReq:9,need:27,rstep:5};
   const k6=m.mods(6,null);const ex=k6.power==null?'power':k6.crit==null?'crit':'dr';const exv=ex==='power'?8:4;
   PERKS['t10_'+base]={id:'t10_'+base,line,tier:10,name:X+' Paragon',icon:'🌟',ranks:1,mods:(r,c)=>{const o=m.mods(8*r,c);o[ex]=(o[ex]||0)+exv*r;return o;},txt:m.txt+', +{'+ex+'}'+(ex==='dr'?'% damage reduction':ex==='power'?'% power':'% crit'),ab:null,tierReq:11,need:32,rstep:5};}})();
-/* ---------- team gates 100-190: the Riftscar dungeon at 100, then each new band's dungeon in team mode ---------- */
+/* ---------- team gates 100-200: the Riftscar dungeon at 100, then each new band's dungeon in team mode (Build FN: only 100/150/200 lock levelling, see TD_GATED) ---------- */
 (function xnTeam(){const REQ=[
     [{role:'tank',why:'The boss\'s heaviest blow must land on a tank'},{any:[{role:'healer'},{role:'support'}],why:'The pulse ticks the whole team down: bring a healer or a support'},{role:'pet',why:'Only a Dronewright\'s or a Riftbinder\'s construct can hold the seal while the team fights'}],'wright',['wright','binder']],
     REQ2=[[{role:'tank',why:'The boss\'s heaviest blow must land on a tank'},{role:'healer',why:'The pulse bleeds the whole team'},{any:[{prof:'runner'},{prof:'shade'},{prof:'fist'}],why:'Only a fast striker (Glintrunner, Veilblade or Ironpalm) can cut the seal in time'}],'runner',['runner','shade','fist']],
     REQ3=[[{any:[{prof:'vanguard'},{prof:'siege'},{prof:'harm'}],why:'Only heavy armour (Vanguard, Siegebreaker or Oathkeeper) survives the boss\'s brand'},{any:[{prof:'mender'},{prof:'harm'}],why:'The storm needs a Mender\'s or an Oathkeeper\'s team heals'},{any:[{role:'control'},{prof:'weaver'}],why:'The charged adds must be held: bring a Dreamshaper or an Infiltrator'}],'weaver',['weaver','mind']],
     REQ4=[[{role:'tank',why:'The boss\'s brand would burn anyone but a tank'},{any:[{role:'healer'},{role:'support'}],why:'The glare scorches the whole team: bring a healer or a support'},{any:[{prof:'flux'},{prof:'wild'},{prof:'siege'}],why:'Only raw power (Fluxwright, Wildshifter or Siegebreaker) can shatter the seal'}],'flux',['flux','wild','siege']];
   const R4=[REQ,REQ2,REQ3,REQ4];const scar=XMB()[4].dun;
-  const list=[{id:scar.id,name:scar.name+': Riftfall',sub:'Team dungeon · the Riftscar torn wide open',E:100,boss:'the Seal-Breaker'}].concat(XNBD().slice(0,9).map((B,i)=>({id:B.dun.id,name:B.dun.name+': '+['Inferno','High Tide','Deep Roots','Long Night','Prism Storm','Death Knell','Firestorm','Gale Crown','Starstorm'][i],sub:'Team dungeon · '+B.dun.sub.toLowerCase(),E:110+10*i})));
+  const list=[{id:scar.id,name:scar.name+': Riftfall',sub:'Team dungeon · the Riftscar torn wide open',E:100,boss:'the Seal-Breaker'}].concat(XNBD().slice(0,10).map((B,i)=>({id:B.dun.id,name:B.dun.name+': '+['Inferno','High Tide','Deep Roots','Long Night','Prism Storm','Death Knell','Firestorm','Gale Crown','Starstorm','Last Watch'][i],sub:'Team dungeon · '+B.dun.sub.toLowerCase(),E:110+10*i})));
   list.forEach((t,i)=>{if(TEAMD[t.id])return;const [req,prof,profs]=R4[i%4];const E=t.E;TD_BANDS.push(E);
     TEAMD[t.id]={key:t.id,band:TD_BANDS.length,name:t.name,sub:t.sub,content:E,minLvl:E-3,lvl:3,minTeam:E>=150?4:3,req,
       mech:{buster:{name:'Crushing Blow',every:11,first:6,mult:3.9+0.05*i},pulse:{name:'Searing Pulse',every:13,first:8,pct:0.27+0.005*i},adds:{name:'Reinforcements',at:[0.7,0.35],n:3},seal:{name:'The Seal',at:0.5,prof,profs,chan:5}}};});})();
