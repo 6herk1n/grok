@@ -787,6 +787,24 @@ async def main():
         print("  ok  map search" if not any(x.startswith("[map search]") for x in problems) else "  FAIL map search")
         await ctx.close()
 
+        # Stat Finder + "How to get it" (game115): pick a stat, see owned boosts and items to get; tapped Database rows explain the source
+        where[0] = "stat finder"
+        ctx, pg = await fresh()
+        await pg.click("#bNew"); await pg.fill("#nameIn", "Smoke stat"); await pg.click("#bDeploy")
+        try:
+            await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
+            r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('flux',130,2,undefined,'Smoke stat'));d.openPlanner('gap');
+              o.tab=!!document.querySelector('#pbody .tabs [data-t="stat"]');d.SF.stat='int';d.openPlanner('stat');o.rows=document.querySelectorAll('#sfList .idbr').length>0;
+              document.querySelector('#sfList .idbr').click();o.how=!!document.querySelector('#sfList .idbhow');
+              d.IDB.src='quest';d.IDB.open='';d.openPlanner('db');document.querySelector('#idbList .idbr').click();const h=document.querySelector('#idbList .idbhow');o.quest=!!h&&/Quest «/.test(h.textContent)&&!!h.querySelector('[data-act="idbmap"]');
+              d.IDB.src='pit';d.openPlanner('db');document.querySelector('#idbList .idbr').click();const p=document.querySelector('#idbList .idbhow');o.pit=!!p&&/Price at your level/.test(p.textContent);d.IDB.src='';return o;})()""")
+            if not all(v is True for v in r.values()):
+                problems.append(f"[stat finder] {r}")
+        except Exception as e:
+            problems.append(f"[stat finder] {str(e)[:200]}")
+        print("  ok  stat finder" if not any(x.startswith("[stat finder]") for x in problems) else "  FAIL stat finder")
+        await ctx.close()
+
         # Legion levels (game73): Legion kills level the Legion bar, Generals give Breach Keys, perks, the Breach Forge, boarding a Breachship and leaving it
         where[0] = "legion"
         ctx, pg = await fresh()
