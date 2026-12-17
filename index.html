@@ -352,11 +352,17 @@ html.notouch #joy{display:none}
 .rmrr{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.obadge.rmb{background:#1f5a66}
 /* Build U: the ⋯ menu has 7 entries; on short landscape phones show it as two columns (scrolls if still too tall) */
 @media (max-height:480px){#moreDrop{display:grid;grid-template-columns:auto auto;max-height:calc(100vh - 66px);overflow-y:auto}#moreDrop .mdi{min-width:140px;white-space:nowrap;font-size:15px}#moreDrop .mdi kbd{display:none}}
+/* ⋯ menu fits any screen (Build FP): two columns, never taller than the space under it, scrolls if it still doesn't fit.
+   It had 20 items in one column (~1050px), so on iPads, laptops and portrait phones the last ones were off the bottom. */
+#moreDrop{display:grid;grid-template-columns:auto auto;align-content:start;width:max-content;max-width:calc(100vw - 12px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-height:calc(100vh - 66px);max-height:calc(100dvh - 66px)}
+#moreDrop .mdi{white-space:nowrap}#moreDrop .mdi kbd{margin-left:10px}
+@media (min-height:1150px){#moreDrop{grid-template-columns:auto}}
+@media (max-width:540px){#moreDrop{width:calc(100vw - 12px);grid-template-columns:1fr 1fr}#moreDrop .mdi{white-space:normal;font-size:14px;min-width:0}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261217T195654-0da6e6ed">
+<meta name="dr-build" content="20261217T210810-5fd97fa3">
 <script>
 (function(){
-var BUILD='20261217T195654-0da6e6ed';window.DR_BUILD=BUILD;
+var BUILD='20261217T210810-5fd97fa3';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -5068,7 +5074,10 @@ function saveExports(){return {openMenu,exportData,exportText,parseImport,applyI
 
 /* ================= HUD DECLUTTER: ⋯ top menu (Skills / Journal / Team) + quick-action cluster (Stim / Vehicle / Next target) =================
    Keyboard shortcuts are unchanged (K, L, T, Q, R, Tab). Empty ability slots are hidden (the 📖 Weave Book fills them). */
-function moreOpen(on){const d=$('#moreDrop');if(on==null)on=d.classList.contains('hidden');d.classList.toggle('hidden',!on);$('#bMore').classList.toggle('on',on);}
+function moreOpen(on){const d=$('#moreDrop');if(on==null)on=d.classList.contains('hidden');d.classList.toggle('hidden',!on);$('#bMore').classList.toggle('on',on);
+  if(on)try{d.style.right='';let r=d.getBoundingClientRect();const R=parseFloat(getComputedStyle(d).right)||0;
+    if(r.left<6)d.style.right=(R-(6-r.left))+'px';else if(r.right>innerWidth-6)d.style.right=(R+(r.right-innerWidth+6))+'px';
+    r=d.getBoundingClientRect();d.style.maxHeight=Math.max(160,innerHeight-r.top-8)+'px';d.scrollTop=0;}catch(e){}}// fit the space under it (Build FP)
 function quickOpen(on){if(on==null)on=!document.body.classList.contains('qopen');document.body.classList.toggle('qopen',on);$('#bQuick .ic').textContent=on?'✕':'⋯';}
 function hudDeclutterInit(){
   btn('#bMore',()=>moreOpen());btn('#bQuick',()=>quickOpen());
