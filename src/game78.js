@@ -67,7 +67,7 @@ function beltStrip(){const b=P.mbelt,n=b?b.sockets:0;let cells='';
   try{if(e&&!was&&e.dead&&!SIMP&&e.pos&&!e.vg){const big=!!(e.boss||e.isBoss||e.elite);if(Math.random()<(big?0.06:0.006)){const q=dlQ(clamp(e.lv||P.level,1,MAXLVL)),rr=rollRarity(big?20:5);dropLoot(e.pos.x+0.6,e.pos.z,Math.random()<0.3?genBelt(q,rr):genChip(q,rr));}}}catch(err){}return r;};}
 /* ---- Disc Library ---- */
 function normDisc(d){const o={};if(d&&typeof d==='object')for(const k in d){const n=Math.floor(+d[k]||0);if(n>0&&WEAVES[k])o[k]=Math.min(n,99999);}return o;}
-{const _lb=loadBank;loadBank=function(){const B=_lb.apply(this,arguments);let raw=null;try{raw=JSON.parse(localStorage.getItem(BANK_KEY)||'null');}catch(e){}B.disc=normDisc(raw&&raw.disc);return B;};}
+{const _lb=loadBank;loadBank=function(){const B=_lb.apply(this,arguments);let raw=null;try{raw=bankRawGet();}catch(e){}B.disc=normDisc(raw&&raw.disc);return B;};}
 const dlLib=it=>isDisk(it)&&!it.mythic&&!!WEAVES[it.wid];
 function dlMigrate(B){let n=0;B.items=B.items.filter(it=>{if(!dlLib(it))return true;B.disc[it.wid]=(B.disc[it.wid]||0)+stackN(it);n++;return false;});return n;}
 function bankDiscIds(){try{const B=loadBank();return B.items.filter(x=>x&&x.kind==='disk').map(x=>x.wid).concat(Object.keys(B.disc));}catch(e){return [];}}
@@ -84,7 +84,7 @@ function bkTile(it,w,base){const keep=invSel;invSel=BKX.sel;let h='';try{h=invcT
   return h.replace('data-act="sel"','data-act="bksel" data-w="'+w+'"');}
 function bkBar(B,t){const nd=Object.values(B.disc).reduce((a,n)=>a+n,0),nb=B.bag.reduce((a,o)=>a+o.n,0);
   const oth=P.inv.filter(it=>dlLib(it)&&!diskUsable(it)).reduce((a,it)=>a+stackN(it),0),allD=P.inv.filter(dlLib).reduce((a,it)=>a+stackN(it),0);
-  let bar=`<div class="craftbar bankbar" id="bankBar"><div class="bkrow"><span class="cbi">🏦</span><span class="cbn"><b>Bank ${B.items.length}/${BANK_CAP}</b><small>Pack ${P.inv.length}/24 · 📀 ${nd} disc${nd===1?'':'s'} in the library (no slots) · ${B.credits}¢ · shared by all your characters</small></span>`;
+  let bar=`<div class="craftbar bankbar" id="bankBar"><div class="bkrow"><span class="cbi">🏦</span><span class="cbn"><b>Bank ${B.items.length}/${BANK_CAP}</b><small>Pack ${P.inv.length}/24 · 📀 ${nd} disc${nd===1?'':'s'} in the library (no slots) · ${B.credits}¢ · this character's bank</small></span>`;
   if(t==='items'){const ndup=typeof dupExtras==='function'?dupExtras(P.inv).length:0;if(ndup)bar+=`<button class="sbtn alt" data-act="bdupstore" id="bDupStore">Store duplicates (${ndup})</button>`;
     if(oth)bar+=`<button class="sbtn alt" data-act="dlstore" data-all="0" id="dlStoreO">📀 Store others' discs (${oth})</button>`;bar+=`<button class="sbtn" data-act="bjunk" id="bJunk">Store junk</button>`;}
   else if(t==='disc')bar+=`<button class="sbtn alt" data-act="dlstore" data-all="0" id="dlStoreO">Store others' discs (${oth})</button><button class="sbtn" data-act="dlstore" data-all="1" id="dlStoreA">Store all discs (${allD})</button>`;
@@ -109,7 +109,7 @@ function bkItemsHtml(B){let base=null;try{base=statsFor(P);}catch(e){}
 function dlTileH(wid,n,w){const W=WEAVES[wid];const r=W.rare?6:W.lvl>=7?3:W.lvl>=4?2:1;const kn=P.known.includes(wid),can=!kn&&(W.prof===P.prof||W.prof==='any');
   return `<button class="ivt${BKX.dsel===w+':'+wid?' sel':''}${can?' dlcan':''}" data-act="dlsel" data-wid="${esc(wid)}" data-w="${w}" style="--rc:${RAR[r].c}" title="${esc(W.name)}"><span class="ii">📀</span><span class="iq">L${W.lvl}</span>${n>1?`<span class="ik">×${n}</span>`:''}${kn?'<span class="xb" style="color:#6dff8a">✔</span>':''}</button>`;}
 function dlDetail(B){const [w,wid]=String(BKX.dsel||'').split(/:(.*)/);const W=WEAVES[wid];const n=w==='lib'?(B.disc[wid]|0):P.inv.filter(it=>dlLib(it)&&it.wid===wid).reduce((a,it)=>a+stackN(it),0);
-  if(!W||!n){BKX.dsel=null;return `<div class="det ivhelp">Tap a disc to see it. Discs here use no bank slots, and every character sees the whole library. <span style="color:#6dff8a">✔</span> = this character knows it · glowing = this character can learn it.</div>`;}
+  if(!W||!n){BKX.dsel=null;return `<div class="det ivhelp">Tap a disc to see it. Discs here use no bank slots. Each character has their own library; send discs to alts by ✉️ Mail. <span style="color:#6dff8a">✔</span> = this character knows it · glowing = this character can learn it.</div>`;}
   const kn=P.known.includes(wid),mine=W.prof===P.prof||W.prof==='any',alts=dlKnownBy(wid);
   const st=kn?'<span class="up">✔ '+esc(P.name)+' knows this Weave</span>':mine?'<span class="up">You can learn this: take it and open the 📖 Weave Book</span>':'<span style="opacity:.85">For '+esc(profName(W.prof))+'s</span>';
   const btns=w==='lib'?`<button class="sbtn" data-act="dltake" data-wid="${esc(wid)}" data-n="1" id="dlTake1">⬅ Take 1</button>${n>1?`<button class="sbtn alt" data-act="dltake" data-wid="${esc(wid)}" data-n="${n}">Take all ${n}</button>`:''}`:`<button class="sbtn" data-act="dlput" data-wid="${esc(wid)}">Store ${n>1?'all '+n:''} ➜</button>`;
@@ -126,7 +126,7 @@ function bkDiscHtml(B){const by={};for(const wid in B.disc){const p=WEAVES[wid].
   return h;}
 {const _ob=openBank;openBank=function(tab){if(tab)BK.tab=tab;const t=BK.tab;
   const B=loadBank();const moved=dlMigrate(B);if(moved){writeBank(B);toast('📀 '+moved+' disc'+(moved===1?'':'s')+' moved to the Disc Library: '+moved+' bank slot'+(moved===1?'':'s')+' freed');}
-  if(t!=='items'&&t!=='disc'){_ob.apply(this,arguments);const tb=pbody.querySelector('.bktabs');if(tb)tb.innerHTML=bkTabsList(B);const bb=pbody.querySelector('#bankBar small');if(bb)bb.textContent=`Pack ${P.inv.length}/24 · 📀 ${Object.values(B.disc).reduce((a,n)=>a+n,0)} discs in the library (no slots) · ${B.credits}¢ · shared by all your characters`;return;}
+  if(t!=='items'&&t!=='disc'){_ob.apply(this,arguments);const tb=pbody.querySelector('.bktabs');if(tb)tb.innerHTML=bkTabsList(B);const bb=pbody.querySelector('#bankBar small');if(bb)bb.textContent=`Pack ${P.inv.length}/24 · 📀 ${Object.values(B.disc).reduce((a,n)=>a+n,0)} discs in the library (no slots) · ${B.credits}¢ · this character's bank`;return;}
   const keep=panelOpen==='locker'&&BK.last===t?pbody.scrollTop:0;BK.last=t;
   const keepG=(pbody.querySelector('.bkgrid')||{}).scrollTop||0;
   openPanel('🏦 BANK',bkBar(B,t)+'</div>'+(t==='items'?bkItemsHtml(B):bkDiscHtml(B)),'locker');pbody.scrollTop=keep;const g=pbody.querySelector('.bkgrid');if(g&&keep)g.scrollTop=keepG;

@@ -74,7 +74,8 @@ function idbOwned(){const m={};const add=(it,loc)=>{if(!it||typeof it!=='object'
     if(Array.isArray(it.items))it.items.forEach(x=>add(x,loc+' › '+(it.name||'bag')));};
   const ch=(c,who)=>{(c.inv||[]).forEach(it=>add(it,'🎒 '+who));Object.values(c.eq||{}).forEach(it=>add(it,'🧍 '+who+' (worn)'));Object.values(c.imps||{}).forEach(it=>add(it,'💉 '+who+' (installed)'));};
   if(P&&P.name)ch(P,P.name);try{for(const c of (roster.chars||[]))if(c&&c.id!==activeId)ch(c,c.name||'?');}catch(e){}
-  try{const B=loadBank();(B.items||[]).forEach(it=>add(it,'🏦 Bank'));}catch(e){}return m;}
+  try{const B=loadBank();(B.items||[]).forEach(it=>add(it,'🏦 Bank'));}catch(e){}
+  try{if(typeof bankOthers==='function')for(const {c,B} of bankOthers())B.items.forEach(it=>add(it,'🏦 '+(c.name||'?')+'\'s bank'));}catch(e){}return m;}
 const idbOwnAt=(r,m)=>m[r.key]||m['n:'+r.name.toLowerCase()]||'';
 const idbStatN=s=>s==='dmg'?'Damage':s==='armor'?'Armour':(STATN[s]||s);
 const idbPct=s=>/^% /.test(STATN[s]||'');

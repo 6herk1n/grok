@@ -1,6 +1,6 @@
 /* ================= Build FK (2026-12-15, Claude): AO-style bags =================
    Backpacks are real items now, like AO's: a backpack (kind 'bag') holds BAG_CAP (21) items and takes ONE slot wherever it is,
-   in your pack or in the bank (account-wide, so a bag can carry items between characters). That is how the bank holds far more
+   in your pack or in the bank (per character since Build FQ; use ✉️ Mail to pass items to alts). That is how the bank holds far more
    than its 400 slots: store whole bags. Bags can't go inside bags.
    - Open a bag from your pack (Inventory → tap the bag → 🎒 Open, or ⋯ menu › 🎒 Backpacks): your pack and the bag side by side,
      tap an item to move it across. A bag in the bank can't be opened (AO), but its detail lists what's inside and the bank search

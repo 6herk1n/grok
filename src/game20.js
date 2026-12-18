@@ -70,7 +70,7 @@ function openSaveTools(tab){const box=$('#saveBox');box.classList.remove('hidden
   const bak=(()=>{try{return JSON.parse(localStorage.getItem(BAK_KEY)||'null');}catch(e){return null;}})();const pre=!!localStorage.getItem(PREIMP_KEY);
   const pers=SVX.persist===true?'✔ protected (persistent storage granted)':SVX.persist===false?'not guaranteed: the browser may clear it if space runs low, so export now and then':'unknown on this browser';
   b.innerHTML=`<div class="tabs" style="justify-content:center"><button data-sv="tab" data-t="export" class="${tab!=='import'?'on':''}">💾 Export</button><button data-sv="tab" data-t="import" class="${tab==='import'?'on':''}">📥 Import</button></div>`+
-  (tab!=='import'?`<p>Saves all ${chars} character${chars===1?'':'s'}, your shared bank, apartment, towers, dynas and story progress in one file.</p>
+  (tab!=='import'?`<p>Saves all ${chars} character${chars===1?'':'s'}, every character's bank, apartment, towers, dynas and story progress in one file.</p>
     <div class="svbtns"><button class="btn" data-sv="dl">⬇ Download file</button>${navigator.canShare?'<button class="btn alt" data-sv="share">📤 Save to Files…</button>':''}<button class="btn alt" data-sv="copy">📋 Copy text</button></div>`
   :`<p>Load a save you exported before. You will be asked before anything is replaced, and your current save is backed up first.</p>
     <div class="svbtns"><label class="btn" for="svFile">📂 Choose file…</label><input type="file" id="svFile" accept=".json,application/json,text/plain" class="hidden"></div>

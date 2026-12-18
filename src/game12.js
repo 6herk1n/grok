@@ -1,4 +1,4 @@
-/* ---------- Bank: account-wide storage (same localStorage record as the apartment locker), terminals in Halden's Rest and the outposts ---------- */
+/* ---------- Bank: per-character storage since Build FQ (game117; same record as the apartment locker), terminals in Halden's Rest and the outposts ---------- */
 const BANK_SPOTS=[{id:'town',name:"Halden's Rest Bank",cx:0,cz:-11,cand:[[0,-11.5],[3.2,-12.5],[-3.2,-12.5],[13,-3],[-13,-3]]},
   {id:'cinderwell',name:'Cinderwell Bank',gate:'cinderwell',out:'cinderwell'},{id:'glassreach',name:'Glassreach Bank',gate:'glassreach',out:'glassreach'},
   {id:'farwatch',name:'Farwatch Bank',gate:'farwatch',out:'farwatch',cand:[[-415,234],[-414,229],[-401,244]]},
@@ -33,7 +33,7 @@ function bankStoreParts(){const B=loadBank();let n=0;for(const o of bag().slice(
 function bankTakeParts(){const B=loadBank();let n=0;for(const o of B.bag.slice()){bagAdd(o,o.n);bagTake(o.id,o.n,B.bag);n++;}writeBank(B);save();toast(n?'🏦 Took '+n+' part stack'+(n===1?'':'s'):'No parts stored');return n;}
 function openBank(tab){if(tab)BK.tab=tab;const B=loadBank();const t=BK.tab;const keep=panelOpen==='locker'&&BK.last===t?pbody.scrollTop:0;BK.last=t;
   const nb=B.bag.reduce((a,o)=>a+o.n,0);
-  let bar=`<div class="craftbar bankbar" id="bankBar"><div class="bkrow"><span class="cbi">🏦</span><span class="cbn"><b>Bank ${B.items.length}/${BANK_CAP}</b><small>Pack ${P.inv.length}/24 · ${B.credits}¢ stored · shared by all your characters</small></span>`;
+  let bar=`<div class="craftbar bankbar" id="bankBar"><div class="bkrow"><span class="cbi">🏦</span><span class="cbn"><b>Bank ${B.items.length}/${BANK_CAP}</b><small>Pack ${P.inv.length}/24 · ${B.credits}¢ stored · this character's bank</small></span>`;
   if(t==='items')bar+=`<button class="sbtn" data-act="bjunk" id="bJunk">Store junk</button>`;else if(t==='parts')bar+=`<button class="sbtn" data-act="bpall" id="bPall">Store all parts</button><button class="sbtn alt" data-act="bptake" id="bPtake">Take all</button>`;
   bar+=`</div><div class="tabs bktabs">${[['items','🎒 Items'],['parts','🧰 Parts ('+nb+')'],['cr','¢ Credits']].map(([k,n])=>`<button data-act="ltab" data-t="${k}" class="${t===k?'on':''}">${n}</button>`).join('')}</div>`;
   if(t==='items')bar+=bankTabsHtml(B);

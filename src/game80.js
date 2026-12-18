@@ -74,6 +74,9 @@ function ifCollect(){const rows=[];
   const B=tlTry(()=>loadBank(),null);
   if(B){const tn=it=>{const t=B.tabs.find(x=>x.id===it.bt);return t?esc(t.n):'Unsorted';};B.items.forEach(it=>addIt(it,'🏦 Bank · '+tn(it)));(B.bag||[]).forEach(o=>addBag(o,'🏦 Bank · parts'));
     for(const wid in (B.disc||{})){const w=WEAVES[wid],n=B.disc[wid]|0;if(!w||n<=0)continue;rows.push({ic:'📀',nm:w.name+' disc',col:'#5ff2ff',ty:profName(w.prof)+' Weave',sub:'level '+diskLvlReq(w)+'+ · ×'+n,loc:'📚 Disc Library',cat:'disc',key:'disc|'+w.name.toLowerCase()+' disc',s:(w.name+' disc weave '+profName(w.prof)+' library').toLowerCase()});}}
+  // Build FQ: banks are per character - search the alts' banks too
+  if(typeof bankOthers==='function')for(const {c,B:O} of bankOthers()){const who=esc(c.name||'?');O.items.forEach(it=>addIt(it,'🏦 '+who+'\'s bank'));(O.bag||[]).forEach(o=>addBag(o,'🏦 '+who+'\'s bank · parts'));
+    for(const wid in (O.disc||{})){const w=WEAVES[wid],n=O.disc[wid]|0;if(!w||n<=0)continue;rows.push({ic:'📀',nm:w.name+' disc',col:'#5ff2ff',ty:profName(w.prof)+' Weave',sub:'level '+diskLvlReq(w)+'+ · ×'+n,loc:'📚 '+who+'\'s Disc Library',cat:'disc',key:'disc|'+w.name.toLowerCase()+' disc',s:(w.name+' disc weave '+profName(w.prof)+' library '+who).toLowerCase()});}}
   rows.sort((a,b)=>a.nm.localeCompare(b.nm));return rows;}
 function ifHtml(){const rows=ifCollect();IFX.rows=rows;const B=tlTry(()=>loadBank(),{items:[]});
   const packs=[P].concat((roster.chars||[]).filter(c=>c&&c.id!==activeId)).map(c=>`<span>${esc(c.name)} <b>${(c.inv||[]).length}/24</b></span>`).join('');
