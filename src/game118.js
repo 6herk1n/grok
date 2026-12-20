@@ -159,3 +159,18 @@ function qbCheck(){if(typeof state==='undefined'||state!=='play'||SIMP||!P||!P.n
   const areas=Object.keys(fresh);if(areas.length){const n=SQ.filter(d=>!d.daily&&areas.some(a=>fresh[a].has(d.g))&&!(P.qdone||{})[d.id]).length;if(n)toast('📖 '+n+' quest'+(n>1?'s':'')+' added to your Quest Book: '+areas.map(a=>a.replace(/^🌑 /,'')).join(', '));}}
 setInterval(()=>{try{qbCheck();}catch(e){}},4000);
 function qbExports(){return {QB,qbRows,qbArea,qbHtml,qbCheck,qbi,RS,RS_OUT,RS_Q,rsHtml,rsState,rsMain,rsSkill};}
+// Build FR2: every Reach zone has its own Oru. Any Oru counts for a saga "talk to Oru" step, and a finished saga chapter
+// can be claimed from any Oru or from Corin Vale, so you never have to walk back to an earlier zone.
+const rsOru=g=>/_oru$/.test(g||'');const rsHand=g=>rsOru(g)||g==='rs_corin';
+{const _gt=giverTalk;giverTalk=function(gid){if(rsOru(gid)){const said=[];
+    for(const q of (P.quests||[]).filter(x=>x.src==='side')){const st=curStep(q);if(q.stage!=='active'||!st||st.k!=='talk'||st.to===gid||!rsOru(st.to))continue;said.push(st.line);qAdvance(q);}
+    if(said.length){_gt.call(this,gid);const box=pbody.querySelector('.mis.story');if(box)box.insertAdjacentHTML('beforeend',said.map(s=>`<p>${esc(s)}</p>`).join(''));return;}}
+  return _gt.apply(this,arguments);};}
+{const _og=openGiver;openGiver=function(gid,said){_og.apply(this,arguments);if(!rsHand(gid))return;try{
+  const L=(P.quests||[]).filter(q=>q.src==='side'&&q.stage==='return'&&q.giver!==gid&&SQD[q.qid]&&SQD[q.qid].saga&&rsHand(q.giver));if(!L.length)return;
+  const box=pbody.querySelector('.mis.story');const h=L.map(q=>`<div class="mis"><span class="obadge">Ready</span> <b>${esc(q.title)}</b><p>Saga chapter done: claim it here.</p><button class="sbtn" data-act="qclaim" data-q="${q.id}" data-g="${gid}">Claim reward</button></div>`).join('');
+  if(box)box.insertAdjacentHTML('afterend',h);else pbody.insertAdjacentHTML('afterbegin',h);}catch(e){}};}
+{const _gs=giverState;giverState=function(g){const s=_gs.apply(this,arguments);if(s==='return'||!g||!rsHand(g.id))return s;
+  return (P.quests||[]).some(q=>q.src==='side'&&q.stage==='return'&&SQD[q.qid]&&SQD[q.qid].saga&&rsHand(q.giver))?'return':s;};}
+{const _ot=objText;objText=function(q){const t=_ot.apply(this,arguments);try{const d=q&&q.src==='side'&&SQD[q.qid];if(!d||!d.saga)return t;
+  if(q.stage==='return')return 'Done: claim from any Oru or Corin Vale';const st=curStep(q);if(st&&st.k==='talk'&&rsOru(st.to))return 'Talk to Oru, the Passage-Warden (any Reach Sanctuary)';}catch(e){}return t;};}

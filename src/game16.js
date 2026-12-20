@@ -244,6 +244,8 @@ function updQuests(dt){if(state!=='play')return;const L=P.quests||[];QS.acc+=dt;
     else if(st.k==='escort'){if(!r.ally&&near(st.from[0],st.from[1],40)){r.ally=escortNpc(st,st.from[0],st.from[1]);s.prog=s.prog||0;}
       const a=r.ally;if(a){if(a.dead||!allies.includes(a)){qFail(q,st.who+' fell');continue;}const tx=st.to[0],tz=st.to[1];const dd=Math.hypot(tx-a.pos.x,tz-a.pos.z);const tot=Math.hypot(tx-st.from[0],tz-st.from[1])||1;const prog=1-dd/tot;
         const close=dist2D(a.pos,P.pos)<14;a.stayAt=close?{x:tx,z:tz}:{x:a.pos.x,z:a.pos.z};a.cmd='stay';
+        // stuck against a wall or a rock (they walk straight at the goal): after ~2.5 s without moving, step round to the player
+        if(close&&dd>3){const sk=r.stk;if(!sk||T-sk.t>2.5){if(sk&&Math.hypot(a.pos.x-sk.x,a.pos.z-sk.z)<1.2){const ang=Math.atan2(tz-P.pos.z,tx-P.pos.x);const nx=P.pos.x+Math.cos(ang)*1.6,nz=P.pos.z+Math.sin(ang)*1.6;a.pos.x=nx;a.pos.z=nz;a.pos.y=heightAt(nx,nz);toast(st.who+' finds another way round');}r.stk={t:T,x:a.pos.x,z:a.pos.z};}}else r.stk=null;
         for(const k of [0.3,0.65])if(prog>k&&!(s['amb'+k])){s['amb'+k]=1;const ang=Math.atan2(tz-a.pos.z,tx-a.pos.x)+rand(-0.6,0.6);const ms=qSpawn(q,st.amb.t,a.pos.x+Math.cos(ang)*18,a.pos.z+Math.sin(ang)*18,st.amb.n);
           for(const e of ms){e.state='chase';e.foe=a;e.nextAtk=T+1.2;e.leash=90;}toast('⚠ Ambush! Protect '+st.who);}
         if(dd<3){toast(st.who+': "Thank you. I would not have made it alone."');removeAlly(a);r.ally=null;qAdvance(q);continue;}}}
