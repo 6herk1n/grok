@@ -5,7 +5,7 @@
    Four bosses: The Gate of Teeth (a tank check), The Weeping Choir (adds), The Bone Tide (lines and a run-in nova) and The Hunger Below (everything, then
    an enrage). Loot is Sunforged rarity (raid-only top tier): a weapon per weapon type, a 5-piece set per armour family, a relic heart; first kill of
    The Hunger Below gives the title "the Unconsumed". Tuning: `RAID_K.maw` from team sims. Exports `mawExports`. */
-const MAW_GATE={x:-200,z:-150};
+const MAW_GATE={x:-500,z:-375};
 const MAW_FAM={heavy:{set:'hungerplate',name:'Hungerplate',pieces:['Hungerplate Helm','Hungerplate Cuirass','Hungerplate Gauntlets','Hungerplate Greaves','Hungerplate Sabatons']},
   medium:{set:'maweater',name:'Maw-Eater',pieces:['Maw-Eater Mask','Maw-Eater Harness','Maw-Eater Grips','Maw-Eater Leggings','Maw-Eater Treads']},
   light:{set:'voidsilk',name:'Voidsilk',pieces:['Voidsilk Circlet','Voidsilk Robe','Voidsilk Wraps','Voidsilk Legwraps','Voidsilk Slippers']}};

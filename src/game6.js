@@ -59,7 +59,10 @@ function worldInteract(p){
   for(const n of CONDUIT)if(Math.hypot(p.x-n.x,p.z-n.z)<3.2)return {k:'conduit',id:n.id,label:'🔷 Conduit'};
   for(const k in SAVEPTS){const s=SAVEPTS[k];if(Math.hypot(p.x-s.x,p.z-s.z)<3)return {k:'savept',id:k,label:'💾 Save Point'};}
   return null;}
-function totXp(){let t=P.xp;for(let l=1;l<P.level;l++)t+=xpNeed(l);return t;}
+// Build FS: a character saved on the old curve keeps its place in the level (same % of the bar) and its save point stays safe
+function xpMig(c){if(!c||c.xv===2)return;const l=clamp(c.level|0,1,MAXLVL);if(c.xp>0&&l<MAXLVL)c.xp=Math.min(xpTo(l)-1,Math.round(c.xp*xpSlog(l)));
+  if(c.savePoint){let t=c.xp||0;for(let k=1;k<l;k++)t+=xpTo(k);c.savePoint.tot=t;}c.xv=2;}
+function totXp(){let t=P.xp;for(let l=1;l<P.level;l++)t+=xpTo(l);return t;}
 function savePt(){return P.savePoint&&SAVEPTS[P.savePoint.id]?P.savePoint:(P.savePoint={id:'town',tot:totXp(),t:Date.now()});}
 function savePointName(){return SAVEPTS[savePt().id].name;}
 function savePointPos(){const s=SAVEPTS[savePt().id];return {x:s.sx,z:s.sz};}

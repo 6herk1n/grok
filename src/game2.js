@@ -397,6 +397,13 @@ const PERKS={};
 // Build J: past 30 the base curve keeps climbing plus +2% per level (~110 same-level kills at 31, ~150 at 49).
 // Build M: past 50 the late multiplier grows 0.008/level (was 0.02) so Lv 51-100 stay ~200-250 band kills per level; levels 1-50 are unchanged
 const xpNeed=l=>Math.round(80*Math.pow(l,1.6)*(balOn()?(l>5?1+1.98*Math.pow((Math.min(l,20)-5)/15,1.3):1):(l>=10?1+0.18*(Math.min(l,20)-9):1))*(l>30?1+0.02*(Math.min(l,50)-30)+0.008*Math.max(0,Math.min(l,100)-50):1));// Build DD: the band factor stops growing at 100
+// Build FS (2026-12-21): levelling is a slog again. xpTo(l) is what a level really costs (xpNeed x xpSlog); xpNeed stays the yardstick for kill-side
+// systems (rested, research). Quest / mission / daily rewards are sized by xpRw, which shrinks with level, so most XP comes from fighting.
+const xpSlog=l=>l<=60?1:l<=100?1+0.01*(l-60):l<=150?1.4+0.012*(l-100):l<=200?2+0.012*(l-150):2.6+0.17*(l-200);
+const xpTo=l=>Math.round(xpNeed(l)*xpSlog(l));
+const xpRwK=l=>l<=20?1:Math.max(0.3,1-0.007*(l-20));
+const xpRw=l=>Math.round(xpNeed(l)*xpRwK(l));
+const XPSRC={kill:0};// 1 while a kill is paying out (the Reach only multiplies kill XP)
 const MAXLVL=220;// Build DE: 200 -> 220 (the Umbral Reach); Build DD: 100 -> 200 (Build M: 50 -> 100, Build J: 30 -> 50). Raising it further is data: MAXLVL, XREG regions/dungeons, TEAMD bands (TD_BANDS), TIERS already reach 100+
 const SP_START=20,SP_LVL=25;
 const SP_HI=5;// extra skill points per level past 10 (the bigger skill caps need them), and again past 20

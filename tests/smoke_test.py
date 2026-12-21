@@ -560,7 +560,7 @@ async def main():
             await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
             r = await pg.evaluate("""(()=>{const d=window.__dr;d.startGame(d.simChar('weaver',100,2,undefined,'Smoke rs'));const hp0=d.S.maxHp;
               d.rschi().sel='hp';d.rschi().pct=100;d.gainXp(d.rschCost(1)+5);const o={rank:d.rschRank('hp'),grew:d.S.maxHp>hp0,capped:d.xbBandCapped()};
-              d.rschi().pct=0;d.P.xp=d.xpNeed(d.P.level)-1;const b0=d.P.xpBank|0;d.gainXp(1000);o.banked=(d.P.xpBank|0)-b0;return o;})()""")
+              d.rschi().pct=0;d.P.xp=d.xpTo(d.P.level)-1;const b0=d.P.xpBank|0;d.gainXp(1000);o.banked=(d.P.xpBank|0)-b0;return o;})()""")
             if r["rank"] != 1 or not r["grew"]:
                 problems.append(f"[research] level-cap XP did not become a Constitution rank: {r}")
             if r["capped"] and r["banked"] < 900:
@@ -700,11 +700,18 @@ async def main():
         try:
             await pg.wait_for_selector("#hud:not(.hidden)", timeout=20000)
             r = await pg.evaluate("""(()=>{const d=window.__dr,o={};d.startGame(d.simChar('vanguard',156,2,undefined,'Smoke reach'));const P=d.P;
-              o.cap=d.MAXLVL===220;o.enter=d.rxEnter('threshold')&&d.DUN&&d.DUN.reach==='threshold';o.camps=d.DUN.rxCamps.length===8&&d.enemies.length>20;
+              o.cap=d.MAXLVL===220;o.enter=d.rxEnter('threshold')&&d.DUN&&d.DUN.reach==='threshold';o.camps=d.DUN.rxCamps.length>=85&&d.enemies.length>10&&d.enemies.length<120;
               const kg=d.DUN.bosses.find(e=>e.rxKind==='keyg');kg.hp=1;d.killEnemy(kg);const R=d.rxi();o.key=!!R.keys.threshold&&!!R.sig.threshold&&R.marks>0;
               const sp=d.genSpirit(156,'head',2);P.inv.push(sp);const h0=d.statsFor(P).maxHp;o.spirit=d.spiritEquip(sp.id)&&!!R.spirits.head;
-              P.pos.set(0,0,195);d.openReach('task');const tb=document.querySelector('#pbody [data-act="rxtake"]');if(tb)tb.click();o.task=!!R.task;
+              P.pos.set(0,0,495);d.openReach('task');const tb=document.querySelector('#pbody [data-act="rxtake"]');if(tb)tb.click();o.task=!!R.task;
               R.marks=100;d.openReach('gear');const gb=document.querySelector('#pbody [data-act="rxbuy"][data-s="weapon"]');if(gb)gb.click();o.gear=P.inv.some(x=>x.umbral);d.closePanel();
+              // Build FS: the zone map, waystones, streamed camps, alien XP and the longer curve
+              const w=d.RX_LAY.way[1];P.pos.set(w.x,0,w.z+5);d.RX.acc=1;d.rxTick(0.1);o.way=(R.way.threshold&2)===2;o.warp=d.rxWarp(-1)&&Math.abs(P.pos.z-504)<1;
+              const c=d.DUN.rxCamps.find(q=>!q.on&&!q.pat);P.pos.set(c.x,0,c.z+30);d.rxStream(d.DUN);o.stream=c.on===1&&c.mobs.length===c.n;d.rxWarp(-1);o.unstream=c.on===0&&c.mobs.length===0;
+              d.openReachMap();o.map=!!document.querySelector('#rxMapC');d.closePanel();
+              const lg=d.legi();lg.lv=0;lg.xp=0;const lc=d.legCap();d.legGain(1600);d.axpHud();o.axp=lg.lv===1&&lg.xp===100&&lc===21&&/1\\/30/.test(document.querySelector('#axpBar').textContent);
+              const old={level:156,xp:Math.round(d.xpNeed(156)/2)};d.xpMig(old);o.mig=Math.abs(old.xp/d.xpTo(156)-0.5)<0.01&&d.xpTo(156)>1.9*d.xpNeed(156)&&d.xpTo(40)===d.xpNeed(40);
+              const x0=P.xp;d.gainXp(1000);const q1=P.xp-x0;d.XPSRC.kill=1;d.gainXp(1000);d.XPSRC.kill=0;o.killx=q1===1000&&P.xp-x0===3000;
               o.dun=d.enterDungeon('umbravault',{})&&d.DUN&&d.DUN.D.id==='umbravault';return o;})()""")
             await pg.evaluate("window.__dr.exitDungeon()")
             await pg.wait_for_function("window.__dr.DUN && window.__dr.DUN.reach==='threshold'", timeout=10000)

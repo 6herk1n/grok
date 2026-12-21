@@ -114,4 +114,4 @@ pbody.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b||
 function perkBadges(){const n=ppAvail();const b=$('#bPerks');if(b){b.classList.toggle('pts',n>0);$('#ppBadge').textContent=n>0?n:'';}
   const m=perkMeta();if(state==='play'&&!m.intro&&n>0){m.intro=true;log('⭐ <b>Perks unlocked:</b> you have '+n+' perk point'+(n>1?'s':'')+' from your level. Open ⋯ → ⭐ Perks (P).');toast('⭐ '+n+' perk point'+(n>1?'s':'')+' to spend');save();}}
 function perksInit(){btn('#bPerks',()=>{if(panelOpen==='perks')closePanel();else openPerks();});}
-function perkExports(){return {normalizeChar,sheetFromPlayer,gainXp,xpNeed,PERKS,PERK_LINES,PERK_AB,ppTotal,ppSpent,ppAvail,perkCan,learnPerk,resetPerks,perkToSlot,openPerks,normPerks,perkLinesFor,perkResetPrice,perkResetWait,perkMeta,PERK_RESET_CD};}
+function perkExports(){return {normalizeChar,sheetFromPlayer,gainXp,xpNeed,xpTo,xpRw,xpSlog,XPSRC,PERKS,PERK_LINES,PERK_AB,ppTotal,ppSpent,ppAvail,perkCan,learnPerk,resetPerks,perkToSlot,openPerks,normPerks,perkLinesFor,perkResetPrice,perkResetWait,perkMeta,PERK_RESET_CD};}

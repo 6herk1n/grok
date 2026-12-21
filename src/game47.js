@@ -35,15 +35,15 @@ gainXp=function(n){if(!(n>0)||P.xpLock||XBK.rel)return _gainXpRsch(n);const R=rs
   if(P.level>=MAXLVL){if(!rschDone())rschAdd(n);return _gainXpRsch(n);}
   const div=rschDone()?0:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);const rest=n-div;
   if(!xbBandCapped())return _gainXpRsch(rest);
-  const room=Math.max(0,xpNeed(P.level)-1-P.xp),fill=Math.min(rest,room);
+  const room=Math.max(0,xpTo(P.level)-1-P.xp),fill=Math.min(rest,room);
   if(fill>0)_gainXpRsch(fill);else if(rest>0&&typeof bandCapMsg==='function')bandCapMsg(xbCapL());
   if(rest>fill)P.xpBank=(P.xpBank|0)+(rest-fill);};
 function xbRelease(){const b=P.xpBank|0;if(b<=0||P.xpLock||state!=='play')return 0;const capL=xbCapL();if(P.level>=capL)return 0;
-  let left=b;const L0=P.level;XBK.rel=true;try{let g=0;while(left>0&&P.level<capL&&g++<400){const need=Math.max(1,xpNeed(P.level)-P.xp);const take=Math.min(left,need);left-=take;_gainXpRsch(take);}}finally{XBK.rel=false;}
+  let left=b;const L0=P.level;XBK.rel=true;try{let g=0;while(left>0&&P.level<capL&&g++<400){const need=Math.max(1,xpTo(P.level)-P.xp);const take=Math.min(left,need);left-=take;_gainXpRsch(take);}}finally{XBK.rel=false;}
   P.xpBank=left;const got=b-left;if(got>0){if(P.level!==L0&&typeof procAuto==='function')try{procAuto();}catch(e){}
     banner('🏦 BANKED XP PAID OUT','+'+got.toLocaleString()+' XP'+(P.level!==L0?' · now level '+P.level:'')+(left>0?' · '+left.toLocaleString()+' still banked for the next cap':''));save();}
   return got;}
-{const _ff=futureFields;futureFields=function(s){const r=_ff.apply(this,arguments);r.xpBank=Math.max(0,Math.floor(+(s&&s.xpBank)||0));return r;};}
+{const _ff=futureFields;futureFields=function(s){const r=_ff.apply(this,arguments);r.xv=s&&s.xv===2?2:0;r.xpBank=Math.max(0,Math.floor(+(s&&s.xpBank)||0));return r;};}
 // HUD: a line under the XP bar while capped or holding banked XP (and the research split, if any)
 function xbHudText(){const capped=xbBandCapped(),bank=P.xpBank|0,R=rschi();let t='';
   if(capped){const b=TD_BANDS.indexOf(xbCapL())+1,td=typeof bandTD==='function'?bandTD(b):null;t='🔒 Lv '+xbCapL()+' cap · clear '+(td?td.name:'the team dungeon')+' to go on';}

@@ -6,7 +6,7 @@
    - Echo Shrines stand beside the bank terminal of each band's hub (same gate/level rules as that bank). At a shrine,
      Summon uses the pattern and calls the pocket boss: a solo elite of the band level. Kill it for a symbiant.
    - Symbiants are implants (kind 'imp', so install/bank/tooltips/stats all work) with it.sym = line: 4 line stats at about
-     1.3x an Epic implant of the same QL plus one special (crit/hp/en/power), Epic rarity, QL = band x 5 (so the implant tier
+     1.3x an Epic implant of the same QL (1.5x from Lv 150) plus one special (crit/hp/en/power), Epic rarity, QL = band x 5 (so the implant tier
      rule gates them by level), and only an attribute requirement (no Treatment). 60% chance of your profession's line.
    - Character state P.sym (v1): {kills:{boss:n}, made:n, sum:n}, saved through symFields() in futureFields.
    - Hooks: killEnemy (piece drops), stage3Interact/stage3Do (shrines), updBanks (shrine visibility, boss tracking),
@@ -39,7 +39,10 @@ const POCKETS=[
   {id:'ragnor',hp:1.75,dmg:3.75,n:'Ragnor Cinderheart',lv:170,bank:'cinderkeep',t:'basaltbrute',col:0x3a2a26,glow:0xff4a1a},
   {id:'sefa',hp:1.65,dmg:3.8,n:'Sefa Galehorn',lv:180,bank:'galespire',t:'spireback',col:0xb8a888,glow:0xffe08a},
   {id:'oriel',hp:1.55,dmg:3.85,n:'Oriel Starfallen',lv:190,bank:'craterwatch',t:'meteorbrute',col:0x3a3a4a,glow:0x9a8aff},
-  {id:'vael',hp:1.5,dmg:3.9,n:'Vael at the Edge',lv:200,bank:'rimgate',t:'edgebreaker',col:0x2a3a4a,glow:0x5affb0}].filter(p=>ETYPES[p.t]||(p.t='brute'));
+  {id:'vael',hp:1.5,dmg:3.9,n:'Vael at the Edge',lv:200,bank:'rimgate',t:'edgebreaker',col:0x2a3a4a,glow:0x5affb0},
+  // Build FS: 210 and 220, for the Umbral Reach
+  {id:'maren',hp:1.45,dmg:3.95,n:'Maren Hollowsong',lv:210,bank:'rimgate',t:'edgebreaker',col:0x1e2e22,glow:0x5aff9a},
+  {id:'istra',hp:1.4,dmg:4.0,n:'Istra Lastember',lv:220,bank:'rimgate',t:'meteorbrute',col:0x3a1a2a,glow:0xff3a8a}].filter(p=>ETYPES[p.t]||(p.t='brute'));
 const POCKET=Object.fromEntries(POCKETS.map(p=>[p.id,p]));
 const SYM={live:null,shrines:[],tab:'pat'};
 function symi(){const s=P.sym||(P.sym={});s.v=SYM_VER;s.kills=s.kills||{};s.got=s.got||{};s.made=s.made|0;s.sum=s.sum|0;return s;}
@@ -54,7 +57,7 @@ function patTake(id,k){const o=bag().find(x=>x.kind==='pat'&&x.mt===id+':'+k);re
 /* ---------- drops ---------- */
 function symOnKill(e){if(SIMP||SIMST||!e||!P||!e.lv||e.lv<8||e.ally||e.vg||e.guard||e.isShard)return;
   if(e.pocket)return;let ch=e.boss?0.25:(e.elite||e.rare)?0.08:0.012;
-  if(typeof DUN!=='undefined'&&DUN&&DUN.mode&&DUN.mode.hm)ch*=1+0.25*(DUN.mode.hm.tier|0);
+  if(typeof DUN!=='undefined'&&DUN&&DUN.mode&&DUN.mode.hm)ch*=1+0.25*(DUN.mode.hm.tier|0);if(typeof inReach==='function'&&inReach())ch=Math.min(0.5,ch*2.5);// Build FS: the Reach is symbiant country
   if(Math.random()>=ch)return;const p=POCKETS.find(q=>q.lv===symBand(e.lv));if(!p)return;const k=pick(Object.keys(SYM_PIECES));
   bagAdd({kind:'pat',mt:p.id+':'+k,ql:p.lv},1);const have=Object.keys(SYM_PIECES).filter(x=>patCount(p.id,x)>0).length;
   log('🔸 <b>Pattern piece</b>: '+esc(patName({mt:p.id+':'+k}))+' ('+have+'/4 kinds for '+esc(p.n)+'). ⋯ menu › 🧩 Symbiants.');toast('🔸 '+patName({mt:p.id+':'+k}));save();}
@@ -65,7 +68,7 @@ function symLineFor(prof){const r=(typeof ROLE!=='undefined'&&ROLE[prof])||'dps'
 function symGive(lv,line,slot){slot=slot||pick(IMPSLOTS);line=SYM_LINES[line]?line:pick(Object.keys(SYM_LINES));const L=SYM_LINES[line],D=IMPDEF[slot];
   const ql=clamp(Math.round(lv*5),1,IMPQL_MAX());const it={id:uid(),kind:'imp',slot,ql,r:3,lvl:Math.max(1,Math.round(ql/5)),bonus:[],sym:line,
     name:'QL '+ql+' '+L.n+' '+D.n+' Symbiant'};
-  for(const s of L.stats){const base=ATTRS.includes(s)?1+Math.floor(ql/5):2+Math.floor(ql/3);it.bonus.push({s,v:Math.max(1,Math.round(base*1.9))});}
+  for(const s of L.stats){const base=ATTRS.includes(s)?1+Math.floor(ql/5):2+Math.floor(ql/3);it.bonus.push({s,v:Math.max(1,Math.round(base*(lv>=150?2.2:1.9)))});}
   it.bonus.push({s:L.sp,v:Math.max(1,bonusVal(L.sp,it.lvl,1.3))});
   it.req=[{s:D.req,v:6+Math.round(ql*0.5)}];it.value=Math.round((5+ql*3)*2.2);return it;}
 /* ---------- shrines ---------- */
@@ -109,7 +112,7 @@ function symAssemble(id){if(!POCKET[id])return false;for(const k in SYM_PIECES)i
   for(const k in SYM_PIECES)patTake(id,k);bagAdd({kind:'pat',mt:id+':P',ql:POCKET[id].lv},1);symi().made++;SFX.quest();toast('🧩 Assembled: Pattern of '+POCKET[id].n);save();return true;}
 function openSym(tab,at){if(tab)SYM.tab=tab;const S0=symi();const near=at||(shrineNear(P.pos)||{}).id;
   let h=`<div class="tabs"><button data-act="symtab" data-t="pat" class="${SYM.tab==='pat'?'on':''}">🧩 Patterns</button><button data-act="symtab" data-t="help" class="${SYM.tab==='help'?'on':''}">❔ How it works</button><button data-act="bxopen" data-t="gap">🧬 Planner</button></div>`;
-  if(SYM.tab==='help'){h+=`<div class="stats" style="line-height:1.5">Enemies of level 8 and up sometimes drop <b>pattern pieces</b> (🔸 Root, Thread, Crown, Heart). Elites, rares and dungeon bosses drop them far more often, and hard-mode tiers more still. Each piece belongs to the pocket boss of the enemy's level band.<br><br>Collect all four, tap <b>Assemble</b>, and take the 🧩 pattern to that boss's <b>Echo Shrine</b> (◈ on the minimap, beside the bank at the band's hub). <b>Summon</b> it there and defeat it for a <b>symbiant</b>: an implant that is stronger than any normal implant of its QL, with four stats of one line plus a special, and no Treatment requirement. You get your profession's line 60% of the time.<br><br>Lines: ${Object.values(SYM_LINES).map(L=>L.ic+' <b>'+L.n+'</b> ('+L.stats.map(s=>STATN[s]||s).join(', ')+' + '+(STATN[L.sp]||L.sp)+')').join(' · ')}.</div>`;}
+  if(SYM.tab==='help'){h+=`<div class="stats" style="line-height:1.5">Enemies of level 8 and up sometimes drop <b>pattern pieces</b> (🔸 Root, Thread, Crown, Heart). Elites, rares and dungeon bosses drop them far more often, and hard-mode tiers more still. Each piece belongs to the pocket boss of the enemy's level band.<br><br>Collect all four, tap <b>Assemble</b>, and take the 🧩 pattern to that boss's <b>Echo Shrine</b> (◈ on the minimap, beside the bank at the band's hub). <b>Summon</b> it there and defeat it for a <b>symbiant</b>: an implant that is stronger than any normal implant of its QL, with four stats of one line plus a special, and no Treatment requirement. From QL 150 they pull well clear (about 45% over an Ascendant implant), so from there on symbiants replace implants. In the 🌑 Umbral Reach pieces drop 2.5× as often. You get your profession's line 60% of the time.<br><br>Lines: ${Object.values(SYM_LINES).map(L=>L.ic+' <b>'+L.n+'</b> ('+L.stats.map(s=>STATN[s]||s).join(', ')+' + '+(STATN[L.sp]||L.sp)+')').join(' · ')}.</div>`;}
   else{h+=`<div class="stats">Pattern pieces drop from Lv 8+ enemies. Assemble four, then summon the pocket boss at its ◈ Echo Shrine. Patterns made: ${S0.made} · bosses summoned: ${S0.sum} · defeated: ${Object.values(S0.kills).reduce((a,b)=>a+b,0)}</div>`;
     for(const p of POCKETS){const s=SYM.shrines.find(q=>q.id===p.id),open=s&&shrineOpen(s);const pieces=Object.keys(SYM_PIECES).map(k=>{const n=patCount(p.id,k);return `<span class="chip${n?' on':''}" style="min-height:0;padding:4px 8px">${n?'🔸':'▫️'} ${SYM_PIECES[k]}${n>1?' ×'+n:''}</span>`;}).join('');
       const full=patCount(p.id,'P'),all=Object.keys(SYM_PIECES).every(k=>patCount(p.id,k)>0),here=near===p.id;

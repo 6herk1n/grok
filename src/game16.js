@@ -175,7 +175,7 @@ function qRetry(id){const q=(P.quests||[]).find(x=>x.id===id);if(!q||q.stage!=='
 function abandonQuest(id){const q=(P.quests||[]).find(x=>x.id===id);if(!q)return false;if(q.src==='contract'){abandonMission(id);return true;}if(q.rm)rmAbandon(q);qClearRT(q);P.quests.splice(P.quests.indexOf(q),1);if(P.qfocus===id)P.qfocus=null;save();return true;}
 function claimQuest(id){const q=(P.quests||[]).find(x=>x.id===id&&x.src==='side');if(!q||q.stage!=='return')return false;const d=SQD[q.qid];let x=d.rew.x||0.3,c=d.rew.c||1,item=!!d.rew.item;let out='';
   stepsOf(q).forEach(()=>{});const ch=d.steps.filter(s=>s.k==='choice');ch.forEach((s,i)=>{const o=s.opts[(q.path||[])[i]];if(o){x+=o.rew.x||0;c*=o.rew.c||1;item=item||!!o.rew.item;out=o.out;}});
-  const L=clamp(P.level,1,MAXLVL);const xp=Math.round(xpNeed(L)*x);const cr=Math.round((20+L*14)*c);P.credits+=cr;gainXp(xp);let t='+'+cr+'¢  +'+xp+' XP';
+  const L=clamp(P.level,1,MAXLVL);const xp=Math.round(xpRw(L)*x);const cr=Math.round((20+L*14)*c);P.credits+=cr;gainXp(xp);let t='+'+cr+'¢  +'+xp+' XP';
   if(item){const it=missionReward({pref:'any',diff:2,rar:10+q.lv*2});if(P.inv.length<24){P.inv.push(it);t+='  +'+it.name;}}
   qClearRT(q);P.quests.splice(P.quests.indexOf(q),1);P.qdone=P.qdone||{};P.qdone[q.qid]=(P.qdone[q.qid]||0)+1;if(P.qfocus===id)P.qfocus=null;
   SFX.quest();banner('MISSION COMPLETE',q.title+(out?' · '+out:''));log('📋 <b>'+esc(q.title)+'</b> complete. '+(out?esc(out)+' ':'')+esc(t));save();return true;}
@@ -292,7 +292,7 @@ function giverTalk(gid){const g=GV[gid];let said=[];for(const q of sides()){cons
     if(st.k==='deliver'){said.push('You hand over the '+st.item+'.');qAdvance(q);}else if(st.k==='talk'){said.push(st.line);qAdvance(q);}}
   openGiver(gid,said);}
 /* ---------- UI ---------- */
-function rewTxt(d){const L=clamp(P.level,1,MAXLVL);return `${Math.round((20+L*14)*(d.rew.c||1))}¢ · ${Math.round(xpNeed(L)*(d.rew.x||0.3))} XP${d.rew.item?' · item':''}`;}
+function rewTxt(d){const L=clamp(P.level,1,MAXLVL);return `${Math.round((20+L*14)*(d.rew.c||1))}¢ · ${Math.round(xpRw(L)*(d.rew.x||0.3))} XP${d.rew.item?' · item':''}`;}
 const KIND_ICON={fetch:'📦',loot:'🎲',deliver:'✉',talk:'💬',escort:'🛡',defend:'🏰',scan:'🖐',hunt:'💀',explore:'🧭',kill:'⚔',choice:'⑂'};
 function typesOf(d){const k=new Set();(function w(L){for(const s of L){k.add(s.k);if(s.time)k.add('timed');if(s.opts)s.opts.forEach(o=>w(o.steps));}})(d.steps);return [...k];}
 function typeChips(d){return typesOf(d).map(k=>`<span class="qchip">${k==='timed'?'⏱ timed':KIND_ICON[k]+' '+k}</span>`).join('')+(d.chain?'<span class="qchip">⛓ chain</span>':'');}

@@ -359,10 +359,10 @@ html.notouch #joy{display:none}
 @media (min-height:1150px){#moreDrop{grid-template-columns:auto}}
 @media (max-width:540px){#moreDrop{width:calc(100vw - 12px);grid-template-columns:1fr 1fr}#moreDrop .mdi{white-space:normal;font-size:14px;min-width:0}#moreDrop .mdi kbd{display:none}}
 </style>
-<meta name="dr-build" content="20261220T191811-a0de8cbe">
+<meta name="dr-build" content="20261221T114811-199e0fed">
 <script>
 (function(){
-var BUILD='20261220T191811-a0de8cbe';window.DR_BUILD=BUILD;
+var BUILD='20261221T114811-199e0fed';window.DR_BUILD=BUILD;
 try{if(/^https?:/.test(location.protocol)){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){window.__drSW=r;}).catch(function(e){window.__drSWErr=String(e);});});}}}catch(e){}
 if(!/^https?:/.test(location.protocol))return;
@@ -1650,6 +1650,13 @@ const PERKS={};
 // Build J: past 30 the base curve keeps climbing plus +2% per level (~110 same-level kills at 31, ~150 at 49).
 // Build M: past 50 the late multiplier grows 0.008/level (was 0.02) so Lv 51-100 stay ~200-250 band kills per level; levels 1-50 are unchanged
 const xpNeed=l=>Math.round(80*Math.pow(l,1.6)*(balOn()?(l>5?1+1.98*Math.pow((Math.min(l,20)-5)/15,1.3):1):(l>=10?1+0.18*(Math.min(l,20)-9):1))*(l>30?1+0.02*(Math.min(l,50)-30)+0.008*Math.max(0,Math.min(l,100)-50):1));// Build DD: the band factor stops growing at 100
+// Build FS (2026-12-21): levelling is a slog again. xpTo(l) is what a level really costs (xpNeed x xpSlog); xpNeed stays the yardstick for kill-side
+// systems (rested, research). Quest / mission / daily rewards are sized by xpRw, which shrinks with level, so most XP comes from fighting.
+const xpSlog=l=>l<=60?1:l<=100?1+0.01*(l-60):l<=150?1.4+0.012*(l-100):l<=200?2+0.012*(l-150):2.6+0.17*(l-200);
+const xpTo=l=>Math.round(xpNeed(l)*xpSlog(l));
+const xpRwK=l=>l<=20?1:Math.max(0.3,1-0.007*(l-20));
+const xpRw=l=>Math.round(xpNeed(l)*xpRwK(l));
+const XPSRC={kill:0};// 1 while a kill is paying out (the Reach only multiplies kill XP)
 const MAXLVL=220;// Build DE: 200 -> 220 (the Umbral Reach); Build DD: 100 -> 200 (Build M: 50 -> 100, Build J: 30 -> 50). Raising it further is data: MAXLVL, XREG regions/dungeons, TEAMD bands (TD_BANDS), TIERS already reach 100+
 const SP_START=20,SP_LVL=25;
 const SP_HI=5;// extra skill points per level past 10 (the bigger skill caps need them), and again past 20
@@ -1812,7 +1819,7 @@ function dmgPlayer(amt,src,noDodge,pure){if(P.dead)return;P.hurtT=T;
 function killEnemy(e){if(e.guard){e.dead=false;e.hp=e.maxHp;return;}e.dead=true;dieStart(e);e.shadow.visible=false;e.respawnAt=T+25;e.dot=null;
   if(e.T.split&&!e.isShard)splitOnDeath(e);
   ringFx(e.pos.x,e.pos.z,0xffb347,3,0.5);
-  const diff=e.lv-P.level;const xp=Math.round((12*e.lv+8)*e.T.xp*clamp(1+0.15*diff,0.1,1.5)*packXpMul(e));{const xt=teamXpAdj(xp,e);const rb=restUse(xt);gainXp(xt+rb);teamShareXp(xt,e);if(rb)floatText(tmpV.set(e.pos.x,e.pos.y+e.h+1.3,e.pos.z),'+'+rb+' rested','xp');}campOnKill(e,xp);
+  const diff=e.lv-P.level;const xp=Math.round((12*e.lv+8)*e.T.xp*clamp(1+0.15*diff,0.1,1.5)*packXpMul(e));{const xt=teamXpAdj(xp,e);const rb=restUse(xt);XPSRC.kill=1;try{gainXp(xt+rb);}finally{XPSRC.kill=0;}teamShareXp(xt,e);if(rb)floatText(tmpV.set(e.pos.x,e.pos.y+e.h+1.3,e.pos.z),'+'+rb+' rested','xp');}campOnKill(e,xp);
   const cr=randi(2,6)*e.lv;P.credits+=cr;floatText(tmpV.set(e.pos.x,e.pos.y+e.h+0.6,e.pos.z),'+'+xp+' XP  +'+cr+'¢','xp');SFX.coin();P.kills++;
   if(Math.random()<(e.type==='raider'?0.45:0.32)*(e.vg?0.35:1)){const gl=clamp(e.lv+randi(-1,0),1,MAXLVL);dropLoot(e.pos.x,e.pos.z,genItem(gl,null,rollRarityL(gl,(e.elite?20:0)+(e.T.hi?5:0))));}
   if(Math.random()<(e.type==='skitter'?0.07:e.type==='raider'?0.12:0.16)*(e.vg?0.35:1)){const d=genDiskForLevel(e.lv+(e.type==='mauler'?1:0));if(d)dropLoot(e.pos.x+1,e.pos.z+0.5,d);}
@@ -1825,7 +1832,7 @@ function killEnemy(e){if(e.guard){e.dead=false;e.hp=e.maxHp;return;}e.dead=true;
   if(P.target===e){P.target=null;let nb=null,nd=1e9;for(const o of enemies)if(!o.dead&&o!==e&&o.state==='chase'){const d=dist2D(o.pos,P.pos);if(d<nd&&d<26){nd=d;nb=o;}}
     if(nb){P.target=nb;}else P.autoAtk=false;}
   save();}
-function gainXp(n){if(P.xpLock){xpLockedNote(n);return;}if(P.level>=MAXLVL)return;const capL=Math.min(MAXLVL,bandCapOf(P));if(P.level>=capL){P.xp=Math.min(P.xp+n,xpNeed(P.level)-1);if(n>0)bandCapMsg(capL);return;}P.xp+=n;const t0=tierOfLv(P.level);while(P.level<capL&&P.xp>=xpNeed(P.level)){P.xp-=xpNeed(P.level);P.level++;const g=spGain(P.level);P.sp+=g;calcStats();P.hp=S.maxHp;P.en=S.maxEn;SFX.level();banner('LEVEL '+P.level,'+'+g+' skill points'+(P.level>=PERK_START?' · +1 perk point':'')+'. Open 📈 Skills to spend them'+(P.level===11?' · the Duskcrown Highlands await':P.level===21?' · the Rimefall Expanse awaits':P.level===31?' · the Mirelight Fen awaits':P.level===41?' · the Sundered Heights await':''));if(typeof onLevelUp==='function')onLevelUp(P.level);ringFx(P.pos.x,P.pos.z,0xffc85a,6,1.2);log('<b style="color:#ffc85a">Reached level '+P.level+'</b>');}
+function gainXp(n){if(P.xpLock){xpLockedNote(n);return;}if(P.level>=MAXLVL)return;const capL=Math.min(MAXLVL,bandCapOf(P));if(P.level>=capL){P.xp=Math.min(P.xp+n,xpTo(P.level)-1);if(n>0)bandCapMsg(capL);return;}P.xp+=n;const t0=tierOfLv(P.level);while(P.level<capL&&P.xp>=xpTo(P.level)){P.xp-=xpTo(P.level);P.level++;const g=spGain(P.level);P.sp+=g;calcStats();P.hp=S.maxHp;P.en=S.maxEn;SFX.level();banner('LEVEL '+P.level,'+'+g+' skill points'+(P.level>=PERK_START?' · +1 perk point':'')+'. Open 📈 Skills to spend them'+(P.level===11?' · the Duskcrown Highlands await':P.level===21?' · the Rimefall Expanse awaits':P.level===31?' · the Mirelight Fen awaits':P.level===41?' · the Sundered Heights await':''));if(typeof onLevelUp==='function')onLevelUp(P.level);ringFx(P.pos.x,P.pos.z,0xffc85a,6,1.2);log('<b style="color:#ffc85a">Reached level '+P.level+'</b>');}
   const t1=tierOfLv(P.level);if(t1>t0){P.tier=t1;tierUp(t1,P.level);}
   if(P.level>=MAXLVL)P.xp=0;}
 function faceTarget(t){if(t)P.rotY=Math.atan2(t.pos.x-P.pos.x,t.pos.z-P.pos.z);}
@@ -1933,9 +1940,9 @@ function genMission(){const mp=mprefs();const D=MDIFF[clamp(mp.diff|0,0,4)];cons
   if(Math.random()<0.55){const t=xr?pick(xrTypes(eLv)):rim?pick(['burrower','frostcaller','shambler','sentinel']):hi?pick(['stalker','shardcaller','brute']):eLv<=3?'skitter':eLv<=6?'raider':'mauler';const n=Math.max(2,Math.round(randi(hi||rim||xr?3:4,hi||rim||xr?5:6)*D.cnt));
     const zr=t==='skitter'?[60,105]:t==='raider'?[110,150]:[168,200];const r=rand(zr[0],zr[1]),a=rand(0,6.28);const tmp=xr?xrSpot(eLv):rim?rimeSpot(eLv):hi?gloamSpot(eLv):{x:Math.cos(a)*r,z:Math.sin(a)*r};collide(tmp,2);
     return facFlavour(Object.assign(base,{kind:'kill',etype:t,need:n,have:0,stage:'active',x:tmp.x,z:tmp.z,title:tag+'Cull: '+n+' '+ETYPES[t].name+'s',
-      desc:pick(['The Combine wants the trade route cleared.','Prospectors report attacks near the dig sites.','Outpost security is paying a bounty.','A Combine convoy is due through here. Clear the way.'])+' Camp marked on your map. Enemies Lv '+eLv+'.',cr:Math.round(n*(6+eLv*5)*D.rew),xp:Math.round(xpNeed(P.level)*rand(0.25,0.35)*D.rew),item:mp.diff>=2||Math.random()<0.65}));}
+      desc:pick(['The Combine wants the trade route cleared.','Prospectors report attacks near the dig sites.','Outpost security is paying a bounty.','A Combine convoy is due through here. Clear the way.'])+' Camp marked on your map. Enemies Lv '+eLv+'.',cr:Math.round(n*(6+eLv*5)*D.rew),xp:Math.round(xpRw(P.level)*rand(0.25,0.35)*D.rew),item:mp.diff>=2||Math.random()<0.65}));}
   const r=clamp(55+eLv*13,55,195)+rand(-10,15),a=rand(0,Math.PI*2);let x=Math.cos(a)*r,z=Math.sin(a)*r;const tmp=xr?xrSpot(eLv):rim?rimeSpot(eLv):hi?gloamSpot(eLv):{x,z};collide(tmp,1.5);x=tmp.x;z=tmp.z;
-  const obj=pick(OBJS);return facFlavour(Object.assign(base,{kind:'fetch',x,z,obj,stage:'active',guards:hi||rim||xr||r>70||mp.diff>=2,nGuards:Math.max(1,Math.round(2*D.cnt)),title:tag+'Recover: '+obj,desc:'Signal lost '+Math.round(Math.hypot(x,z))+'m out '+(xr?'in '+xrRegionName(eLv):rim?'in the Rimefall Expanse':hi?'in the Duskcrown Highlands':'in the Reach')+'. Find it and bring it back. Guards Lv '+eLv+'.',cr:Math.round((20+eLv*14)*D.rew),xp:Math.round(xpNeed(P.level)*rand(0.3,0.4)*D.rew),item:mp.diff>=2||Math.random()<0.6}));
+  const obj=pick(OBJS);return facFlavour(Object.assign(base,{kind:'fetch',x,z,obj,stage:'active',guards:hi||rim||xr||r>70||mp.diff>=2,nGuards:Math.max(1,Math.round(2*D.cnt)),title:tag+'Recover: '+obj,desc:'Signal lost '+Math.round(Math.hypot(x,z))+'m out '+(xr?'in '+xrRegionName(eLv):rim?'in the Rimefall Expanse':hi?'in the Duskcrown Highlands':'in the Reach')+'. Find it and bring it back. Guards Lv '+eLv+'.',cr:Math.round((20+eLv*14)*D.rew),xp:Math.round(xpRw(P.level)*rand(0.3,0.4)*D.rew),item:mp.diff>=2||Math.random()<0.6}));
 }
 function spawnCamp(m){if(!m||m.kind!=='kill'||m.campSpawned||m.x==null)return;const n=Math.max(0,m.need-m.have);for(let i=0;i<n;i++){const e=makeEnemy(m.etype,m.x+rand(-6,6),m.z+rand(-6,6),m.lv||P.level,true);e.mis=m.id;}m.campSpawned=true;}
 function spawnCache(m){clearCache(m);const y=heightAt(m.x,m.z);const g=new THREE.Group();part(g,geoBox,M(0x4f6b80),0,0.45,0,1.2,0.9,0.8);part(g,geoBox,MB(0x5ff2ff),0,0.6,0.41,0.8,0.15,0.02);part(g,geoBox,M(0xffc85a),0,0.92,0,1.25,0.08,0.85);
@@ -2584,7 +2591,10 @@ function worldInteract(p){
   for(const n of CONDUIT)if(Math.hypot(p.x-n.x,p.z-n.z)<3.2)return {k:'conduit',id:n.id,label:'🔷 Conduit'};
   for(const k in SAVEPTS){const s=SAVEPTS[k];if(Math.hypot(p.x-s.x,p.z-s.z)<3)return {k:'savept',id:k,label:'💾 Save Point'};}
   return null;}
-function totXp(){let t=P.xp;for(let l=1;l<P.level;l++)t+=xpNeed(l);return t;}
+// Build FS: a character saved on the old curve keeps its place in the level (same % of the bar) and its save point stays safe
+function xpMig(c){if(!c||c.xv===2)return;const l=clamp(c.level|0,1,MAXLVL);if(c.xp>0&&l<MAXLVL)c.xp=Math.min(xpTo(l)-1,Math.round(c.xp*xpSlog(l)));
+  if(c.savePoint){let t=c.xp||0;for(let k=1;k<l;k++)t+=xpTo(k);c.savePoint.tot=t;}c.xv=2;}
+function totXp(){let t=P.xp;for(let l=1;l<P.level;l++)t+=xpTo(l);return t;}
 function savePt(){return P.savePoint&&SAVEPTS[P.savePoint.id]?P.savePoint:(P.savePoint={id:'town',tot:totXp(),t:Date.now()});}
 function savePointName(){return SAVEPTS[savePt().id].name;}
 function savePointPos(){const s=SAVEPTS[savePt().id];return {x:s.sx,z:s.sz};}
@@ -2857,9 +2867,9 @@ function buyVehicle(id){const v=VEHICLES[id];if(!v||!v.price)return false;if(!ga
   P.credits-=v.price;SFX.coin();grantVehicle(id,'bought');return true;}
 const mountMul=()=>P.mount&&VEHICLES[P.mount]?VEHICLES[P.mount].speed:1;
 function summonVehicle(id){if(!gateOpen('skiff')){lockedMsg('skiff',true);return false;}id=id||P.vsel||(P.vehicles||[])[0];if(!id||!VEHICLES[id]){warn('No vehicle. The trader sells a Dust Skiff');return false;}
-  if(DUN){warn('Vehicles can\'t be used in dungeons');return false;}if(P.dead)return false;if(inCombat()){warn('Can\'t summon a vehicle in combat');return false;}
+  if(DUN&&!DUN.reach){warn('Vehicles can\'t be used in dungeons');return false;}if(P.dead)return false;if(inCombat()){warn('Can\'t summon a vehicle in combat');return false;}
   if(P.mount)dismount();P.vsel=id;startCast('Summoning '+VEHICLES[id].name,1.5,()=>mountUp(id),{still:true});return true;}
-function mountUp(id){if(DUN||P.dead)return false;const v=VEHICLES[id];if(!bikes[id])bikes[id]=buildBike(v);scene.add(bikes[id].g);P.mount=id;ringFx(P.pos.x,P.pos.z,v.glow,3,0.6);tone(220,0.5,'sawtooth',0.03,500);toast('🛵 '+v.name+': '+Math.round(v.speed*100-100)+'% faster');setupMountBtn();return true;}
+function mountUp(id){if((DUN&&!DUN.reach)||P.dead)return false;const v=VEHICLES[id];if(!bikes[id])bikes[id]=buildBike(v);scene.add(bikes[id].g);P.mount=id;ringFx(P.pos.x,P.pos.z,v.glow,3,0.6);tone(220,0.5,'sawtooth',0.03,500);toast('🛵 '+v.name+': '+Math.round(v.speed*100-100)+'% faster');setupMountBtn();return true;}
 function dismount(msg){if(!P.mount)return;const b=bikes[P.mount];if(b)scene.remove(b.g);P.mount=null;ringFx(P.pos.x,P.pos.z,0xd8d2c4,2.5,0.4);if(msg)toast(msg);setupMountBtn();}
 function toggleMount(){if(P.mount){dismount();return;}if(P.cast&&/^Summoning/.test(P.cast.label)){cancelCast();return;}summonVehicle();}
 function setupMountBtn(){const b=$('#bMount');const has=(P.vehicles||[]).length>0;b.classList.toggle('hidden',!has||state!=='play');b.classList.toggle('on',!!P.mount);}
@@ -2980,7 +2990,7 @@ function stage2Reset(){dismount();cancelCast();for(const a of allies.slice())rem
 function stage2Start(){morphReset();exploreLoad();RG.cur=null;RG.cand=null;if(MAP.open)mapHide();if(!P.runSp){P.runSp=true;P.sp+=RUN_SP;}P.slowUntil=0;stage2Reset();fac();P.vehicles=P.vehicles||[];if(P.vsel&&!P.vehicles.includes(P.vsel))P.vsel=null;nextAssault=T+rand(240,420);
   const ps=(P.pets||[])[0];if(isPetProf(P.prof)&&ps&&PETDEF[ps.pid])summonPet(ps.pid,{hpf:ps.hpf,cmd:ps.cmd,silent:true});else P.pets=[];setupMountBtn();updPetHud();stage3Start();calcStats();}
 let s2Acc=0;
-function updStage2(dt){updCast();updAllies(dt);updMountPose(dt);updTowers(dt);updNPCs(dt);updStory(dt);updMorph(dt);if(DUN&&P.mount)dismount('Vehicles can\'t enter dungeons');
+function updStage2(dt){updCast();updAllies(dt);updMountPose(dt);updTowers(dt);updNPCs(dt);updStory(dt);updMorph(dt);if(DUN&&!DUN.reach&&P.mount)dismount('Vehicles can\'t enter dungeons');
   s2Acc+=dt;if(s2Acc>0.15){s2Acc=0;updPetHud();savePetState();const b=$('#bMount');b.classList.toggle('on',!!P.mount);if(DUN!==b._dun){b._dun=DUN;setupMountBtn();}}}
 btn('#bMount',toggleMount);['attack','follow','stay'].forEach(c=>btn('#pc_'+c,()=>petCmd(c)));
 
@@ -4507,7 +4517,7 @@ function qRetry(id){const q=(P.quests||[]).find(x=>x.id===id);if(!q||q.stage!=='
 function abandonQuest(id){const q=(P.quests||[]).find(x=>x.id===id);if(!q)return false;if(q.src==='contract'){abandonMission(id);return true;}if(q.rm)rmAbandon(q);qClearRT(q);P.quests.splice(P.quests.indexOf(q),1);if(P.qfocus===id)P.qfocus=null;save();return true;}
 function claimQuest(id){const q=(P.quests||[]).find(x=>x.id===id&&x.src==='side');if(!q||q.stage!=='return')return false;const d=SQD[q.qid];let x=d.rew.x||0.3,c=d.rew.c||1,item=!!d.rew.item;let out='';
   stepsOf(q).forEach(()=>{});const ch=d.steps.filter(s=>s.k==='choice');ch.forEach((s,i)=>{const o=s.opts[(q.path||[])[i]];if(o){x+=o.rew.x||0;c*=o.rew.c||1;item=item||!!o.rew.item;out=o.out;}});
-  const L=clamp(P.level,1,MAXLVL);const xp=Math.round(xpNeed(L)*x);const cr=Math.round((20+L*14)*c);P.credits+=cr;gainXp(xp);let t='+'+cr+'¢  +'+xp+' XP';
+  const L=clamp(P.level,1,MAXLVL);const xp=Math.round(xpRw(L)*x);const cr=Math.round((20+L*14)*c);P.credits+=cr;gainXp(xp);let t='+'+cr+'¢  +'+xp+' XP';
   if(item){const it=missionReward({pref:'any',diff:2,rar:10+q.lv*2});if(P.inv.length<24){P.inv.push(it);t+='  +'+it.name;}}
   qClearRT(q);P.quests.splice(P.quests.indexOf(q),1);P.qdone=P.qdone||{};P.qdone[q.qid]=(P.qdone[q.qid]||0)+1;if(P.qfocus===id)P.qfocus=null;
   SFX.quest();banner('MISSION COMPLETE',q.title+(out?' · '+out:''));log('📋 <b>'+esc(q.title)+'</b> complete. '+(out?esc(out)+' ':'')+esc(t));save();return true;}
@@ -4624,7 +4634,7 @@ function giverTalk(gid){const g=GV[gid];let said=[];for(const q of sides()){cons
     if(st.k==='deliver'){said.push('You hand over the '+st.item+'.');qAdvance(q);}else if(st.k==='talk'){said.push(st.line);qAdvance(q);}}
   openGiver(gid,said);}
 /* ---------- UI ---------- */
-function rewTxt(d){const L=clamp(P.level,1,MAXLVL);return `${Math.round((20+L*14)*(d.rew.c||1))}¢ · ${Math.round(xpNeed(L)*(d.rew.x||0.3))} XP${d.rew.item?' · item':''}`;}
+function rewTxt(d){const L=clamp(P.level,1,MAXLVL);return `${Math.round((20+L*14)*(d.rew.c||1))}¢ · ${Math.round(xpRw(L)*(d.rew.x||0.3))} XP${d.rew.item?' · item':''}`;}
 const KIND_ICON={fetch:'📦',loot:'🎲',deliver:'✉',talk:'💬',escort:'🛡',defend:'🏰',scan:'🖐',hunt:'💀',explore:'🧭',kill:'⚔',choice:'⑂'};
 function typesOf(d){const k=new Set();(function w(L){for(const s of L){k.add(s.k);if(s.time)k.add('timed');if(s.opts)s.opts.forEach(o=>w(o.steps));}})(d.steps);return [...k];}
 function typeChips(d){return typesOf(d).map(k=>`<span class="qchip">${k==='timed'?'⏱ timed':KIND_ICON[k]+' '+k}</span>`).join('')+(d.chain?'<span class="qchip">⛓ chain</span>':'');}
@@ -5938,7 +5948,7 @@ pbody.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b||
 function perkBadges(){const n=ppAvail();const b=$('#bPerks');if(b){b.classList.toggle('pts',n>0);$('#ppBadge').textContent=n>0?n:'';}
   const m=perkMeta();if(state==='play'&&!m.intro&&n>0){m.intro=true;log('⭐ <b>Perks unlocked:</b> you have '+n+' perk point'+(n>1?'s':'')+' from your level. Open ⋯ → ⭐ Perks (P).');toast('⭐ '+n+' perk point'+(n>1?'s':'')+' to spend');save();}}
 function perksInit(){btn('#bPerks',()=>{if(panelOpen==='perks')closePanel();else openPerks();});}
-function perkExports(){return {normalizeChar,sheetFromPlayer,gainXp,xpNeed,PERKS,PERK_LINES,PERK_AB,ppTotal,ppSpent,ppAvail,perkCan,learnPerk,resetPerks,perkToSlot,openPerks,normPerks,perkLinesFor,perkResetPrice,perkResetWait,perkMeta,PERK_RESET_CD};}
+function perkExports(){return {normalizeChar,sheetFromPlayer,gainXp,xpNeed,xpTo,xpRw,xpSlog,XPSRC,PERKS,PERK_LINES,PERK_AB,ppTotal,ppSpent,ppAvail,perkCan,learnPerk,resetPerks,perkToSlot,openPerks,normPerks,perkLinesFor,perkResetPrice,perkResetWait,perkMeta,PERK_RESET_CD};}
 
 /* ---------------- LOOT overhaul: corpse loot window, auto-loot filter, junk, stacking ---------------- */
 const LOOTF={off:{n:'Off',d:'Nothing is picked up by walking over it. Tap a corpse (or press F) to open its loot.'},all:{n:'Everything',d:'Walk over drops to pick up everything.'},unc:{n:'Uncommon+',d:'Picks up Uncommon or better. Common gear and implants sell for credits on the spot, so junk never fills your pack.'},rare:{n:'Rare+',d:'Picks up Rare or better. Anything below sells for credits on the spot.'}};
@@ -6087,7 +6097,7 @@ function fzDo(n){const Z=fzById(n.zone);if(!Z)return;const st=fzStance(Z),F=FACT
   if(st==='hostile'){warn('"'+FACTIONS[fzMySide()].short+'? Sentinels!" Nobody here will deal with you');return;}
   if(n.role==='qm'&&st==='friendly'){openFacVendor(Z.side);return;}
   openFzCommand(Z);}
-function fzReward(Z){const rim=Z.ring==='rime';return {rep:rim?100:60,cr:fzLv(Z)*35,xp:P.level>=MAXLVL?0:Math.round(xpNeed(P.level)*0.15)};}
+function fzReward(Z){const rim=Z.ring==='rime';return {rep:rim?100:60,cr:fzLv(Z)*35,xp:P.level>=MAXLVL?0:Math.round(xpRw(P.level)*0.15)};}
 function fzAccept(id){const Z=fzById(id),f=fzS();if(!Z||fzStance(Z)!=='friendly')return false;if(f.b&&f.b.got<f.b.need&&f.b.zone!==id){warn('Finish or abandon your '+fzById(f.b.zone).name+' contract first');return false;}
   f.b={zone:id,need:FZ_NEED,got:0};log('⚑ <b>Patrol contract</b>: clear '+FZ_NEED+' '+Z.ren+'s from '+Z.name+'.');toast('⚑ Contract accepted');save();return true;}
 function fzAbandon(){const f=fzS();if(!f.b)return false;f.b=null;save();return true;}
@@ -6189,8 +6199,8 @@ function tdActive(){return DUN&&DUN.mode&&DUN.mode.team?TEAMD[DUN.mode.tkey]:nul
 function teamTrueTop(){let t=P.level;for(const a of comps())if(!a.merc){const c=roster.chars.find(x=>x.id===a.snapId);if(c)t=Math.max(t,c.level);}return t;}
 function teamXpAdj(xp,e){if(!teamActive()||inRaid()||!comps().length)return xp;const ref=tdActive()?tdActive().content:e.lv;const over=teamTrueTop()-ref-TD_RANGE;if(over<=0)return xp;
   const m=Math.max(0.1,1-0.2*over);if(T-TDS.xpT>30){TDS.xpT=T;log('📉 Team XP reduced to '+Math.round(m*100)+'%: someone on your team is far above this content (level '+teamTrueTop()+').');}return Math.max(1,Math.round(xp*m));}
-function sheetGainXp(c,n){if(!c||n<=0||c.xpLock)return 0;const cap=Math.min(MAXLVL,bandCapOf(c));if(c.level>=cap){c.xp=Math.min((c.xp||0)+n,xpNeed(c.level)-1);return 0;}c.xp=(c.xp||0)+n;let up=0;
-  while(c.level<cap&&c.xp>=xpNeed(c.level)){c.xp-=xpNeed(c.level);c.level++;c.sp=(c.sp||0)+spGain(c.level);up++;}if(c.level>=cap)c.xp=Math.min(c.xp,xpNeed(c.level)-1);return up;}
+function sheetGainXp(c,n){if(!c||n<=0||c.xpLock)return 0;xpMig(c);const cap=Math.min(MAXLVL,bandCapOf(c));if(c.level>=cap){c.xp=Math.min((c.xp||0)+n,xpTo(c.level)-1);return 0;}c.xp=(c.xp||0)+n;let up=0;
+  while(c.level<cap&&c.xp>=xpTo(c.level)){c.xp-=xpTo(c.level);c.level++;c.sp=(c.sp||0)+spGain(c.level);up++;}if(c.level>=cap)c.xp=Math.min(c.xp,xpTo(c.level)-1);return up;}
 function teamShareXp(xp,e){if(!teamActive()||inRaid())return;const ref=tdActive()?tdActive().content:e.lv;let ch=false;
   for(const a of comps()){if(a.merc)continue;const c=roster.chars.find(x=>x.id===a.snapId);if(!c||Math.abs(c.level-ref)>TD_RANGE||dist2D(a.pos,P.pos)>45)continue;
     const up=sheetGainXp(c,Math.round(xp*TD_SHARE));ch=true;if(up){log('👥 <b>'+esc(c.name)+'</b> reached level '+c.level+'!');floatText(tmpV.set(a.pos.x,a.pos.y+a.h+0.6,a.pos.z),'LEVEL '+c.level,'info');removeAlly(a);TDS.sync=-1;}}
@@ -8103,7 +8113,7 @@ function rmDesc(o,eLv){const D=MDIFF[clamp(mprefs().diff|0,0,4)];const n=Math.ma
 function rmGatherN(o){const D=MDIFF[clamp(mprefs().diff|0,0,4)];return Math.max(3,Math.round(5*D.cnt));}
 function rmGatherQ(eLv){return Math.max(1,(eLv-5)*5);}
 function rmReward(o,eLv){const mp=mprefs(),D=MDIFF[clamp(mp.diff|0,0,4)],F=RM_FOCUS[rmi().focus]||RM_FOCUS.bal,T=RM_TYPES[o.type];const tm=rmi().timed?1.25:1;
-  const L=clamp(P.level,1,MAXLVL);const cr=Math.round((20+eLv*14)*T.c*D.rew*F.cr*tm),xp=Math.round(xpNeed(L)*T.x*D.rew*F.xp*tm);
+  const L=clamp(P.level,1,MAXLVL);const cr=Math.round((20+eLv*14)*T.c*D.rew*F.cr*tm),xp=Math.round(xpRw(L)*T.x*D.rew*F.xp*tm);
   const item=F.item>=1||(F.item>0&&((mp.diff|0)>=2||(o.oid.charCodeAt(o.oid.length-1)%2===0)));
   return {cr,xp,item,rar:D.rar+F.rar,writs:1+Math.floor((mp.diff|0)/2)+(rmi().timed?1:0),pref:mp.pref,diff:mp.diff|0,focus:rmi().focus,timed:rmi().timed};}
 function rmBuild(o){const eLv=rmLv(),mp=mprefs(),D=MDIFF[clamp(mp.diff|0,0,4)];const sp=rmSpot(eLv),at=[sp.x,sp.z];const ty=rmTypesAt(sp.x,sp.z);const n=k=>Math.max(k,Math.round(k*D.cnt));
@@ -8141,7 +8151,7 @@ function rmComplete(){const r=rmTick();r.total++;const out={mul:0,writs:0,txt:''
   return out;}
 function rmClassicDone(m){const bon=rmComplete();const cr=Math.round((m.cr|0)*bon.mul),xp=Math.round((m.xp|0)*bon.mul);if(cr)P.credits+=cr;if(xp)gainXp(xp);const w=1+bon.writs;rmi().writs+=w;
   return '  +'+w+' ✦'+(bon.txt?'  '+bon.txt+(cr?' (+'+cr+'¢ +'+xp+' XP)':''):'');}
-function rmWeekReward(){const L=clamp(P.level,1,MAXLVL);return {cr:Math.round((20+L*14)*6),xp:Math.round(xpNeed(L)*0.6),writs:15};}
+function rmWeekReward(){const L=clamp(P.level,1,MAXLVL);return {cr:Math.round((20+L*14)*6),xp:Math.round(xpRw(L)*0.6),writs:15};}
 function rmWeekClaim(){const r=rmTick();if(r.wkN<RM_WEEK||r.wkClaimed)return false;if(RM.remote){warn('Claim at any 📟 mission terminal');return false;}if(rmPackFull()){warn('Pack full: free a slot for the reward item first');return false;}
   const w=rmWeekReward();const it=genItem(clamp(P.level,1,MAXLVL),Math.random()<0.5?'weapon':pick(ASLOTS),2);r.wkClaimed=1;P.credits+=w.cr;gainXp(w.xp);r.writs+=w.writs;P.inv.push(it);
   SFX.quest();banner('WEEKLY CONTRACT','+'+w.cr+'¢  +'+w.xp+' XP  +'+w.writs+' ✦  +'+it.name);log('📅 Weekly contract paid: '+esc(it.name));save();return true;}
@@ -8467,7 +8477,7 @@ function restTick(force){const h=homi(),now=Date.now();if(!force&&now-restAcc<10
   h.t=now;h.at=inLocker()?1:0;}
 function restUse(n){const h=homi();if(!h.pool||n<=0||P.xpLock||P.level>=MAXLVL)return 0;if(typeof bandCapOf==='function'&&P.level>=Math.min(MAXLVL,bandCapOf(P)))return 0;const b=Math.min(h.pool,Math.round(n));h.pool-=b;return b;}
 function restBar(){restTick();const bar=bars&&bars.xp;if(!bar)return;let el=bar.querySelector('.rbar');if(!el){el=document.createElement('b');el.className='rbar';el.style.cssText='position:absolute;top:0;bottom:0;background:rgba(90,170,255,.55);pointer-events:none;border-radius:inherit';if(getComputedStyle(bar).position==='static')bar.style.position='relative';bar.appendChild(el);}
-  const h=homi();const need=xpNeed(P.level);const f0=P.level>=MAXLVL?1:Math.min(1,P.xp/need);const w=P.level>=MAXLVL?0:Math.min(1-f0,h.pool/need);el.style.left=(f0*100)+'%';el.style.width=(w*100)+'%';el.style.display=w>0?'':'none';
+  const h=homi();const need=xpTo(P.level);const f0=P.level>=MAXLVL?1:Math.min(1,P.xp/need);const w=P.level>=MAXLVL?0:Math.min(1-f0,h.pool/need);el.style.left=(f0*100)+'%';el.style.width=(w*100)+'%';el.style.display=w>0?'':'none';
   bar.title=h.pool?'Rested: '+h.pool+' bonus XP (kills give double XP)':'';}
 function restHtml(){const h=P.home;return h&&h.pool>0&&P.level<MAXLVL?' <span class="rzz" title="Rested: kills give double XP">💤</span>':'';}
 /* ---------- trophies (from the character's records) ---------- */
@@ -8509,8 +8519,8 @@ function openHome(tab){if(tab)HP.tab=tab;const a=aptLoad(),T0=APT_TIERS[a.tier],
   else if(t==='trophies'){const L=trophies(),S=new Set(trophyShown().map(x=>x.id)),pin=homi().pin;
     h+=`<div style="font-size:13px;opacity:.85;margin:4px 0">Your trophy wall has <b>${T0.troph}</b> plaques (more with upgrades). Pinned trophies always get a plaque; the rest fill in by rank: raids, hard modes, team clears, dungeons, titles.</div>`+
       (L.length?L.map(x=>`<button class="item${S.has(x.id)?' sel':''}" data-act="hpin" data-id="${esc(x.id)}" style="min-height:44px"><span class="ico" style="color:${x.c}">${x.ic}</span><span><div class="nm">${esc(x.n)}</div><div class="sub">${esc(x.sub)} · ${pin.includes(x.id)?'📌 pinned':S.has(x.id)?'on the wall':'in the cabinet'}</div></span></button>`).join(''):'<div style="opacity:.75">No trophies yet: clear a dungeon, a raid or a hard mode.</div>');}
-  else if(t==='rest'){const hh=homi(),cap=restCap(c),need=xpNeed(P.level);
-    h+=`<div class="mis"><b>💤 Rested XP</b>: ${hh.pool} / ${cap} bonus XP (${(hh.pool/need).toFixed(2)} of ${(cap/need).toFixed(2)} levels).<div style="font-size:13px;margin-top:4px">While you're logged out, rested XP builds up (<b>${Math.round(restRate(true,c)*100)}%</b> of a level per hour if you log out <b>at home</b>, ${Math.round(restRate(false,c)*100)}% elsewhere). It also builds while you stay in the apartment. Kills give <b>double XP</b> until the pool runs out (quests and missions don't use it). The blue part of the XP bar shows it.</div></div>
+  else if(t==='rest'){const hh=homi(),cap=restCap(c),need=xpTo(P.level);
+    h+=`<div class="mis"><b>💤 Rested XP</b>: ${hh.pool} / ${cap} bonus XP (${(hh.pool/need).toFixed(2)} of ${(cap/need).toFixed(2)} levels).<div style="font-size:13px;margin-top:4px">While you're logged out, rested XP builds up (<b>${Math.round(restRate(true,c)*100/xpSlog(P.level))}%</b> of a level per hour if you log out <b>at home</b>, ${Math.round(restRate(false,c)*100/xpSlog(P.level))}% elsewhere). It also builds while you stay in the apartment. Kills give <b>double XP</b> until the pool runs out (quests and missions don't use it). The blue part of the XP bar shows it.</div></div>
       <div class="mis"><b>Comfort ${c}</b> / 20: furniture in slots adds comfort (old decor counts half, up to 4). Comfort raises the rest rate by up to +60% and the cap by up to +0.5 levels (now +${Math.round(Math.min(0.6,0.03*c)*100)}% rate, +${Math.min(0.5,0.025*c).toFixed(2)} levels).</div>`;}
   else if(t==='upgrade'){h+=APT_TIERS.map((x,i)=>`<div class="mis" style="border-color:${i<=a.tier?'#6dff8a':'#ffc85a'}"><b>${i+1}. ${esc(x.n)}</b> ${i<=a.tier?'✔':''}<div style="font-size:13px">${esc(x.d)} · ${SLOTS.filter(s=>s.t<=i).length} furniture slots · ${x.troph} trophy plaques${i?' · costs '+x.cr+'¢ + '+x.wr+' ✦ writs · level '+x.lvl+'+':''}</div>${i===a.tier+1?`<button class="sbtn" data-act="hupg" style="${bs}">🏗 Upgrade (${x.cr}¢ + ${x.wr} ✦)</button>`:''}</div>`).join('')+`<div style="font-size:12px;opacity:.75">The apartment and its furniture are shared by all your characters; trophies and rested XP are per character.</div>`;}
   openPanel('🏠 HOME',h,'home');}
@@ -9683,7 +9693,7 @@ buildDungeon=function(d){const r=_buildDungeonHd.apply(this,arguments);
    - Echo Shrines stand beside the bank terminal of each band's hub (same gate/level rules as that bank). At a shrine,
      Summon uses the pattern and calls the pocket boss: a solo elite of the band level. Kill it for a symbiant.
    - Symbiants are implants (kind 'imp', so install/bank/tooltips/stats all work) with it.sym = line: 4 line stats at about
-     1.3x an Epic implant of the same QL plus one special (crit/hp/en/power), Epic rarity, QL = band x 5 (so the implant tier
+     1.3x an Epic implant of the same QL (1.5x from Lv 150) plus one special (crit/hp/en/power), Epic rarity, QL = band x 5 (so the implant tier
      rule gates them by level), and only an attribute requirement (no Treatment). 60% chance of your profession's line.
    - Character state P.sym (v1): {kills:{boss:n}, made:n, sum:n}, saved through symFields() in futureFields.
    - Hooks: killEnemy (piece drops), stage3Interact/stage3Do (shrines), updBanks (shrine visibility, boss tracking),
@@ -9716,7 +9726,10 @@ const POCKETS=[
   {id:'ragnor',hp:1.75,dmg:3.75,n:'Ragnor Cinderheart',lv:170,bank:'cinderkeep',t:'basaltbrute',col:0x3a2a26,glow:0xff4a1a},
   {id:'sefa',hp:1.65,dmg:3.8,n:'Sefa Galehorn',lv:180,bank:'galespire',t:'spireback',col:0xb8a888,glow:0xffe08a},
   {id:'oriel',hp:1.55,dmg:3.85,n:'Oriel Starfallen',lv:190,bank:'craterwatch',t:'meteorbrute',col:0x3a3a4a,glow:0x9a8aff},
-  {id:'vael',hp:1.5,dmg:3.9,n:'Vael at the Edge',lv:200,bank:'rimgate',t:'edgebreaker',col:0x2a3a4a,glow:0x5affb0}].filter(p=>ETYPES[p.t]||(p.t='brute'));
+  {id:'vael',hp:1.5,dmg:3.9,n:'Vael at the Edge',lv:200,bank:'rimgate',t:'edgebreaker',col:0x2a3a4a,glow:0x5affb0},
+  // Build FS: 210 and 220, for the Umbral Reach
+  {id:'maren',hp:1.45,dmg:3.95,n:'Maren Hollowsong',lv:210,bank:'rimgate',t:'edgebreaker',col:0x1e2e22,glow:0x5aff9a},
+  {id:'istra',hp:1.4,dmg:4.0,n:'Istra Lastember',lv:220,bank:'rimgate',t:'meteorbrute',col:0x3a1a2a,glow:0xff3a8a}].filter(p=>ETYPES[p.t]||(p.t='brute'));
 const POCKET=Object.fromEntries(POCKETS.map(p=>[p.id,p]));
 const SYM={live:null,shrines:[],tab:'pat'};
 function symi(){const s=P.sym||(P.sym={});s.v=SYM_VER;s.kills=s.kills||{};s.got=s.got||{};s.made=s.made|0;s.sum=s.sum|0;return s;}
@@ -9731,7 +9744,7 @@ function patTake(id,k){const o=bag().find(x=>x.kind==='pat'&&x.mt===id+':'+k);re
 /* ---------- drops ---------- */
 function symOnKill(e){if(SIMP||SIMST||!e||!P||!e.lv||e.lv<8||e.ally||e.vg||e.guard||e.isShard)return;
   if(e.pocket)return;let ch=e.boss?0.25:(e.elite||e.rare)?0.08:0.012;
-  if(typeof DUN!=='undefined'&&DUN&&DUN.mode&&DUN.mode.hm)ch*=1+0.25*(DUN.mode.hm.tier|0);
+  if(typeof DUN!=='undefined'&&DUN&&DUN.mode&&DUN.mode.hm)ch*=1+0.25*(DUN.mode.hm.tier|0);if(typeof inReach==='function'&&inReach())ch=Math.min(0.5,ch*2.5);// Build FS: the Reach is symbiant country
   if(Math.random()>=ch)return;const p=POCKETS.find(q=>q.lv===symBand(e.lv));if(!p)return;const k=pick(Object.keys(SYM_PIECES));
   bagAdd({kind:'pat',mt:p.id+':'+k,ql:p.lv},1);const have=Object.keys(SYM_PIECES).filter(x=>patCount(p.id,x)>0).length;
   log('🔸 <b>Pattern piece</b>: '+esc(patName({mt:p.id+':'+k}))+' ('+have+'/4 kinds for '+esc(p.n)+'). ⋯ menu › 🧩 Symbiants.');toast('🔸 '+patName({mt:p.id+':'+k}));save();}
@@ -9742,7 +9755,7 @@ function symLineFor(prof){const r=(typeof ROLE!=='undefined'&&ROLE[prof])||'dps'
 function symGive(lv,line,slot){slot=slot||pick(IMPSLOTS);line=SYM_LINES[line]?line:pick(Object.keys(SYM_LINES));const L=SYM_LINES[line],D=IMPDEF[slot];
   const ql=clamp(Math.round(lv*5),1,IMPQL_MAX());const it={id:uid(),kind:'imp',slot,ql,r:3,lvl:Math.max(1,Math.round(ql/5)),bonus:[],sym:line,
     name:'QL '+ql+' '+L.n+' '+D.n+' Symbiant'};
-  for(const s of L.stats){const base=ATTRS.includes(s)?1+Math.floor(ql/5):2+Math.floor(ql/3);it.bonus.push({s,v:Math.max(1,Math.round(base*1.9))});}
+  for(const s of L.stats){const base=ATTRS.includes(s)?1+Math.floor(ql/5):2+Math.floor(ql/3);it.bonus.push({s,v:Math.max(1,Math.round(base*(lv>=150?2.2:1.9)))});}
   it.bonus.push({s:L.sp,v:Math.max(1,bonusVal(L.sp,it.lvl,1.3))});
   it.req=[{s:D.req,v:6+Math.round(ql*0.5)}];it.value=Math.round((5+ql*3)*2.2);return it;}
 /* ---------- shrines ---------- */
@@ -9786,7 +9799,7 @@ function symAssemble(id){if(!POCKET[id])return false;for(const k in SYM_PIECES)i
   for(const k in SYM_PIECES)patTake(id,k);bagAdd({kind:'pat',mt:id+':P',ql:POCKET[id].lv},1);symi().made++;SFX.quest();toast('🧩 Assembled: Pattern of '+POCKET[id].n);save();return true;}
 function openSym(tab,at){if(tab)SYM.tab=tab;const S0=symi();const near=at||(shrineNear(P.pos)||{}).id;
   let h=`<div class="tabs"><button data-act="symtab" data-t="pat" class="${SYM.tab==='pat'?'on':''}">🧩 Patterns</button><button data-act="symtab" data-t="help" class="${SYM.tab==='help'?'on':''}">❔ How it works</button><button data-act="bxopen" data-t="gap">🧬 Planner</button></div>`;
-  if(SYM.tab==='help'){h+=`<div class="stats" style="line-height:1.5">Enemies of level 8 and up sometimes drop <b>pattern pieces</b> (🔸 Root, Thread, Crown, Heart). Elites, rares and dungeon bosses drop them far more often, and hard-mode tiers more still. Each piece belongs to the pocket boss of the enemy's level band.<br><br>Collect all four, tap <b>Assemble</b>, and take the 🧩 pattern to that boss's <b>Echo Shrine</b> (◈ on the minimap, beside the bank at the band's hub). <b>Summon</b> it there and defeat it for a <b>symbiant</b>: an implant that is stronger than any normal implant of its QL, with four stats of one line plus a special, and no Treatment requirement. You get your profession's line 60% of the time.<br><br>Lines: ${Object.values(SYM_LINES).map(L=>L.ic+' <b>'+L.n+'</b> ('+L.stats.map(s=>STATN[s]||s).join(', ')+' + '+(STATN[L.sp]||L.sp)+')').join(' · ')}.</div>`;}
+  if(SYM.tab==='help'){h+=`<div class="stats" style="line-height:1.5">Enemies of level 8 and up sometimes drop <b>pattern pieces</b> (🔸 Root, Thread, Crown, Heart). Elites, rares and dungeon bosses drop them far more often, and hard-mode tiers more still. Each piece belongs to the pocket boss of the enemy's level band.<br><br>Collect all four, tap <b>Assemble</b>, and take the 🧩 pattern to that boss's <b>Echo Shrine</b> (◈ on the minimap, beside the bank at the band's hub). <b>Summon</b> it there and defeat it for a <b>symbiant</b>: an implant that is stronger than any normal implant of its QL, with four stats of one line plus a special, and no Treatment requirement. From QL 150 they pull well clear (about 45% over an Ascendant implant), so from there on symbiants replace implants. In the 🌑 Umbral Reach pieces drop 2.5× as often. You get your profession's line 60% of the time.<br><br>Lines: ${Object.values(SYM_LINES).map(L=>L.ic+' <b>'+L.n+'</b> ('+L.stats.map(s=>STATN[s]||s).join(', ')+' + '+(STATN[L.sp]||L.sp)+')').join(' · ')}.</div>`;}
   else{h+=`<div class="stats">Pattern pieces drop from Lv 8+ enemies. Assemble four, then summon the pocket boss at its ◈ Echo Shrine. Patterns made: ${S0.made} · bosses summoned: ${S0.sum} · defeated: ${Object.values(S0.kills).reduce((a,b)=>a+b,0)}</div>`;
     for(const p of POCKETS){const s=SYM.shrines.find(q=>q.id===p.id),open=s&&shrineOpen(s);const pieces=Object.keys(SYM_PIECES).map(k=>{const n=patCount(p.id,k);return `<span class="chip${n?' on':''}" style="min-height:0;padding:4px 8px">${n?'🔸':'▫️'} ${SYM_PIECES[k]}${n>1?' ×'+n:''}</span>`;}).join('');
       const full=patCount(p.id,'P'),all=Object.keys(SYM_PIECES).every(k=>patCount(p.id,k)>0),here=near===p.id;
@@ -9945,15 +9958,15 @@ gainXp=function(n){if(!(n>0)||P.xpLock||XBK.rel)return _gainXpRsch(n);const R=rs
   if(P.level>=MAXLVL){if(!rschDone())rschAdd(n);return _gainXpRsch(n);}
   const div=rschDone()?0:Math.floor(n*R.pct/100);if(div>0)rschAdd(div);const rest=n-div;
   if(!xbBandCapped())return _gainXpRsch(rest);
-  const room=Math.max(0,xpNeed(P.level)-1-P.xp),fill=Math.min(rest,room);
+  const room=Math.max(0,xpTo(P.level)-1-P.xp),fill=Math.min(rest,room);
   if(fill>0)_gainXpRsch(fill);else if(rest>0&&typeof bandCapMsg==='function')bandCapMsg(xbCapL());
   if(rest>fill)P.xpBank=(P.xpBank|0)+(rest-fill);};
 function xbRelease(){const b=P.xpBank|0;if(b<=0||P.xpLock||state!=='play')return 0;const capL=xbCapL();if(P.level>=capL)return 0;
-  let left=b;const L0=P.level;XBK.rel=true;try{let g=0;while(left>0&&P.level<capL&&g++<400){const need=Math.max(1,xpNeed(P.level)-P.xp);const take=Math.min(left,need);left-=take;_gainXpRsch(take);}}finally{XBK.rel=false;}
+  let left=b;const L0=P.level;XBK.rel=true;try{let g=0;while(left>0&&P.level<capL&&g++<400){const need=Math.max(1,xpTo(P.level)-P.xp);const take=Math.min(left,need);left-=take;_gainXpRsch(take);}}finally{XBK.rel=false;}
   P.xpBank=left;const got=b-left;if(got>0){if(P.level!==L0&&typeof procAuto==='function')try{procAuto();}catch(e){}
     banner('🏦 BANKED XP PAID OUT','+'+got.toLocaleString()+' XP'+(P.level!==L0?' · now level '+P.level:'')+(left>0?' · '+left.toLocaleString()+' still banked for the next cap':''));save();}
   return got;}
-{const _ff=futureFields;futureFields=function(s){const r=_ff.apply(this,arguments);r.xpBank=Math.max(0,Math.floor(+(s&&s.xpBank)||0));return r;};}
+{const _ff=futureFields;futureFields=function(s){const r=_ff.apply(this,arguments);r.xv=s&&s.xv===2?2:0;r.xpBank=Math.max(0,Math.floor(+(s&&s.xpBank)||0));return r;};}
 // HUD: a line under the XP bar while capped or holding banked XP (and the research split, if any)
 function xbHudText(){const capped=xbBandCapped(),bank=P.xpBank|0,R=rschi();let t='';
   if(capped){const b=TD_BANDS.indexOf(xbCapL())+1,td=typeof bandTD==='function'?bandTD(b):null;t='🔒 Lv '+xbCapL()+' cap · clear '+(td?td.name:'the team dungeon')+' to go on';}
@@ -12055,11 +12068,13 @@ Object.assign(TEAM_BD,{riftvestibule:0.7,ashkeep:0.75,sunkenlock:0.75,heartwood:
      - a Sanctuary (safe hub, open to all): quartermaster (normal stock + Umbral gear for Umbral Marks), bank, contract board, zone portals and the
        way home. Dying in the Reach revives you at the Sanctuary.
      - a Garden (your allegiance's hub, behind a barrier until you hold the zone's Garden Key): a Spirit trader and a blessing shrine.
-     - eight camps (respawning, `rxCampTick`), a Keyguardian (drops the zone's Garden Key + Umbral Sigil, respawns every 5 min), two dynas
+     - about 100 camps (`rxSites`; streamed round the player by rxStream): plain camps, roaming pairs, five strongholds at named landmarks, Legion landing
+       camps (AXP) and camps led by an Elder; three waystones (`way`, travel + revive points); a zone map (M, `openReachMap`, game119);
+       plus a Keyguardian (drops the zone's Garden Key + Umbral Sigil, respawns every 5 min), two dynas
        (named bosses with mechanics, 10-15 min) and the door of the zone's dungeon (an instanced DUNGEONS entry; leaving it brings you back here).
    Zones (AO analogue): The Threshold 150-160 (Nascence), the Lumen Fields 160-175 (Elysium), the Ashen Deep 175-190 (Scheol), the Tidewracks
    185-200 (Adonis), the Penumbral Wood 195-210 (Penumbra; its dungeon is the key-gated Hidden Sanctum), the Pyre of Ends 205-220 (Inferno).
-   Progression: MAXLVL 220 (game2); kill XP in the Reach and its dungeons is doubled (`RX_XPK`); past Lv 200 XP (Umbral knowledge) only comes from
+   Progression: MAXLVL 220 (game2); kill XP (not quest XP) in the Reach and its dungeons is doubled (`RX_XPK`); past Lv 200 XP (Umbral knowledge) only comes from
    the Reach, anywhere else it goes into research. Tier 12 "Umbral" at 205.
    Systems (character state `P.reach` v1 via a futureFields wrapper, `rxFields`):
      - Allegiance (`al`: 'light' Lightbound / 'hollow' Hollowsworn), chosen with the Arbiter at the Threshold Sanctuary; it picks your Garden blessing and
@@ -12072,7 +12087,7 @@ Object.assign(TEAM_BD,{riftvestibule:0.7,ashkeep:0.75,sunkenlock:0.75,heartwood:
      - Umbral perks (`up`): one point per level past 200, five perks of four ranks (`RX_PERKS`).
      - Contracts (`task`): one at a time from a Sanctuary board.
    Panel `openReach(tab)` (⋯ menu `#bReach`, key Y): Overview / Spirits / Umbral perks / Contracts / Umbral gear (at a Sanctuary). Exports `reachExports`. */
-const RX_VER=1,RX_XPK=2,RX_SIZE=560,RX_H=RX_SIZE/2,RX_CELL=4,RX_N=RX_SIZE/RX_CELL;
+const RX_VER=1,RX_XPK=2,RX_SIZE=1400,RX_H=RX_SIZE/2,RX_CELL=5,RX_CH=40,RX_N=RX_SIZE/RX_CELL;
 const SPIRIT_SLOTS=['head','eyes','chest','arms','wrists','hands','legs','feet'];
 const SPIRIT_N={head:'Head',eyes:'Eye',chest:'Heart',arms:'Arm',wrists:'Wrist',hands:'Hand',legs:'Thigh',feet:'Foot'};
 const SPIRIT_POOL={head:['int','psy','weave','en'],eyes:['sen','crit','weave','wpn'],chest:['sta','hp','body','dr'],arms:['str','wpn','power','hp'],wrists:['agi','crit','aspd','wpn'],
@@ -12166,8 +12181,23 @@ const RX_ZONES=[
         {k:'lastflame',name:'The Last Flame',rig:'golem',c:[0x5a2a3a,0x3a1a2a,0xff3a8a,0xffb0d8],hp:2300,dmg:28,mech:[['nova','Last Light'],['cross','End Lines'],['adds','Pyre Colossi','pyrecolossus'],['enrage','Extinction']]}]}}];
 const RXZ=Object.fromEntries(RX_ZONES.map((z,i)=>(z.i=i,[z.id,z])));
 // fixed layout (same for every zone; mirrored per zone by its seed): sanctuary south, garden north-west, keyguardian east, dynas, dungeon door north
-const RX_LAY={sanct:{x:0,z:200},entry:{x:0,z:204},garden:{x:-170,z:-140},keyg:{x:185,z:-40},dyna:[{x:-195,z:95},{x:130,z:-190}],door:{x:20,z:-232},
-  camps:[[-120,140],[110,140],[-210,-10],[200,90],[-60,-60],[70,-110],[-110,-220],[210,-200]]};
+// Build FS: zones are 1400 m across (were 560) with ~100 camps instead of 8. `camps` are the eight that every zone has; rxSites adds the rest.
+const RX_LAY={sanct:{x:0,z:500},entry:{x:0,z:504},garden:{x:-425,z:-350},keyg:{x:462,z:-100},dyna:[{x:-487,z:237},{x:325,z:-475}],door:{x:50,z:-580},
+  way:[{x:-180,z:330},{x:250,z:40},{x:-130,z:-420}],
+  marks:[{x:-40,z:180},{x:390,z:400},{x:-330,z:60},{x:60,z:-90},{x:-560,z:-560}],
+  camps:[[-300,350],[275,350],[-525,-25],[500,225],[-150,-150],[175,-275],[-275,-550],[525,-500]]};
+// the five named places of each zone (a landmark with a stronghold camp round it), in `marks` order
+const RX_MARKS={threshold:['The Leaning Stones','Lastlight Rise','The Thin Places','The Unlit Circle','Farshore Drop'],lumen:['The Gleaning','Sunward Steps','The Tall Grass','Noonstone','The Shorn Hill'],
+  ashen:['The Cinder Stair','Old Kiln','The Red Cut','Emberfall','The Unquiet Rows'],tidewrack:['Keelbreak','The Salt Ribs','Drowner\'s Shelf','The Black Shallows','Anchor Graves'],
+  penumbra:['The Hush Ring','Crookroot','Moth Hollow','The Listening Tree','Nightmoss'],pyre:['The Final Mile','Brandmarch','The Glass Scar','Ruin of Ends','The Burning Edge']};
+const RXS={};
+/* camps of a zone, the same every visit: {x,z,n,pat (roaming pair), leg (Legion landing), el (leads with an Elder), mk (landmark index)} */
+function rxSites(Z){if(RXS[Z.id])return RXS[Z.id];const L=RX_LAY,R=rng32(Z.seed*7919+5),rr=(a,b)=>a+R()*(b-a),out=[],lim=RX_H-75;
+  const keep=[[L.sanct,95],[L.garden,75],[L.keyg,62],[L.door,58],[MAW_GATE,Z.id==='pyre'?55:0]].concat(L.dyna.map(q=>[q,62]),L.way.map(q=>[q,55]),L.marks.map(q=>[q,80])).map(([q,k])=>[q.x,q.z,k]);
+  L.camps.forEach(([x,z],i)=>out.push({x,z,n:5+(i%3)}));L.marks.forEach((q,i)=>out.push({x:q.x,z:q.z,n:9,mk:i,el:1}));
+  const add=(n,gap,f)=>{let t=0,k=0;while(k<n&&t++<n*60){const x=Math.round(rr(-lim,lim)),z=Math.round(rr(-lim,lim));if(keep.some(q=>Math.hypot(x-q[0],z-q[1])<q[2])||out.some(c=>Math.hypot(x-c.x,z-c.z)<gap))continue;out.push(f(x,z,k++));}};
+  add(62,88,(x,z,k)=>({x,z,n:4+Math.floor(R()*4),el:k%6===5?1:0,leg:k%13===4?1:0}));add(30,50,(x,z)=>({x,z,n:2,pat:1}));
+  return RXS[Z.id]=out;}
 /* ---------- registries: enemies, bosses, the six zone dungeons (with uniques) ---------- */
 const RX_MK={cross:(n)=>({t:'cross',name:n,every:12,first:6,len:7,gap:3.4,r:2.1,delay:1.6,mult:2.6,desc:'Strikes burst out in four lines from it (a + then an x). Stand in the gaps.'}),
   slam:(n)=>({t:'slam',name:n,every:14,first:10,r:6,delay:1.6,mult:2.5,desc:'Telegraphed 6m slam around it. Get out.'}),
@@ -12222,10 +12252,10 @@ KIND.familiar=(t,a)=>{if(RXF.on){RXF.on.until=T+a.dur;return;}const g=new THREE.
 function rxFamTick(dt){const F=RXF.on;if(!F)return;if(T>=F.until||P.dead){scene.remove(F.g);RXF.on=null;return;}const a=T*2.2;F.g.position.set(P.pos.x+Math.cos(a)*1.6,P.pos.y+2.2+Math.sin(T*3)*0.2,P.pos.z+Math.sin(a)*1.6);
   if(T>=F.next){F.next=T+1.2;const e=validTarget();if(e&&!e.dead&&dist2D(e.pos,P.pos)<30){const o=DA.out;DA.out=null;PR_ST.inProc=1;try{dmgEnemy(e,F.k*(basicAb().mult||1));}finally{DA.out=o;PR_ST.inProc=0;}if(!SIMP)fireProj(F.g.position.clone(),e,0xb46aff,30,()=>{});}}}
 /* ---------- character state ---------- */
-function normRx(o){o=o&&typeof o==='object'?o:{};const keys={},sig={},up={};for(const z of RX_ZONES){if(o.keys&&o.keys[z.id])keys[z.id]=1;if(o.sig&&o.sig[z.id])sig[z.id]=1;}
+function normRx(o){o=o&&typeof o==='object'?o:{};const keys={},sig={},up={},way={};for(const z of RX_ZONES){if(o.way&&o.way[z.id])way[z.id]=o.way[z.id]&7;if(o.keys&&o.keys[z.id])keys[z.id]=1;if(o.sig&&o.sig[z.id])sig[z.id]=1;}
   for(const k of RX_PK)up[k]=clamp((o.up&&o.up[k])|0,0,RX_PMAX);const sp={};for(const s of SPIRIT_SLOTS){const it=o.spirits&&o.spirits[s];if(it&&it.kind==='spirit')sp[s]=it;}
   const t=o.task&&RXZ[o.task.z]&&ETYPES[o.task.t]?{z:o.task.z,t:o.task.t,n:Math.max(1,o.task.n|0),have:Math.max(0,o.task.have|0),xp:Math.max(0,+o.task.xp||0),m:Math.max(0,o.task.m|0)}:null;
-  return {v:RX_VER,al:RX_AL[o.al]?o.al:null,marks:Math.max(0,o.marks|0),keys,sig,up,spirits:sp,task:t,fam:!!o.fam,at:o.at&&RXZ[o.at.z]?{z:o.at.z,x:+o.at.x||0,z2:+o.at.z2||0}:null,kills:Math.max(0,o.kills|0)};}
+  return {v:RX_VER,al:RX_AL[o.al]?o.al:null,marks:Math.max(0,o.marks|0),keys,sig,up,spirits:sp,task:t,fam:!!o.fam,at:o.at&&RXZ[o.at.z]?{z:o.at.z,x:+o.at.x||0,z2:+o.at.z2||0}:null,kills:Math.max(0,o.kills|0),way};}
 function rxFields(s){return {reach:normRx(s.reach)};}
 {const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),rxFields(s||{}));};}
 function rxi(c){c=c||P;if(!c.reach||c.reach.v!==RX_VER)c.reach=normRx(c.reach);return c.reach;}
@@ -12258,32 +12288,42 @@ function rxMarks(n,why){if(!(n>0))return;const R=rxi();R.marks+=n;floatText(tmpV
 /* ---------- XP: doubled in the Reach; past Lv 200 only Reach XP counts (elsewhere it goes into research) ---------- */
 {const _gx=gainXp;gainXp=function(n){if(!(n>0)||P.xpLock)return _gx.apply(this,arguments);const inR=inReach();
   if(!inR&&P.level>=200){if(typeof rschAdd==='function'&&!rschDone())rschAdd(n);else if(!RXF.told){RXF.told=1;toast('🌑 Past level 200 only the Umbral Reach teaches you more');}return;}
-  return _gx.call(this,inR?Math.round(n*RX_XPK):n);};}
+  return _gx.call(this,inR&&XPSRC.kill?Math.round(n*RX_XPK):n);/* Build FS: kills only (quests and contracts used to be doubled too) */};}
 /* ---------- the realm: building a zone ---------- */
 const RX={cx:0,bt:{},told:{},acc:0};
-function rxPads(){const L=RX_LAY,p=[[L.sanct.x,L.sanct.z,44],[L.garden.x,L.garden.z,34],[L.keyg.x,L.keyg.z,18],[L.door.x,L.door.z,16]];L.dyna.forEach(q=>p.push([q.x,q.z,18]));L.camps.forEach(c=>p.push([c[0],c[1],12]));return p;}
-function rxGrid(Z){const N=RX_N+1,H=new Float32Array(N*N),s=Z.seed,f=Z.hf.freq,A=Z.hf.amp,pads=rxPads();
+function rxPads(Z){const L=RX_LAY,p=[[L.sanct.x,L.sanct.z,44],[L.garden.x,L.garden.z,34],[L.keyg.x,L.keyg.z,18],[L.door.x,L.door.z,16]];L.dyna.forEach(q=>p.push([q.x,q.z,18]));L.way.forEach(q=>p.push([q.x,q.z,16]));for(const c of rxSites(Z))if(!c.pat)p.push([c.x,c.z,c.mk!=null?26:13]);return p;}
+function rxGrid(Z){const N=RX_N+1,H=new Float32Array(N*N),s=Z.seed,f=Z.hf.freq,A=Z.hf.amp,pads=rxPads(Z);
   const base=(x,z)=>{const n=fbm(x*f+s*13.1,z*f+s*7.7),r=1-Math.abs(2*fbm(x*f*1.7+s*3.3,z*f*1.7+s*5.1)-1);let h=A*(n-0.5)*2+Z.hf.ridge*r*r*A*1.2+(fbm(x*0.05+s,z*0.05-s)-0.5)*2;
     if(Z.hf.water){const w=smooth(0.55,0.62,fbm(x*0.012+s*9,z*0.012+s*2));h=h+(-3-h)*w;}const d=Math.max(Math.abs(x),Math.abs(z));if(d>RX_H-46)h+=smooth(RX_H-46,RX_H-6,d)*34*(0.6+0.4*fbm(x*0.03,z*0.03));return h;};
-  const ph=pads.map(([x,z,r])=>[x,z,r,base(x,z)]);
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-RX_H+i*RX_CELL,z=-RX_H+j*RX_CELL;let h=base(x,z);for(const [px,pz,r,hh] of ph){const dd=Math.hypot(x-px,z-pz);if(dd<r)h+=(hh-h)*smooth(r,r*0.55,dd);}H[j*N+i]=h;}
+  const ph=pads.map(([x,z,r])=>[x,z,r,base(x,z)]);// each pad only touches the grid cells near it
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=-RX_H+i*RX_CELL,z=-RX_H+j*RX_CELL;H[j*N+i]=base(x,z);}
+  for(const [px,pz,r,hh] of ph)for(let j=Math.max(0,Math.floor((pz-r+RX_H)/RX_CELL));j<=Math.min(N-1,Math.ceil((pz+r+RX_H)/RX_CELL));j++)for(let i=Math.max(0,Math.floor((px-r+RX_H)/RX_CELL));i<=Math.min(N-1,Math.ceil((px+r+RX_H)/RX_CELL));i++){
+    const dd=Math.hypot(-RX_H+i*RX_CELL-px,-RX_H+j*RX_CELL-pz);if(dd<r)H[j*N+i]+=(hh-H[j*N+i])*smooth(r,r*0.55,dd);}
   const hAt=(x,z)=>{const gx=clamp((x+RX_H)/RX_CELL,0,RX_N-0.0001),gz=clamp((z+RX_H)/RX_CELL,0,RX_N-0.0001),ix=Math.floor(gx),iz=Math.floor(gz),fx=gx-ix,fz=gz-iz;
     const a=H[iz*N+ix],b=H[(iz+1)*N+ix],c=H[(iz+1)*N+ix+1],e=H[iz*N+ix+1];return fx+fz<=1?a+(e-a)*fx+(b-a)*fz:c+(b-c)*(1-fx)+(e-c)*(1-fz);};
   return {H,N,hAt};}
-function rxTerrain(Z,G,grid){const {H,N}=grid,pos=new Float32Array(N*N*3),col=new Float32Array(N*N*3),idx=[];const c1=new THREE.Color(Z.pal.g1),c2=new THREE.Color(Z.pal.g2),cr=new THREE.Color(Z.pal.rock),c=new THREE.Color();
+// terrain and props are cut into RX_CH-cell chunks (`d.rxChunks`) so rxTick can hide what is past the fog
+function rxTerrain(d,Z,G,grid){const {H,N}=grid,pos=new Float32Array(N*N*3),col=new Float32Array(N*N*3),nor=new Float32Array(N*N*3);const c1=new THREE.Color(Z.pal.g1),c2=new THREE.Color(Z.pal.g2),cr=new THREE.Color(Z.pal.rock),c=new THREE.Color();
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=-RX_H+i*RX_CELL,z=-RX_H+j*RX_CELL,h=H[k];pos[k*3]=x;pos[k*3+1]=h;pos[k*3+2]=z;
     const sl=Math.abs((H[j*N+Math.min(N-1,i+1)]-H[j*N+Math.max(0,i-1)]))+Math.abs((H[Math.min(N-1,j+1)*N+i]-H[Math.max(0,j-1)*N+i]));
     c.copy(c1).lerp(c2,fbm(x*0.02+Z.seed,z*0.02)).lerp(cr,clamp(sl/9,0,1));const v=0.9+0.2*fbm(x*0.15,z*0.15);col[k*3]=c.r*v;col[k*3+1]=c.g*v;col[k*3+2]=c.b*v;}
-  for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i,b=a+1,d=a+N,e=d+1;idx.push(a,d,b,b,d,e);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-  const tm=new THREE.MeshLambertMaterial({vertexColors:true});tm.userData.rx=1;const m=new THREE.Mesh(g,tm);G.add(m);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=(j*N+i)*3,nx=H[j*N+Math.max(0,i-1)]-H[j*N+Math.min(N-1,i+1)],nz=H[Math.max(0,j-1)*N+i]-H[Math.min(N-1,j+1)*N+i],l=Math.hypot(nx,2*RX_CELL,nz);nor[k]=nx/l;nor[k+1]=2*RX_CELL/l;nor[k+2]=nz/l;}
+  const tm=new THREE.MeshLambertMaterial({vertexColors:true});tm.userData.rx=1;d.rxChunks=[];
+  for(let cj=0;cj<N-1;cj+=RX_CH)for(let ci=0;ci<N-1;ci+=RX_CH){const w=Math.min(RX_CH,N-1-ci)+1,h=Math.min(RX_CH,N-1-cj)+1,p=new Float32Array(w*h*3),c2=new Float32Array(w*h*3),n2=new Float32Array(w*h*3),idx=[];
+    for(let j=0;j<h;j++){const s0=((cj+j)*N+ci)*3,e0=s0+w*3,t0=j*w*3;p.set(pos.subarray(s0,e0),t0);c2.set(col.subarray(s0,e0),t0);n2.set(nor.subarray(s0,e0),t0);}
+    for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){const a=j*w+i,b=a+1,d2=a+w,e=d2+1;idx.push(a,d2,b,b,d2,e);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c2,3));g.setAttribute('normal',new THREE.BufferAttribute(n2,3));g.setIndex(idx);g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,tm);G.add(m);rxChunk(d,m,-RX_H+(ci+RX_CH/2)*RX_CELL,-RX_H+(cj+RX_CH/2)*RX_CELL);}
   if(Z.hf.water){const w=new THREE.Mesh(new THREE.PlaneGeometry(RX_SIZE,RX_SIZE),new THREE.MeshLambertMaterial({color:Z.pal.acc,transparent:true,opacity:0.32,depthWrite:false}));w.rotation.x=-Math.PI/2;w.position.y=-1.2;G.add(w);}}
-function rxProps(Z,G,hAt){const R=rng32(Z.seed*977+3),rr=(a,b)=>a+R()*(b-a),pk=a=>a[Math.floor(R()*a.length)],o=new THREE.Object3D(),col=new THREE.Color(),pads=rxPads();
+function rxChunk(d,m,x,z){d.rxChunks.push({m,x,z});}
+const rxChunkVis=d=>{for(const c of d.rxChunks||[])c.m.visible=Math.hypot(c.x-P.pos.x,c.z-P.pos.z)<400;};
+function rxProps(d,Z,G,hAt){const R=rng32(Z.seed*977+3),rr=(a,b)=>a+R()*(b-a),pk=a=>a[Math.floor(R()*a.length)],o=new THREE.Object3D(),col=new THREE.Color(),pads=rxPads(Z);
   const tag=m=>{m.userData.rx=1;return m;},lam=()=>tag(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true})),bas=()=>tag(new THREE.MeshBasicMaterial({color:0xffffff}));
   const gOct=new THREE.OctahedronGeometry(1,0),gDod=new THREE.DodecahedronGeometry(1,0),gTrunk=new THREE.CylinderGeometry(0.16,0.26,1,6);
   const spots=n=>{const out=[];let t=0;while(out.length<n&&t<n*20){t++;const x=rr(-RX_H+30,RX_H-30),z=rr(-RX_H+30,RX_H-30);if(pads.some(([px,pz,r])=>Math.hypot(x-px,z-pz)<r+6))continue;out.push([x,z]);}return out;};
-  const emit=(geo,mat,items)=>{if(!items.length)return;const im=new THREE.InstancedMesh(geo,mat,items.length);items.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.sx,it.sy,it.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.setHex(it.c));if(it.cr)circles.push({x:it.x,z:it.z,r:it.cr});});G.add(im);};
-  for(const [k,c1,c2,n] of Z.props){const S=spots(n);
+  const CW=RX_CH*RX_CELL,emit=(geo,mat,all)=>{const by={};for(const it of all){const k=Math.floor((it.x+RX_H)/CW)+'|'+Math.floor((it.z+RX_H)/CW);(by[k]=by[k]||[]).push(it);}for(const k in by){const [a,b]=k.split('|');rxChunk(d,emit1(geo,mat,by[k]),-RX_H+(+a+0.5)*CW,-RX_H+(+b+0.5)*CW);}};
+  const emit1=(geo,mat,items)=>{const im=new THREE.InstancedMesh(geo,mat,items.length);items.forEach((it,i)=>{o.position.set(it.x,it.y,it.z);o.rotation.set(it.rx||0,it.ry||0,it.rz||0);o.scale.set(it.sx,it.sy,it.sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.setHex(it.c));if(it.cr)circles.push({x:it.x,z:it.z,r:it.cr});});G.add(im);return im;};
+  for(const [k,c1,c2,n] of Z.props){const S=spots(Math.round(n*5));
     if(k==='spire')emit(geoCone,lam(),S.map(([x,z])=>{const h=rr(4,18),w=rr(0.6,1.8);return {x,y:hAt(x,z)-0.3,z,sx:w,sy:h,sz:w,rx:rr(-0.2,0.2),rz:rr(-0.2,0.2),c:pk([c1,c2]),cr:h>8?w*0.7:0};}));
     else if(k==='crystal')emit(gOct,bas(),S.map(([x,z])=>{const s=rr(0.35,1.4);return {x,y:hAt(x,z)+s*0.8,z,sx:s*0.6,sy:s*1.7,sz:s*0.6,rx:rr(-0.4,0.4),rz:rr(-0.4,0.4),c:pk([c1,c2])};}));
     else if(k==='rock')emit(gDod,lam(),S.map(([x,z])=>{const s=rr(0.6,2.8);return {x,y:hAt(x,z)+s*0.25,z,sx:s*1.3,sy:s*0.6,sz:s,ry:rr(0,6),c:pk([c1,c2]),cr:s>1.9?s*0.8:0};}));
@@ -12297,11 +12337,19 @@ function rxNpc(d,G,x,z,cols,k,label,face){const Q=buildHumanoid(cols[0],cols[1],
 function rxStone(d,G,x,z,col,k,label,extra){const g=new THREE.Group();g.position.set(x,d.hAt(x,z),z);part(g,geoBox,M(0x1a1a22),-1.6,1.8,0,0.5,3.6,0.5);part(g,geoBox,M(0x1a1a22),1.6,1.8,0,0.5,3.6,0.5);part(g,geoBox,M(0x1a1a22),0,3.7,0,3.7,0.4,0.6);
   const sw=part(g,new THREE.TorusGeometry(1.25,0.1,4,20),MB(col),0,1.9,0,1,1,1);const pl=part(g,new THREE.CircleGeometry(1.2,20),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false}),0,1.9,0,1,1,1);
   G.add(g);d.rxObjs.push(Object.assign({k,x,z,label,sw,pl},extra||{}));}
-function rxBuild(d,Z){const G=d.group,L=RX_LAY,P0=Z.pal;const grid=rxGrid(Z);d.hAt=grid.hAt;d.rxObjs=[];rxTerrain(Z,G,grid);rxProps(Z,G,grid.hAt);
+// a tall landmark for each named place, seen from a long way off; its stronghold camp stands round the foot
+function rxMarksBuild(d,Z,G){const P0=Z.pal,rk=M(P0.rock),g2=M(P0.g2),gl=MB(P0.acc),g3=MB(P0.acc2);RX_LAY.marks.forEach((q,i)=>{const g=new THREE.Group();g.position.set(q.x,d.hAt(q.x,q.z)-0.4,q.z);
+    if(i===0){for(let k=0;k<7;k++){const a=k/7*6.283,o=part(g,geoBox,rk,Math.cos(a)*5.5,6+k%3,Math.sin(a)*5.5,1.6,13+2*(k%3),1.1);o.rotation.set(Math.sin(a)*0.13,-a,-Math.cos(a)*0.13);}part(g,geoIco,gl,0,9,0,1.5,1.5,1.5);}
+    else if(i===1){for(let k=0;k<6;k++)part(g,geoBox,k%2?g2:rk,0,1.6+k*3.1,0,11-k*1.7,3.2,11-k*1.7);part(g,geoIco,gl,0,21.5,0,1.6,2.4,1.6);}
+    else if(i===2){const o=part(g,new THREE.TorusGeometry(10,1.5,6,22,Math.PI*1.5),rk,0,9,0,1,1,1);o.rotation.z=-0.55;const c=part(g,new THREE.TorusGeometry(10,0.35,4,22,Math.PI*1.5),gl,0,9,1.3,1,1,1);c.rotation.z=-0.55;}
+    else if(i===3){for(const [x,z,h,w] of [[0,0,26,3.6],[3.4,1.4,15,2.2],[-3,2.2,18,2.4],[0.8,-3.6,12,2]]){const o=part(g,new THREE.OctahedronGeometry(1,0),x?g3:gl,x,h*0.42,z,w,h*0.55,w);o.rotation.set(z*0.03,x,-x*0.03);}}
+    else{part(g,geoCone,rk,0,15,0,5.2,30,5.2);for(let k=0;k<3;k++){const o=part(g,new THREE.TorusGeometry(5.2-k*1.3,0.3,4,24),gl,0,7+k*7,0,1,1,1);o.rotation.x=Math.PI/2+0.15*(k-1);}}
+    G.add(g);circles.push({x:q.x,z:q.z,r:i===2?1.5:5.8});});}
+function rxBuild(d,Z){const G=d.group,L=RX_LAY,P0=Z.pal;const grid=rxGrid(Z);d.hAt=grid.hAt;d.rxObjs=[];rxTerrain(d,Z,G,grid);rxProps(d,Z,G,grid.hAt);rxMarksBuild(d,Z,G);
   const W=RX_H-8;for(const b of [{x0:-RX_H,x1:-W,z0:-RX_H,z1:RX_H},{x0:W,x1:RX_H,z0:-RX_H,z1:RX_H},{x0:-RX_H,x1:RX_H,z0:-RX_H,z1:-W},{x0:-RX_H,x1:RX_H,z0:W,z1:RX_H}])d.boxesAdd.push(Object.assign({y0:-50,y1:80},b));
   // the black sun and a ring of distant spires
-  const sun=new THREE.Mesh(new THREE.SphereGeometry(40,24,16),new THREE.MeshBasicMaterial({color:P0.acc,fog:false}));sun.position.set(-300,180,-600);G.add(sun);
-  const halo=new THREE.Mesh(new THREE.SphereGeometry(30,24,16),new THREE.MeshBasicMaterial({color:P0.bg,fog:false}));halo.position.set(-290,178,-580);G.add(halo);
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(27,24,16),new THREE.MeshBasicMaterial({color:P0.acc,fog:false}));G.add(sun);
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({color:P0.bg,fog:false}));G.add(halo);d.rxSky=[[sun,-150,130,-400],[halo,-144,129,-386]];
   // Sanctuary: a ring of glowing pillars, quartermaster, banker, contract board, the way home and the zone links
   const s=L.sanct,mt=M(P0.rock),gl=MB(P0.acc2);for(let i=0;i<10;i++){const a=i/10*6.283,x=s.x+Math.cos(a)*17,z=s.z+Math.sin(a)*17;const y=d.hAt(x,z);const g=new THREE.Group();g.position.set(x,y,z);part(g,geoBox,mt,0,3,0,1.2,6,1.2);part(g,geoIco,gl,0,6.6,0,0.5,0.5,0.5);G.add(g);circles.push({x,z,r:0.9});}
   const ring=new THREE.Mesh(new THREE.RingGeometry(5,5.6,40),new THREE.MeshBasicMaterial({color:P0.acc,transparent:true,opacity:0.5,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(s.x,d.hAt(s.x,s.z)+0.05,s.z);G.add(ring);
@@ -12321,6 +12369,8 @@ function rxBuild(d,Z){const G=d.group,L=RX_LAY,P0=Z.pal;const grid=rxGrid(Z);d.h
   {const p=L.door;const g=new THREE.Group();g.position.set(p.x,d.hAt(p.x,p.z),p.z);part(g,geoBox,mt,-3,3,0,1.2,6,1.2);part(g,geoBox,mt,3,3,0,1.2,6,1.2);part(g,geoBox,mt,0,6.4,0,7.4,0.9,1.3);
     part(g,new THREE.PlaneGeometry(4.8,5.6),new THREE.MeshBasicMaterial({color:P0.acc,transparent:true,opacity:0.4,side:THREE.DoubleSide,depthWrite:false}),0,2.8,0,1,1,1);G.add(g);
     d.rxObjs.push({k:'rxdoor',x:p.x,z:p.z+1.5,label:'🚪 '+Z.dun.name+(Z.dun.keys?' (needs 5 Garden Keys)':''),id:Z.dun.id});}
+  // waystones: step up to one to wake it, then travel between the ones you have woken
+  L.way.forEach((q,i)=>rxStone(d,G,q.x,q.z,P0.acc2,'rxway','🗿 Waystone '+(i+1)+' · travel',{i}));
   boxes.push(...d.boxesAdd);
   G.add(new THREE.HemisphereLight(P0.hemi[0],P0.hemi[1],0.85));const dl=new THREE.DirectionalLight(0xffffff,0.45);dl.position.set(-60,120,-80);G.add(dl);
   d.plight=new THREE.PointLight(P0.acc,0.9,26,1.6);G.add(d.plight);rxGardenDome(d,Z);}
@@ -12338,13 +12388,13 @@ function rxEnter(zid,at){const Z=RXZ[zid];if(!Z)return false;const why=rxCanEnte
   FLAT=true;scene.add(d.group);rxBuild(d,Z);scene.fog=new THREE.Fog(Z.pal.fog,40,230);scene.background=new THREE.Color(Z.pal.bg);
   const e0=RX_LAY.entry;d.entry={x:e0.x,z:e0.z};const p=at&&Math.abs(at.x)<RX_H-12&&Math.abs(at.z)<RX_H-12?at:e0;P.pos.set(p.x,d.hAt(p.x,p.z),p.z);P.rotY=Math.PI;camS.yaw=0;camS.cur=null;
   for(const a of allies){a.pos.set(p.x+1.6,d.hAt(p.x+1.6,p.z+0.6),p.z+0.6);a.target=null;}
-  rxSpawnAll(d,Z);const R=rxi();R.at={z:Z.id,x:p.x,z2:p.z};
+  rxSpawnAll(d,Z);rxChunkVis(d);const R=rxi();R.at={z:Z.id,x:p.x,z2:p.z};
   banner('🌑 '+Z.name.toUpperCase(),Z.sub+' · Lv '+Z.lv[0]+'-'+Z.lv[1]+' · kill XP ×'+RX_XPK);
-  if(!RX.told[Z.id]){RX.told[Z.id]=1;log('🌑 <b>'+esc(Z.name)+'</b>: the Sanctuary is safe (bank, quartermaster, contracts). '+(R.keys[Z.id]?'You hold this zone\'s Garden Key.':'The Garden (north-west) opens with this zone\'s Garden Key: the Keyguardian in the east carries it.')+' Dynas roam the west and north; the zone\'s dungeon is in the far north.');}
+  if(!RX.told[Z.id]){RX.told[Z.id]=1;log('🌑 <b>'+esc(Z.name)+'</b>: the Sanctuary is safe (bank, quartermaster, contracts). '+(R.keys[Z.id]?'You hold this zone\'s Garden Key.':'The Garden (north-west) opens with this zone\'s Garden Key: the Keyguardian in the east carries it.')+' Dynas roam the west and north-east; the zone\'s dungeon is in the far north. Three waystones shorten the walk once you wake them, vehicles work here, and M opens the zone map.');}
   SFX.quest();save();return true;}
-function rxLeave(){if(!DUN||!DUN.reach)return;rxi().at=null;exitDungeon();}
+function rxLeave(){if(!DUN||!DUN.reach)return;if(P.mount)dismount();rxi().at=null;exitDungeon();}
 {const _ex=exitDungeon;exitDungeon=function(silent){const d=DUN;const wasReach=d&&d.reach;const back=!wasReach&&d&&d.D&&d.D.reach&&RX.back;
-  if(wasReach){for(const c of d.rxCamps||[])c.mobs=[];try{d.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isMesh&&o.material&&o.material.userData&&o.material.userData.rx)o.material.dispose();});}catch(e){}if(RXF.on&&!silent){}if(!silent&&!RX.moving)rxi().at=null;}
+  if(wasReach){for(const c of d.rxCamps||[])c.mobs=[];try{d.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh&&o.skeleton)o.skeleton.dispose();if(o.isSprite&&o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}if(o.isMesh&&o.material&&o.material.userData&&o.material.userData.rx)o.material.dispose();});}catch(e){}if(RXF.on&&!silent){}if(!silent&&!RX.moving)rxi().at=null;}
   const r=_ex.apply(this,arguments);if(!DUN&&(Math.abs(P.pos.x)>HALF||Math.abs(P.pos.z)>HALF))P.pos.set(RX_GATE.x,heightAt(RX_GATE.x,RX_GATE.z+4),RX_GATE.z+4);if(back&&!silent){const b=RX.back;RX.back=null;setTimeout(()=>{if(!DUN)rxEnter(b.z,{x:b.x,z:b.zz});},30);}else if(!wasReach&&!back)RX.back=null;return r;};}
 // a zone dungeon is entered from its door inside the realm; leaving it brings you back to the door
 {const _en=enterDungeon;enterDungeon=function(id,o){const D=DUNGEONS[id];if(D&&D.reach&&DUN&&DUN.reach){const door=RX_LAY.door;const zid=DUN.reach;
@@ -12355,18 +12405,40 @@ function rxLeave(){if(!DUN||!DUN.reach)return;rxi().at=null;exitDungeon();}
 /* ---------- camps, Keyguardian, dynas ---------- */
 const RX_BK=0.32,RX_RESP=40;
 function rxLvAt(Z,x,z){const f=clamp((RX_LAY.sanct.z-z)/(RX_SIZE*0.85),0,1);return Math.round(Z.lv[0]+(Z.lv[1]-Z.lv[0])*f);}
+// Camps stream in and out around the player (RX_NEAR / RX_FAR), so a zone can hold ~500 enemies with only the nearby ones alive.
+// A camp you leave half cleared keeps its count and its respawn timer.
+const RX_NEAR=200,RX_FAR=265;
 function rxSpawnAll(d,Z){const mix=Z.en.filter(e=>!e.small).map(e=>e.k);
-  RX_LAY.camps.forEach(([x,z],i)=>{const c={x,z,lv:rxLvAt(Z,x,z),n:4+(i%3),mix:[mix[i%mix.length],mix[(i+1)%mix.length],mix[(i+2)%mix.length]],mobs:[],resp:0};d.rxCamps.push(c);rxFillCamp(d,c);});
-  rxBossSpawn(d,Z,Z.keyg,RX_LAY.keyg,'keyg');Z.dynas.forEach((b,i)=>rxBossSpawn(d,Z,b,RX_LAY.dyna[i],'dyna'));}
-function rxFillCamp(d,c){c.mobs=[];for(let i=0;i<c.n;i++){const a=i/c.n*6.283,x=c.x+Math.cos(a)*rand(3,7),z=c.z+Math.sin(a)*rand(3,7);const e=spawnDunMob(c.mix[i%c.mix.length],x,z,c.lv+randi(-1,0));e.mode={};e.leash=34;e.rxCamp=c;c.mobs.push(e);}c.resp=0;}
+  rxSites(Z).forEach((s,i)=>d.rxCamps.push({x:s.x,z:s.z,lv:rxLvAt(Z,s.x,s.z),n:s.n,live:s.n,on:0,pat:s.pat,leg:s.leg,el:s.el,mk:s.mk,mobs:[],resp:0,
+    mix:s.leg?['legiontrooper','legiondrone','legiontrooper']:[mix[i%mix.length],mix[(i+1)%mix.length],mix[(i+2)%mix.length]]}));
+  rxStream(d);rxBossSpawn(d,Z,Z.keyg,RX_LAY.keyg,'keyg');Z.dynas.forEach((b,i)=>rxBossSpawn(d,Z,b,RX_LAY.dyna[i],'dyna'));}
+const rxAlive=c=>c.mobs.filter(e=>!e.dead&&enemies.includes(e));
+// the HD model lists only let go of a removed rig after 30 s; with camps streaming, drop living ones straight away
+function rxClearCamp(c){for(const e of c.mobs)if(enemies.includes(e)){const R=e.R,live=!e.dead;removeEnemy(e);if(live)for(const L of [HD_NPCS,HDY.cr.pend]){const i=L?L.indexOf(R):-1;if(i>=0)L.splice(i,1);}}c.mobs=[];}
+function rxFillCamp(d,c,n){rxClearCamp(c);const N=n==null?c.n:n,full=N>=c.n,r0=c.mk!=null?9:3,r1=c.mk!=null?14:7;
+  for(let i=0;i<N;i++){const a=i/N*6.283,x=c.x+Math.cos(a)*rand(r0,r1),z=c.z+Math.sin(a)*rand(r0,r1);const lead=c.el&&full&&i===0;const e=spawnDunMob(c.mix[i%c.mix.length],x,z,c.lv+(lead?1:randi(-1,0)));e.mode={};e.leash=c.pat?48:34;e.rxCamp=c;if(c.pat)e.wr=26;if(c.leg)e.legion=true;
+    if(lead){e.elite=true;e.maxHp=e.hp=Math.round(e.maxHp*3);e.dmg*=1.3;e.T.name='Elder '+e.T.name;e.T.xp=(e.T.xp||1)*3.5;e.R.g.scale.multiplyScalar(1.3);}c.mobs.push(e);}
+  c.resp=0;c.live=N;c.on=1;}
+function rxStream(d){for(const c of d.rxCamps){const q=Math.hypot(P.pos.x-c.x,P.pos.z-c.z);
+    if(!c.on){if(q>RX_NEAR)continue;if(c.resp&&T>=c.resp){c.resp=0;c.live=c.n;}rxFillCamp2(d,c);}
+    else if(q>RX_FAR){const L=rxAlive(c);if(L.some(e=>e.state==='chase'))continue;c.live=L.length;if(c.live<c.n&&!c.resp)c.resp=T+RX_RESP;rxClearCamp(c);c.on=0;}}}
+function rxFillCamp2(d,c){const r=c.resp;rxFillCamp(d,c,c.live);c.resp=r;}
 function rxBossSpawn(d,Z,bo,p,kind){const k=bo.k;if(T<(RX.bt[Z.id+k]||0))return null;const B=BOSSES[k];const e=spawnDunMob(B.etype,p.x,p.z,B.lvl,{boss:k});
   e.maxHp=e.hp=Math.round(e.maxHp*RX_BK*(kind==='keyg'?(k==='wreckcaptain'||k==='pyrekeeper'?0.35:0.55):1.3));e.dmg*=kind==='keyg'?1.15:1.8;
   e.boss={key:k,def:B,room:{cz:p.z,cx:p.x,w:36,d:36},final:false,engaged:false,done:{},next:{},enraged:false,baseT:e.T,baseDmg:e.dmg};e.leash=36;e.wr=0;e.rxKind=kind;e.rxZone=Z.id;d.bosses.push(e);return e;}
 {const _bt=bossTick;bossTick=function(e){if(DUN&&DUN.reach&&e.boss&&e.boss.room){RX.cx=e.boss.room.cx||0;try{return _bt.apply(this,arguments);}finally{RX.cx=0;}}return _bt.apply(this,arguments);};}
 {const _sm=spawnDunMob;spawnDunMob=function(t,x,z,lv,o){if(RX.cx)x+=RX.cx;return _sm.call(this,t,x,z,lv,o);};}
-function rxTick(dt){const d=DUN;if(!d||!d.reach)return;rxFamTick(dt);RX.acc+=dt;for(const q of d.rxObjs)if(q.sw)q.sw.rotation.z+=dt*1.2;if(RX.acc<1)return;RX.acc=0;const Z=RXZ[d.reach];
-  for(const c of d.rxCamps){const live=c.mobs.filter(e=>!e.dead&&enemies.includes(e));if(live.length<c.n&&!c.resp)c.resp=T+RX_RESP;
-    if(c.resp&&T>=c.resp&&Math.hypot(P.pos.x-c.x,P.pos.z-c.z)>45&&!live.some(e=>e.state==='chase')){for(const e of c.mobs)if(e.dead&&enemies.includes(e))removeEnemy(e);rxFillCamp(d,c);}}
+// waking waystones, and the name of a place as you walk into it
+const rxWay=(z,i)=>!!((rxi().way[z]|0)&(1<<i));
+function rxPlaces(d,Z){const R=rxi();RX_LAY.way.forEach((q,i)=>{if(!rxWay(Z.id,i)&&Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<14){R.way[Z.id]=(R.way[Z.id]|0)|(1<<i);SFX.quest();toast('🗿 Waystone '+(i+1)+' woken: travel to it from any waystone or the 🌑 Reach map (M)');save();}});
+  const k=RX_LAY.marks.findIndex(q=>Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<48);if(k!==d.rxMk){d.rxMk=k;if(k>=0)banner(RX_MARKS[Z.id][k].toUpperCase(),Z.name+' · stronghold');}}
+const rxSafe=d=>{const c=[Object.assign({n:'Sanctuary'},RX_LAY.entry)];RX_LAY.way.forEach((q,i)=>{if(rxWay(d.reach,i))c.push({n:'Waystone '+(i+1),x:q.x,z:q.z+4});});return c.sort((a,b)=>Math.hypot(P.pos.x-a.x,P.pos.z-a.z)-Math.hypot(P.pos.x-b.x,P.pos.z-b.z))[0];};
+function rxWarp(i){const d=DUN;if(!d||!d.reach)return false;if(inCombat()){warn('Not while fighting');return false;}const q=i<0?RX_LAY.entry:rxWay(d.reach,i)?{x:RX_LAY.way[i].x,z:RX_LAY.way[i].z+4}:null;if(!q)return false;
+  if(P.mount)dismount();P.target=null;P.autoAtk=false;P.pos.set(q.x,d.hAt(q.x,q.z),q.z);for(const a of allies){a.pos.set(q.x+1.6,d.hAt(q.x+1.6,q.z+0.6),q.z+0.6);a.target=null;}camS.cur=null;rxStream(d);rxChunkVis(d);ringFx(q.x,q.z,RXZ[d.reach].pal.acc,4,0.8);SFX.quest();save();return true;}
+function rxTick(dt){const d=DUN;if(!d||!d.reach)return;rxFamTick(dt);for(const q of d.rxSky||[])q[0].position.set(P.pos.x+q[1],q[2],P.pos.z+q[3]);RX.acc+=dt;for(const q of d.rxObjs)if(q.sw)q.sw.rotation.z+=dt*1.2;if(RX.acc<1)return;RX.acc=0;const Z=RXZ[d.reach];
+  rxStream(d);rxChunkVis(d);rxPlaces(d,Z);
+  for(const c of d.rxCamps){if(!c.on)continue;const live=rxAlive(c);if(live.length<c.n&&!c.resp)c.resp=T+RX_RESP;
+    if(c.resp&&T>=c.resp&&Math.hypot(P.pos.x-c.x,P.pos.z-c.z)>45&&!live.some(e=>e.state==='chase'))rxFillCamp(d,c);}
   for(const [bo,p,kind] of [[Z.keyg,RX_LAY.keyg,'keyg'],...Z.dynas.map((b,i)=>[b,RX_LAY.dyna[i],'dyna'])]){const alive=d.bosses.some(e=>e.boss&&e.boss.key===bo.k&&!e.dead&&enemies.includes(e));
     if(!alive&&T>=(RX.bt[Z.id+bo.k]||0)&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)>50){d.bosses=d.bosses.filter(e=>!(e.boss&&e.boss.key===bo.k));rxBossSpawn(d,Z,bo,p,kind);}}
   const R=rxi();R.at={z:Z.id,x:Math.round(P.pos.x),z2:Math.round(P.pos.z)};}
@@ -12384,12 +12456,13 @@ function rxOnKill(e){const R=rxi();R.kills++;const zid=(DUN&&DUN.reach)||(DUN&&D
 // death in the Reach: revive at the Sanctuary (camps and bosses keep their state)
 {const _dr=dunRespawn;dunRespawn=function(){const d=DUN;if(!d||!d.reach)return _dr.apply(this,arguments);clearTele();
   for(const e of d.bosses)if(!e.dead){e.hp=e.maxHp;e.state='idle';resetBoss(e);e.pos.set(e.home.x,d.hAt(e.home.x,e.home.z),e.home.z);}for(const e of enemies.slice())if(e.addOf)removeEnemy(e);
-  P.dead=false;P.hp=S.maxHp;P.en=S.maxEn;P.pos.set(d.entry.x,d.hAt(d.entry.x,d.entry.z),d.entry.z);P.target=null;P.autoAtk=false;$('#death').classList.add('hidden');ringFx(d.entry.x,d.entry.z,0x6dff8a,4,1);SFX.heal();banner('SANCTUARY','Revived at the '+RXZ[d.reach].name+' Sanctuary');save();};}
+  P.dead=false;P.hp=S.maxHp;P.en=S.maxEn;const sf=rxSafe(d);P.pos.set(sf.x,d.hAt(sf.x,sf.z),sf.z);P.target=null;P.autoAtk=false;$('#death').classList.add('hidden');ringFx(sf.x,sf.z,0x6dff8a,4,1);SFX.heal();banner(sf.n.toUpperCase(),'Revived at the nearest safe place in '+RXZ[d.reach].name);save();};}
 /* ---------- interactions inside a zone ---------- */
 {const _di=dunInteract;dunInteract=function(p){const d=DUN;if(d&&d.reach){for(const q of d.rxObjs)if(Math.hypot(p.x-q.x,p.z-q.z)<(q.k==='rxlink'?3.2:3.0))return {k:q.k,label:q.label,o:q};
     for(const q of d.portals)if(Math.hypot(p.x-q.x,p.z-q.z)<3.4)return {k:'rxhome',label:'🌀 Leave the Umbral Reach'};return lootInteract(p);}return _di.apply(this,arguments);};}
 function rxDo(n){const Z=DUN&&DUN.reach?RXZ[DUN.reach]:null;const R=rxi();
   switch(n.k){case 'rxhome':rxLeave();return true;
+    case 'rxway':openReachMap();return true;
     case 'rxlink':{const T2=RXZ[n.o.to];if(P.level<T2.lv[0]){warn(T2.name+' opens at level '+T2.lv[0]);return true;}rxEnter(T2.id);return true;}
     case 'rxvend':vendTab='buy';VEND.ctx='rx_'+Z.id;openVendor();return true;
     case 'rxbank':openBank();return true;
@@ -12421,8 +12494,8 @@ RX_ZONES.forEach(Z=>{const far={x:1e6,z:1e6};
   HUBS.push({id:'rxg_'+Z.id,o:far,vend:far,term:far,vn:'Spirit trader',tn:'',title:Z.name.toUpperCase()+' GARDEN · SPIRITS',stock(list,L){const lv=Math.max(L,Z.lv[0]),R=rxi(),lean=R.al?RX_AL[R.al].lean:null;
     for(let i=0;i<6;i++){const sp=genSpirit(lv+1,SPIRIT_SLOTS[(i+Z.i)%8],i<2?3:2);if(lean&&sp.bonus.length){sp.bonus[0].s=pick(lean.filter(s=>s!=='dr'||true));sp.bonus[0].v=Math.max(sp.bonus[0].v,Math.round(bonusVal(sp.bonus[0].s,lv,1)*0.6));}list.push(sp);}}});});
 /* ---------- contracts (one at a time) ---------- */
-function rxOffers(Z){const L=Math.max(P.level,Z.lv[0]);const mix=Z.en.filter(e=>!e.small);return mix.slice(0,3).map((e,i)=>{const n=[8,12,16][i];return {z:Z.id,t:e.k,n,have:0,xp:Math.round(xpNeed(Math.min(P.level,MAXLVL-1))*(0.05+0.02*i)),m:[6,10,14][i]};});}
-function rxTaskTurnIn(){const R=rxi(),t=R.task;if(!t||t.have<t.n)return false;R.task=null;gainXp(Math.round(t.xp/RX_XPK));rxMarks(t.m,'contract');P.credits+=Math.round(40+P.level*3);SFX.quest();toast('📜 Contract complete');save();return true;}
+function rxOffers(Z){const L=Math.max(P.level,Z.lv[0]);const mix=Z.en.filter(e=>!e.small);return mix.slice(0,3).map((e,i)=>{const n=[8,12,16][i];return {z:Z.id,t:e.k,n,have:0,xp:Math.round(xpRw(Math.min(P.level,MAXLVL-1))*(0.05+0.02*i)),m:[6,10,14][i]};});}
+function rxTaskTurnIn(){const R=rxi(),t=R.task;if(!t||t.have<t.n)return false;R.task=null;gainXp(t.xp);rxMarks(t.m,'contract');P.credits+=Math.round(40+P.level*3);SFX.quest();toast('📜 Contract complete');save();return true;}
 /* ---------- panel ---------- */
 const RXP={tab:'ov'};
 function openReach(tab){if(tab)RXP.tab=tab;const R=rxi(),t=RXP.tab,Z=DUN&&DUN.reach?RXZ[DUN.reach]:null;const atS=Z&&Math.hypot(P.pos.x-RX_LAY.sanct.x,P.pos.z-RX_LAY.sanct.z)<22;
@@ -12460,8 +12533,8 @@ document.addEventListener('keydown',e=>{if(e.code==='KeyY'&&state==='play'&&!e.r
 /* ---------- coming back to the zone you logged out in ---------- */
 {const _sg=startGame;startGame=function(){const r=_sg.apply(this,arguments);try{const R=rxi(),a=R.at;if(a&&RXZ[a.z]&&P.level>=RXZ[a.z].lv[0]&&!SIMST&&!SIMP)setTimeout(()=>{if(!DUN&&state==='play')rxEnter(a.z,{x:a.x,z:a.z2});},400);}catch(e){}return r;};}
 // minimap markers for the zone's services and bosses
-{const _dm=typeof dunMini2==='function'?dunMini2:null;}
-function reachExports(){return {RX_ZONES,RXZ,RX_LAY,RX,RXF,RX_AL,RX_PERKS,SPIRIT_SLOTS,rxi,rxEnter,rxLeave,rxDo,rxTick,rxOnKill,genSpirit,spiritEquip,spiritUnequip,umbralItem,openReach,rxOffers,rxTaskTurnIn,rxMarks,inReach,RX_GATE,rxPerkPts,simTeamEnter,get roster(){return roster;}};}
+
+function reachExports(){return {RX_ZONES,RXZ,RX_LAY,RX,RXF,RX_AL,RX_PERKS,SPIRIT_SLOTS,rxi,rxEnter,rxLeave,rxDo,rxTick,rxOnKill,genSpirit,spiritEquip,spiritUnequip,umbralItem,openReach,rxOffers,rxTaskTurnIn,rxMarks,inReach,RX_GATE,rxPerkPts,rxSites,rxStream,rxWarp,RX_MARKS,rxSafe,rxAlive,RX_SIZE,simTeamEnter,get roster(){return roster;}};}
 // Weave ranks for Lv 201-220: the lines Build M/DD extended get two more ranks (208 / 218)
 (function rxWeaves(){const pc=v=>Math.round(v*100)+'%';const tops={};for(const w of Object.values(WEAVES)){if(!w.xn)continue;const t=tops[w.line];if(!t||w.tier>t.tier)tops[w.line]=w;}
   for(const line in tops){let prev=tops[line];const first=Object.values(WEAVES).filter(w=>w.line===line&&!w.excl).sort((a,b)=>a.tier-b.tier)[0]||prev;const root=first.name.replace(/\s+[IVXL]+$/,'');
@@ -12486,7 +12559,7 @@ function simTeamEnter(id,party){const td=TEAMD[id];if(!td)return false;const mod
    Four bosses: The Gate of Teeth (a tank check), The Weeping Choir (adds), The Bone Tide (lines and a run-in nova) and The Hunger Below (everything, then
    an enrage). Loot is Sunforged rarity (raid-only top tier): a weapon per weapon type, a 5-piece set per armour family, a relic heart; first kill of
    The Hunger Below gives the title "the Unconsumed". Tuning: `RAID_K.maw` from team sims. Exports `mawExports`. */
-const MAW_GATE={x:-200,z:-150};
+const MAW_GATE={x:-500,z:-375};
 const MAW_FAM={heavy:{set:'hungerplate',name:'Hungerplate',pieces:['Hungerplate Helm','Hungerplate Cuirass','Hungerplate Gauntlets','Hungerplate Greaves','Hungerplate Sabatons']},
   medium:{set:'maweater',name:'Maw-Eater',pieces:['Maw-Eater Mask','Maw-Eater Harness','Maw-Eater Grips','Maw-Eater Leggings','Maw-Eater Treads']},
   light:{set:'voidsilk',name:'Voidsilk',pieces:['Voidsilk Circlet','Voidsilk Robe','Voidsilk Wraps','Voidsilk Legwraps','Voidsilk Slippers']}};
@@ -12541,7 +12614,7 @@ function mawExports(){return {MAW_GATE,MAW_FAM,MAW_WPN,simRaidEnter};}
 /* ================= Build DG (2026-12-01, Claude): LEGION LEVELS (AO's alien levels, own names) =================
    A second progression bar for fighting the Hollow Legion (game46 invasions are the alien invasions):
    - Legion levels 0-30 (`P.leg` v1 via a futureFields wrapper, `legFields`). Legion XP comes from Hollow Legion kills: invaders (`e.inv`), their
-     Generals, and the Breachships. Need per level `legNeed(n)`; the cap is your level / 7 (`legCap`), so 30 needs Lv 210.
+     Generals, and the Breachships. Need per level `legNeed(n)` (`LEG_AXP`); each level opens at a character level (`LEG_GATE`, `legCap`), the 30th at 200.
      Rank titles every 3 levels (`LEG_RANKS`), shown in the Legion panel and the level-up banner.
    - Legion perks (`LEG_PERKS`): one point per Legion level, six perks of five ranks: armour %, power (+bonus vs the Legion), health %, attack speed,
      damage reduction, and Salvage (+Legion XP and cores). Applied by a statsFor wrapper (and a dmgEnemy wrapper for the anti-Legion bonus).
@@ -12553,8 +12626,12 @@ function mawExports(){return {MAW_GATE,MAW_FAM,MAW_WPN,simRaidEnter};}
      the run's mode lifts them to you). Leaving puts you back where you boarded.
    Invasions also reach the ten Lv 101-200 hubs now (`INV_SITES`, `INV_TYPES`). Panel `openLegion(tab)` (⋯ menu `#bLegion`). Exports `legExports`. */
 const LEG_VER=1,LEG_MAX=30;
-const legNeed=n=>Math.round(60*Math.pow(n+1,1.4));
-const legCap=c=>Math.min(LEG_MAX,Math.floor(((c||P).level||1)/7));
+// Build FS: 30 levels on AO's alien-level footing: a steep AXP cost per level and a character level that opens each one (LEG_GATE)
+const LEG_AXP=[1500,9000,22500,42000,67500,99000,136500,180000,229500,285000,346500,414000,487500,567000,697410,857814,1055112,1297787,1596278,1931497,2298481,2689223,3092606,3494645,3879056,4228171,4608707,5023490,5475604,5968409];
+const LEG_GATE=[5,15,25,35,45,55,65,75,85,95,105,110,115,120,125,130,135,140,145,150,155,160,165,170,175,180,185,190,195,200];
+const legNeed=n=>LEG_AXP[clamp(n|0,0,LEG_MAX-1)],legNeedOld=n=>Math.round(60*Math.pow(n+1,1.4));
+const legCap=c=>{const l=(c||P).level||1;let n=0;while(n<LEG_MAX&&l>=LEG_GATE[n])n++;return n;};
+const legKillXp=(lv,k)=>Math.round((k==='boss'?500:k==='gen'?250:20)*Math.max(5,lv||1));
 const LEG_RANKS=['Unblooded','Picket','Skirmisher','Breacher','Hull-cutter','Voidguard','Shipbreaker','Legionbane','Starward','Warden of the Breach','Hollowbane'];
 const legRank=n=>LEG_RANKS[Math.min(LEG_RANKS.length-1,Math.floor(n/3))];
 const LEG_PERKS={plate:{n:'Xenoplate',ic:'🛡️',d:r=>'+'+(3*r)+'% armour'},fury:{n:'Breach Fury',ic:'⚔️',d:r=>'+'+(2*r)+'% power, +'+(4*r)+'% damage to the Legion'},
@@ -12564,19 +12641,20 @@ const LEG_PK=Object.keys(LEG_PERKS),LEG_PMAX=5;
 const LEG_MARKS=[{n:'I',leg:5,k:1},{n:'II',leg:12,k:1.35},{n:'III',leg:20,k:1.75},{n:'IV',leg:28,k:2.2}];
 const LEG_COST={head:12,armor:20,hands:10,legs:16,feet:10};
 function normLeg(o){o=o&&typeof o==='object'?o:{};const up={};for(const k of LEG_PK)up[k]=clamp((o.up&&o.up[k])|0,0,LEG_PMAX);
-  return {v:LEG_VER,lv:clamp(o.lv|0,0,LEG_MAX),xp:Math.max(0,o.xp|0),up,cores:Math.max(0,o.cores|0),keys:Math.max(0,o.keys|0),runs:Math.max(0,o.runs|0),kills:Math.max(0,o.kills|0)};}
+  const lv0=clamp(o.lv|0,0,LEG_MAX);let xp0=Math.max(0,o.xp|0);if(!o.ax)xp0=Math.min(legNeed(lv0)-1,Math.round(xp0/legNeedOld(lv0)*legNeed(lv0)));// ax: xp is on the AXP scale
+  return {v:LEG_VER,ax:1,lv:lv0,xp:xp0,up,cores:Math.max(0,o.cores|0),keys:Math.max(0,o.keys|0),runs:Math.max(0,o.runs|0),kills:Math.max(0,o.kills|0)};}
 function legFields(s){return {leg:normLeg(s.leg)};}
 {const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),legFields(s||{}));};}
 function legi(c){c=c||P;if(!c.leg||c.leg.v!==LEG_VER)c.leg=normLeg(c.leg);return c.leg;}
 const legPts=()=>legi().lv,legUsed=()=>LEG_PK.reduce((a,k)=>a+(legi().up[k]|0),0);
 function legGain(n,why){const L=legi();n=Math.round(n*(1+0.1*(L.up.salv|0)));if(!(n>0))return;const cap=legCap();if(L.lv>=cap){L.xp=Math.min(L.xp+n,legNeed(L.lv)-1);return;}
-  L.xp+=n;if(!SIMP)floatText(tmpV.set(P.pos.x,P.pos.y+3.1,P.pos.z),'+'+n+' Legion','xp');
+  L.xp+=n;if(!SIMP)floatText(tmpV.set(P.pos.x,P.pos.y+3.1,P.pos.z),'+'+n.toLocaleString()+' AXP','xp');
   while(L.lv<cap&&L.xp>=legNeed(L.lv)){L.xp-=legNeed(L.lv);L.lv++;banner('👾 LEGION LEVEL '+L.lv,legRank(L.lv)+' · a Legion perk point');log('👾 <b>Legion level '+L.lv+'</b> ('+legRank(L.lv)+'). Spend the point in the 👾 Legion panel.');SFX.level();}
   if(L.lv>=cap)L.xp=Math.min(L.xp,legNeed(L.lv)-1);}
 function legCores(n){if(!(n>0))return;const L=legi();n=Math.max(1,Math.round(n*(1+0.1*(L.up.salv|0))));L.cores+=n;if(!SIMP)floatText(tmpV.set(P.pos.x,P.pos.y+2.8,P.pos.z),'+'+n+' ⬢','xp');}
 const isLegion=e=>!!e&&(e.inv||e.legion||(DUN&&DUN.D&&DUN.D.breach));
 {const _ke=killEnemy;killEnemy=function(e){const was=e&&e.dead;const r=_ke.apply(this,arguments);try{if(e&&!was&&e.dead&&isLegion(e)&&!SIMST){const L=legi();L.kills++;
-  const gen=e.inv&&e.elite,boss=!!e.boss;legGain(boss?260:gen?120:Math.round(10+0.06*(e.lv||1)));
+  const gen=e.inv&&e.elite,boss=!!e.boss;legGain(legKillXp(e.lv,boss?'boss':gen?'gen':''));
   if(boss){legCores(8);dropLoot(e.pos.x,e.pos.z,genItem(e.lv,'gear',ASC));const mk=LEG_MARKS.reduce((a,M_,i)=>L.lv>=M_.leg?i:a,-1);if(mk>=0&&Math.random()<0.25)dropLoot(e.pos.x+1,e.pos.z,hollowItem(pick(ASLOTS),mk));}else if(gen){legCores(5);L.keys++;toast('🔑 Breach Key (Legion panel → Breachship)');}else if(Math.random()<0.2)legCores(1);}}catch(x){}return r;};}
 // perks
 {const _sf=statsFor;statsFor=function(c){const s=_sf.apply(this,arguments);const U=c&&c.leg&&c.leg.up;if(!U)return s;const r=k=>U[k]|0;
@@ -12626,9 +12704,9 @@ const LGP={tab:'ov'};
 function openLegion(tab){if(tab)LGP.tab=tab;const L=legi(),t=LGP.tab,cap=legCap();
   let h=`<div class="tabs">${[['ov','👾 Legion'],['perk','⭐ Legion perks'],['forge','⬢ Breach Forge']].map(([k,n])=>`<button data-act="lgtab" data-t="${k}" class="${t===k?'on':''}">${n}</button>`).join('')}</div>`;
   if(t==='ov'){const need=legNeed(L.lv),f=L.lv>=LEG_MAX?1:Math.min(1,L.xp/need);
-    h+=`<div class="stats"><b>Legion level ${L.lv}</b> · ${esc(legRank(L.lv))} · cap at your level: ${cap}${L.lv>=cap&&cap<LEG_MAX?' (level '+((cap+1)*7)+' raises it)':''}<br>
-      Hollow Legion kills give Legion XP: invaders, their Generals (+ a 🔑 Breach Key) and Breachships. ⬢ <b>${L.cores}</b> Legion cores · 🔑 <b>${L.keys}</b> Breach Keys · ${L.kills} Legion kills · ${L.runs} Breachships</div>
-      <div class="bar" style="height:10px;margin:6px 0;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.round(f*100)}%;background:#b46bff"></div></div><small>${L.lv>=LEG_MAX?'Max Legion level':L.xp.toLocaleString()+' / '+need.toLocaleString()+' Legion XP'}</small>`;
+    h+=`<div class="stats"><b>Legion level ${L.lv}</b> · ${esc(legRank(L.lv))} · cap at your level: ${cap}${L.lv>=cap&&cap<LEG_MAX?' (character level '+LEG_GATE[cap]+' opens the next)':''}<br>
+      Hollow Legion kills give alien XP (AXP): invaders, their Generals (+ a 🔑 Breach Key), Breachships and the Legion landing camps in the Umbral Reach. ⬢ <b>${L.cores}</b> Legion cores · 🔑 <b>${L.keys}</b> Breach Keys · ${L.kills} Legion kills · ${L.runs} Breachships</div>
+      <div class="bar" style="height:10px;margin:6px 0;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden"><div style="height:100%;width:${Math.round(f*100)}%;background:#b46bff"></div></div><small>${L.lv>=LEG_MAX?'Max Legion level':L.xp.toLocaleString()+' / '+need.toLocaleString()+' AXP'}</small>`;
     const H=legHull();h+=`<div class="h4" style="margin-top:10px">Breachship</div><div class="stats">${H?'A hull scaled to your level ('+H.lo+'-'+H.hi+' band). Uses one Breach Key.':'Breachships open at level 30.'}</div>`+(H?`<button class="sbtn${L.keys<1?' locked':''}" data-act="lgboard">🚀 Board a Breachship (🔑 ${L.keys})</button>`:'');}
   else if(t==='perk'){const used=legUsed();h+=`<div class="stats">One Legion perk point per Legion level: <b>${L.lv-used}</b> free of ${L.lv}.</div>`;
     for(const k of LEG_PK){const p=LEG_PERKS[k],r=L.up[k]|0;h+=`<div class="item" style="display:flex;justify-content:space-between;align-items:center;cursor:default"><div>${p.ic} <b>${p.n}</b> <small>rank ${r}/${LEG_PMAX} · ${r?p.d(r):'—'}${r<LEG_PMAX?' → '+p.d(r+1):''}</small></div>${r<LEG_PMAX&&used<L.lv?`<button class="sbtn" data-act="lgup" data-k="${k}">+1</button>`:''}</div>`;}
@@ -12644,7 +12722,7 @@ function openLegion(tab){if(tab)LGP.tab=tab;const L=legi(),t=LGP.tab,cap=legCap(
   if(a==='lgforge'){const s=D.s,mk=+D.m|0,c=LEG_COST[s];if(c&&L.cores>=c&&L.lv>=LEG_MARKS[mk].leg){const it=hollowItem(s,mk);if(invAdd(it)){L.cores-=c;SFX.coin();toast('⬢ '+it.name);save();}else warn('Your pack is full');}else warn('Not enough Legion cores');openLegion('forge');return true;}
   return _sa.apply(this,arguments);};}
 try{btn('#bLegion',()=>openLegion());}catch(e){}
-function legExports(){return {LEG_PERKS,LEG_MARKS,LEG_HULLS,legi,legGain,legCores,legNeed,legCap,legRank,legBoard,openLegion,hollowItem,isLegion};}
+function legExports(){return {LEG_PERKS,LEG_MARKS,LEG_HULLS,legi,legGain,legCores,legNeed,legCap,LEG_AXP,LEG_GATE,legKillXp,legRank,legBoard,openLegion,hollowItem,isLegion};}
 
 /* ================= Build DH (2026-12-01, Claude): TOWER FIELDS (AO's Notum Wars land control, on the game7 tower war) =================
    The faction tower war (game7: Combine vs Ashborn, three sites in the desert) now has a tower field in every region from the Duskcrown outwards:
@@ -13518,7 +13596,7 @@ setInterval(()=>{try{dmHudTick();}catch(e){}},500);
 let SESX=null;
 function sesReset(){SESX={t0:Date.now(),xp:0,lvls:0,kills:0,rs:0,leg:0,deaths:0,cr0:typeof P!=='undefined'&&P?P.credits|0:0,lv0:typeof P!=='undefined'&&P?P.level|0:1};return SESX;}
 sesReset();
-function xpBetween(L0,x0,L1,x1){if(L1===L0)return x1-x0;if(L1<L0)return 0;let s=xpNeed(L0)-x0;for(let l=L0+1;l<L1;l++)s+=xpNeed(l);return s+x1;}
+function xpBetween(L0,x0,L1,x1){if(L1===L0)return x1-x0;if(L1<L0)return 0;let s=xpTo(L0)-x0;for(let l=L0+1;l<L1;l++)s+=xpTo(l);return s+x1;}
 const sesOk=()=>!(typeof SIMST!=='undefined'&&SIMST)&&!(typeof SIMP!=='undefined'&&SIMP)&&typeof state!=='undefined'&&state==='play';
 {const _gx=gainXp;gainXp=function(){const L0=P.level,x0=P.xp;const r=_gx.apply(this,arguments);if(sesOk()){const d=xpBetween(L0,x0,P.level,P.xp);if(d>0)SESX.xp+=d;if(P.level>L0)SESX.lvls+=P.level-L0;}return r;};}
 {const _ke=killEnemy;killEnemy=function(e){const was=!!(e&&e.dead);const r=_ke.apply(this,arguments);if(e&&!was&&e.dead){if(sesOk())SESX.kills++;if(DMX.cur&&dmLive()&&T-DMX.cur.last<=DM_IDLE)DMX.cur.kills++;}return r;};}
@@ -13542,7 +13620,7 @@ const LCX={t:0};
 function lcCap(){return Math.min(MAXLVL,tlTry(()=>bandCapOf(P),MAXLVL));}
 function lcToLevel(t){const L=P.level;if(t<=L)return 0;return xpBetween(L,P.xp,t,0);}
 function lcEta(xp){const r=sesRate();return r>0?xp/r*3600:0;}
-function lcHtml(){const L=P.level,cap=lcCap(),need=xpNeed(L),left=Math.max(0,need-P.xp),r=sesRate(),xpk=SESX.kills?SESX.xp/SESX.kills:0;
+function lcHtml(){const L=P.level,cap=lcCap(),need=xpTo(L),left=Math.max(0,need-P.xp),r=sesRate(),xpk=SESX.kills?SESX.xp/SESX.kills:0;
   if(!LCX.t||LCX.t<=L)LCX.t=Math.min(cap,L+5);const t=Math.min(LCX.t,MAXLVL);
   const rows=[];for(let l=L+1;l<=Math.min(MAXLVL,L+10);l++){const x=lcToLevel(l);rows.push(`<tr${l>cap?' style="opacity:.45"':''}><td>Lv ${l}${l>cap?' 🔒':''}</td><td>${tlNum(x)}</td><td>${r?tlDur(lcEta(x)):'-'}</td><td>${xpk?tlNum(Math.ceil(x/xpk)):'-'}</td></tr>`);}
   const rs=tlTry(()=>rschi().pct|0,0);const tx=lcToLevel(t);
@@ -13616,8 +13694,8 @@ function lgInvHtml(){const E=INV.ev,L=P.level|0,now=Date.now();const s=invi();
 function lgLegHtml(){const G=legi(),cap=legCap(),need=legNeed(G.lv);
   const ranks=LEG_RANKS.map((r,i)=>`<span class="${Math.floor(G.lv/3)===i?'on':''}">${i*3}: <b>${esc(r)}</b></span>`).join('');
   const perks=LEG_PK.map(k=>{const p=LEG_PERKS[k],r=G.up[k]|0;return `<tr><td>${p.ic} ${esc(p.n)}</td><td>${r}/${LEG_PMAX}</td><td>${esc(p.d(Math.max(1,r)))}${r?'':' at rank 1'}</td></tr>`;}).join('');
-  return `<div class="tlsum"><span>Legion level <b>${G.lv}</b> / ${cap} <small>(cap = your level ÷ 7)</small></span><span>${esc(legRank(G.lv))}</span><span>XP <b>${tlNum(G.xp)}</b> / ${tlNum(need)}</span><span>🔩 cores <b>${G.cores}</b></span><span>🗝 keys <b>${G.keys}</b></span></div>
-  <div class="mis"><b>Legion XP</b><p>Only Hollow Legion kills give it: invaders, their Generals and Breachship crews. Each Legion level gives a perk point. A new rank title every 3 levels.</p></div>
+  return `<div class="tlsum"><span>Legion level <b>${G.lv}</b> / ${cap} <small>(cap at your character level; the 30th opens at 200)</small></span><span>${esc(legRank(G.lv))}</span><span>XP <b>${tlNum(G.xp)}</b> / ${tlNum(need)}</span><span>🔩 cores <b>${G.cores}</b></span><span>🗝 keys <b>${G.keys}</b></span></div>
+  <div class="mis"><b>Legion XP</b><p>Only Hollow Legion kills give it (AXP): invaders, their Generals, Breachship crews and the Legion landing camps in the Umbral Reach. Each Legion level gives a perk point. A new rank title every 3 levels.</p></div>
   <div class="h4">Ranks</div><div class="tlranks">${ranks}</div>
   <div class="h4">Perks (one point a Legion level)</div><table class="dmt">${perks}</table>
   <div class="h4">Hollowplate (Breach Forge, paid in cores)</div><div class="stats">${LEG_MARKS.map(m=>`Mark ${m.n} at Legion ${m.leg}`).join(' · ')}. Pieces: ${Object.entries(LEG_COST).map(([k,c])=>esc(SLOTN[k]||k)+' '+c+' cores').join(', ')}.</div>`;}
@@ -14660,7 +14738,7 @@ function normDly(o){o=o&&typeof o==='object'?o:{};const a=x=>[0,1,2].map(i=>Math
 {const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),{dly:normDly((s||{}).dly)});};}
 function dly(){if(!P.dly||P.dly.v!==DLY_VER)P.dly=normDly(P.dly);const d=periodStart(Date.now(),'day').getTime();const D=P.dly;
   if(D.day!==d){D.day=d;D.have=[0,0,0];D.done=[0,0,0];D.bonus=0;}return D;}
-function dlyReward(){const L=P.level;return {xp:Math.round(xpNeed(L)*0.12),cr:20+L*15,w:4};}
+function dlyReward(){const L=P.level;return {xp:Math.round(xpRw(L)*0.12),cr:20+L*15,w:4};}
 function dlyStep(i){const D=dly();if(D.done[i])return;D.have[i]=Math.min(DLY_DEF[i].need,D.have[i]+1);
   if(D.have[i]>=DLY_DEF[i].need){D.done[i]=1;const r=dlyReward();gainXp(r.xp);P.credits+=r.cr;rmi().writs+=r.w;SFX.quest();
     banner('☀ DAILY MISSION',DLY_DEF[i].n+' · +'+r.xp.toLocaleString()+' XP · +'+r.cr+'¢ · +'+r.w+' ✦');log('☀ Daily mission <b>'+DLY_DEF[i].n+'</b> done · +'+r.xp+' XP, +'+r.cr+'¢, +'+r.w+' ✦');
@@ -16668,6 +16746,42 @@ const rsOru=g=>/_oru$/.test(g||'');const rsHand=g=>rsOru(g)||g==='rs_corin';
 {const _ot=objText;objText=function(q){const t=_ot.apply(this,arguments);try{const d=q&&q.src==='side'&&SQD[q.qid];if(!d||!d.saga)return t;
   if(q.stage==='return')return 'Done: claim from any Oru or Corin Vale';const st=curStep(q);if(st&&st.k==='talk'&&rsOru(st.to))return 'Talk to Oru, the Passage-Warden (any Reach Sanctuary)';}catch(e){}return t;};}
 
+/* ================= Build FS (2026-12-21, Claude): alien XP bar, the Umbral Reach map =================
+   - AXP bar: a third bar under the XP bar for Legion levels (game73, AO's alien levels): level, % and, at the cap, the character level
+     that opens the next one. Shown from level 5. Tap it for the 👾 Legion panel.
+   - Reach map (`openReachMap`; M, or any waystone): the zone's ground, landmarks, camps you have been near, bosses, services and
+     waystones, with travel buttons for the ones you have woken. `dunMini` also draws the services on the minimap. */
+const AXB={el:null,acc:0};
+function axpHud(){if(!AXB.el){const pf=$('#pframe'),un=$('#unsaved');if(!pf||!un)return;const b=document.createElement('div');b.className='bar axp';b.id='axpBar';b.title='Alien XP (Legion level)';b.innerHTML='<i></i><span></span>';pf.insertBefore(b,un);
+    b.addEventListener('click',()=>{if(state==='play')openLegion('ov');});AXB.el=b;}
+  const on=state==='play'&&P.level>=LEG_GATE[0];AXB.el.style.display=on?'':'none';if(!on)return;const L=legi(),cap=legCap(),max=L.lv>=LEG_MAX,need=legNeed(L.lv);
+  const capped=!max&&L.lv>=cap,pc=max?100:Math.floor(L.xp/need*1000)/10,free=legPts()-legUsed();
+  setBar(AXB.el,max?1:L.xp,max?1:need,'👾 '+L.lv+'/'+LEG_MAX+' · '+(max?'MAX':capped?'next at Lv '+LEG_GATE[L.lv]:pc+'% AXP')+(free>0?' · '+free+' ★':''));AXB.el.classList.toggle('capped',capped);}
+{const _uw=updWorld;updWorld=function(dt){const r=_uw.apply(this,arguments);AXB.acc+=dt;if(AXB.acc>=0.3){AXB.acc=0;try{axpHud();}catch(e){}}return r;};}
+(function(){const st=document.createElement('style');st.textContent=`.bar.axp{height:13px;cursor:pointer;pointer-events:auto}.bar.axp i{background:linear-gradient(180deg,#d29bff,#7a35c8)}.bar.axp span{font-size:9px;line-height:12px}
+.bar.axp.capped i{background:repeating-linear-gradient(135deg,#c88aff 0 6px,#7a35c8 6px 12px)}`;document.head.appendChild(st);})();
+/* ---------- the zone map ---------- */
+const RXM_SV=()=>{const L=RX_LAY,Z=RXZ[DUN.reach],R=rxi();return [[L.sanct,'🏠','Sanctuary'],[L.garden,R.keys[Z.id]?'🌳':'🔒','Garden'],[L.keyg,'🗝️',Z.keyg.name],[L.dyna[0],'💀',Z.dynas[0].name],[L.dyna[1],'💀',Z.dynas[1].name],[L.door,'🚪',Z.dun.name]].concat(Z.id==='pyre'?[[MAW_GATE,'🕳','The Maw']]:[]);};
+function openReachMap(){const d=DUN;if(!d||!d.reach)return;if(panelOpen==='rxmap'){closePanel();return;}const Z=RXZ[d.reach];
+  const wb=(i,n,ok)=>`<button class="sbtn${ok?'':' locked'}" data-act="rxwarp" data-i="${i}" style="margin:3px">${n}${ok?'':' (asleep)'}</button>`;
+  openPanel('🗺 '+Z.name.toUpperCase(),`<div style="text-align:center"><canvas id="rxMapC" width="760" height="760" style="width:100%;max-width:62vh;border-radius:10px"></canvas></div>
+    <div style="text-align:center">${wb(-1,'🏠 Sanctuary',true)}${RX_LAY.way.map((q,i)=>wb(i,'🗿 Waystone '+(i+1),rxWay(Z.id,i))).join('')}</div>
+    <div class="stats">Levels climb from ${Z.lv[0]} in the south to ${Z.lv[1]} in the north. <b style="color:#ff8a6a">●</b> camp · <b style="color:#ffd25a">●</b> led by an Elder · <b style="color:#c88aff">●</b> Legion landing camp (AXP) · hollow: cleared. Walk up to a waystone once to wake it.</div>`,'rxmap');
+  const cv=document.getElementById('rxMapC');if(!cv)return;const c=cv.getContext('2d'),W=760,k=W/RX_SIZE,X=x=>(x+RX_H)*k,Y=z=>(z+RX_H)*k,st=8;
+  const c1=new THREE.Color(Z.pal.g1),c2=new THREE.Color(Z.pal.g2),q=new THREE.Color();
+  for(let y=0;y<W;y+=st)for(let x=0;x<W;x+=st){const h=d.hAt((x+4)/k-RX_H,(y+4)/k-RX_H),f=clamp(0.5+h/Math.max(8,Z.hf.amp*1.6),0,1);q.copy(c1).lerp(c2,f).multiplyScalar(0.75+0.7*f);c.fillStyle='#'+q.getHexString();c.fillRect(x,y,st,st);}
+  for(const s of d.rxCamps){if(s.pat)continue;c.beginPath();c.arc(X(s.x),Y(s.z),s.mk!=null?6:4.5,0,7);c.lineWidth=2;const col=s.leg?'#c88aff':s.el?'#ffd25a':'#ff8a6a';const n=s.on?rxAlive(s).length:s.resp&&T<s.resp?s.live:s.n;c.strokeStyle=col;c.fillStyle=col;n?c.fill():c.stroke();}
+  c.textAlign='center';c.textBaseline='middle';const txt=(t,x,y,f,col)=>{c.font=f;c.lineWidth=3.5;c.strokeStyle='#000';c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y);};
+  RX_LAY.marks.forEach((m,i)=>txt(RX_MARKS[Z.id][i],clamp(X(m.x),80,W-80),Y(m.z)-15,'italic 15px sans-serif','#fff2c8'));
+  for(const [p,ic,n] of RXM_SV()){txt(ic,X(p.x),Y(p.z),'22px sans-serif','#fff');txt(n,clamp(X(p.x),90,W-90),Y(p.z)+20,'13px sans-serif','#dfe8ff');}
+  RX_LAY.way.forEach((p,i)=>{c.globalAlpha=rxWay(Z.id,i)?1:0.55;txt('🗿',X(p.x),Y(p.z),'20px sans-serif','#fff');txt(String(i+1),X(p.x)+15,Y(p.z)+4,'bold 14px sans-serif','#7ff6ff');c.globalAlpha=1;});
+  c.save();c.translate(X(P.pos.x),Y(P.pos.z));c.rotate(-P.rotY+Math.PI);c.fillStyle='#7ff6ff';c.strokeStyle='#000';c.lineWidth=2;c.beginPath();c.moveTo(0,-11);c.lineTo(8,9);c.lineTo(0,4);c.lineTo(-8,9);c.closePath();c.fill();c.stroke();c.restore();}
+{const _om=openMap;openMap=function(){if(state==='play'&&DUN&&DUN.reach){openReachMap();return;}return _om.apply(this,arguments);};}
+{const _sa=stage3Act;stage3Act=function(a,b){if(a==='rxwarp'){const i=+b.dataset.i;if(i>=0&&!rxWay(DUN&&DUN.reach,i)){warn('Walk up to that waystone once to wake it');return true;}if(rxWarp(i))closePanel();return true;}return _sa.apply(this,arguments);};}
+{const _dm=dunMini;dunMini=function(c,tf,sc){const r=_dm.apply(this,arguments);if(!DUN||!DUN.reach)return r;c.save();c.textAlign='center';c.textBaseline='middle';c.font='17px sans-serif';c.fillStyle='#fff';
+  for(const [p,ic] of RXM_SV().concat(RX_LAY.way.map(q=>[q,'🗿'])))if(Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<110){const q=tf(p.x,p.z);c.fillText(ic,q[0],q[1]);}c.restore();return r;};}
+function fsExports(){return {axpHud,openReachMap,AXB,xpMig};}
+
 /* ---------------- input ---------------- */
 const inp={pinch:null,lastDrag:0,jx:0,jy:0,joyId:null,ox:0,oy:0,camId:null,lx:0,ly:0,st:0,mv:0,keys:{}};
 const joyEl=$('#joy'),knob=$('#joyKnob');
@@ -16835,7 +16949,7 @@ let hudAcc=0;const wpEl=H.wp,wpArr=wpEl.querySelector('.arr'),wpTxt=wpEl.querySe
 function updHUD(dt){
   hudAcc+=dt;achFrame(dt);
   setBar(bars.hp,P.hp,S.maxHp,Math.ceil(P.hp)+' / '+S.maxHp);setBar(bars.en,P.en,S.maxEn,Math.floor(P.en)+' / '+S.maxEn);
-  setBar(bars.xp,P.level>=MAXLVL?1:P.xp,P.level>=MAXLVL?1:xpNeed(P.level));restBar();
+  setBar(bars.xp,P.level>=MAXLVL?1:P.xp,P.level>=MAXLVL?1:xpTo(P.level));restBar();
   const pr=PROFS[P.prof];{const bi=barIds();abBtns.forEach((el,i)=>{const w=abDef(bi[i]);if(w){cdUI(el,w.id,w.cd||0.01,w.cost);if(hudAcc>0.19)wvHudLock(el,w);}else{el.querySelector('.ct').textContent='';el.querySelector('.cd').style.height='0';}});if(hudAcc>0.19)wvHudPage();}cdUI(stimBtn,'stim',15);
   stimBtn.querySelector('.cnt').textContent=P.stims;atkBtn.classList.toggle('on',P.autoAtk);
   const t=validTarget();
@@ -16930,7 +17044,7 @@ window.__drSave=save;
 /* ---------------- screens ---------------- */
 function resetWorld(){stage2Reset();if(DUN)exitDungeon(true);for(const e of enemies.slice())if(e.temp)removeEnemy(e);campReset();for(const e of enemies){respawnEnemy(e);}
   for(const l of loots){scene.remove(l.m);scene.remove(l.b);}loots.length=0;clearCache();for(const p of projs)scene.remove(p.m);projs.length=0;clearFx();missionOffers=[];vendorStock=[];}
-function startGame(s0){saveNagInGame();
+function startGame(s0){xpMig(s0);saveNagInGame();
   resetWorld();const s=normalizeChar(s0);activeId=s.id;
   Object.assign(P,futureFields(s),{savePoint:s.savePoint,nodes:s.nodes,mprefs:s.mprefs,transit:null,dodges:0,perks:s.perks,pp:s.pp,dunClears:s.dunClears,known:s.known,slots:s.slots,name:s.name,prof:s.prof,level:s.level,xp:s.xp,credits:s.credits,inv:s.inv,eq:s.eq,imps:s.imps,ab:s.ab,sb:s.sb,sp:s.sp,consum:s.consum,buffs:[],stims:s.stims,kills:s.kills,
     target:null,autoAtk:false,cds:{},bulwarkUntil:0,hot:null,dead:false,lastCombat:-99});
@@ -17003,7 +17117,7 @@ function frame(now){requestAnimationFrame(frame);if(SIMP){last=now;return;}if(GF
     if(state==='play'&&fps<45&&pixelRatio>1){slowT++;if(slowT>=3){pixelRatio=Math.max(1,pixelRatio-0.25);renderer.setPixelRatio(pixelRatio);onResize();slowT=0;}}else slowT=0;fpsAcc=0;fpsN=0;}
 }
 renderTitle();requestAnimationFrame(frame);
-window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports,phExports,rxsExports,dlyExports,tlvExports,upExports,leExports,ozExports,aiExports,holExports,fbExports,arExports,w4Exports,pitExports,aoqExports,aoRxExports,aoKsExports,aoLgExports,mfdExports,bagExports,idbExports,sfExports,qlvExports,cbExports,qbExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
+window.__dr={aggro,partySnapshot,BREEDS,breedOf,attrCap,costOf,FACTIONS,REP_TIERS,fac,repTier,gainRep,joinFaction,openRegistrar,openFacVendor,facStock,FSTOCK,facBuy,facCanUse,facFlavour,TW,SITES,TSITES,activateSite,deactivateSite,startAssault,endAssault,get ASSAULT(){return ASSAULT;},plantTower,startPlant,towersHeld,openTowerInfo,VEHICLES,grantVehicle,buyVehicle,summonVehicle,mountUp,dismount,toggleMount,mountMul,allies,PETDEF,summonPet,activePet,petCmd,createAlly,spawnPartyMember,foeOf,NPCS,renderCreateOpts,get selBreed(){return selBreed;},set selBreed(v){selBreed=v;},get selFac(){return selFac;},set selFac(v){selFac=v;},closePanel,get panelOpen(){return panelOpen;},inCombat,setDayTime,dayInfo,get dayT(){return dayT;},WX,applySky,spawnNight,CONDUIT,PADS,SAVEPTS,OUTPOSTS,openConduit,conduitTravel,recordSavePoint,unsavedXp,totXp,applyXpLoss,rollVeil,mythicDisk,VEIL_RATE,veilActive,MDIFF,genMission,missionReward,dodgeRoll,dmgPlayer,mprefs,FUTURE,get PM(){return PM;},nameFits,gearName,rollBossLoot,BOSSES,get inv(){return P.inv;},DUNGEONS,UNIQUES,SETS,WTYPES,AFAM,makeUnique,enterDungeon,exitDungeon,get DUN(){return DUN;},get telegraphs(){return DUN?DUN.tele:[];},dunOnKill,dmgEnemy,killEnemy,playerDie,respawnPlayer,openDoor,get vendorStock(){return vendorStock;},genDiskForLevel,findInteract,refreshGearVisual,basicAb,get loots(){return loots;},updLoot,WEAVES,genDisk,learnDisk,assignSlot,openBook,setupHud,get fields(){return fields;},wipe(){activeId=null;roster={format:'dustreach-roster',v:1,active:null,maxSlots:MAX_SLOTS,chars:[],migratedOld:true};localStorage.clear();},get roster(){return roster;},partySnapshot,partyCandidates,statsFor,get activeId(){return activeId;},addBuff,updBuffs,useConsum,equip,unequip,openSkills,raise,genImplant,calcStats,eff,reqMet,get invTab(){return invTab;},set invTab(v){invTab=v;},set invSel(v){invSel=v;},P,enemies,get S(){return S;},useAbility,pressAttack,startGame,openInventory,openTerminal,openVendor,acceptMission,get missionOffers(){return missionOffers;},heightAt,camS,setTarget,get state(){return state;},dropLoot,genItem,get T(){return T;},interact,renderer,get pixelRatio(){return pixelRatio;}};Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(s3Exports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(storyExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(morphExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(runExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(campExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(bankExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(worldExports()));Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(raidExports()));for(const f of [teamExports,questExports,dynaExports,nameExports,gfxExports,saveExports,declutterExports,buildBExports,buildCExports,dunDExports,perkExports,lootExports,fzExports,tdExports,tierExports,profKExports,gfxLExports,capMExports,sunExports,simExports,xpLockExports,craftQExports,rmExports,hmExports,homeExports,achExports,vgExports,wvExports,cloudExports,hdExports,symExports,invExports,rschExports,initExports,balExports,spliceExports,w2Exports,w3Exports,bxExports,hdyExports,zExports,invcExports,tdmExports,dupExports,recoExports,txExports,aspdExports,initSkExports,deckExports,deckPerkExports,skuExports,sktExports,daExports,shExports,procExports,capNExports,reachExports,mawExports,legExports,tfExports,orgExports,djExports,dkExports,dlExports,dmExports,tlExports,roamExports,hateExports,netExports,msExports,slfExports,nvExports,cwExports,dh2Exports,gsExports,ohExports,aoPkExports,eqExports,perExports,phExports,rxsExports,dlyExports,tlvExports,upExports,leExports,ozExports,aiExports,holExports,fbExports,arExports,w4Exports,pitExports,aoqExports,aoRxExports,aoKsExports,aoLgExports,mfdExports,bagExports,idbExports,sfExports,qlvExports,cbExports,qbExports,fsExports])Object.defineProperties(window.__dr,Object.getOwnPropertyDescriptors(f()));
 Object.assign(window.__dr,{normCloth,RAR,ETYPES,respawnEnemy,save,cq,bakeRig,rigLod,dieStart,dieStep,HAIRC,hairCol,CORPSES,killEnemy,removeEnemy,dmgEnemy,dmgPlayer,makeHair,selLook:()=>({selHair,selHairC})});
 })();
 </script>

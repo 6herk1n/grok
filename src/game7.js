@@ -176,9 +176,9 @@ function buyVehicle(id){const v=VEHICLES[id];if(!v||!v.price)return false;if(!ga
   P.credits-=v.price;SFX.coin();grantVehicle(id,'bought');return true;}
 const mountMul=()=>P.mount&&VEHICLES[P.mount]?VEHICLES[P.mount].speed:1;
 function summonVehicle(id){if(!gateOpen('skiff')){lockedMsg('skiff',true);return false;}id=id||P.vsel||(P.vehicles||[])[0];if(!id||!VEHICLES[id]){warn('No vehicle. The trader sells a Dust Skiff');return false;}
-  if(DUN){warn('Vehicles can\'t be used in dungeons');return false;}if(P.dead)return false;if(inCombat()){warn('Can\'t summon a vehicle in combat');return false;}
+  if(DUN&&!DUN.reach){warn('Vehicles can\'t be used in dungeons');return false;}if(P.dead)return false;if(inCombat()){warn('Can\'t summon a vehicle in combat');return false;}
   if(P.mount)dismount();P.vsel=id;startCast('Summoning '+VEHICLES[id].name,1.5,()=>mountUp(id),{still:true});return true;}
-function mountUp(id){if(DUN||P.dead)return false;const v=VEHICLES[id];if(!bikes[id])bikes[id]=buildBike(v);scene.add(bikes[id].g);P.mount=id;ringFx(P.pos.x,P.pos.z,v.glow,3,0.6);tone(220,0.5,'sawtooth',0.03,500);toast('🛵 '+v.name+': '+Math.round(v.speed*100-100)+'% faster');setupMountBtn();return true;}
+function mountUp(id){if((DUN&&!DUN.reach)||P.dead)return false;const v=VEHICLES[id];if(!bikes[id])bikes[id]=buildBike(v);scene.add(bikes[id].g);P.mount=id;ringFx(P.pos.x,P.pos.z,v.glow,3,0.6);tone(220,0.5,'sawtooth',0.03,500);toast('🛵 '+v.name+': '+Math.round(v.speed*100-100)+'% faster');setupMountBtn();return true;}
 function dismount(msg){if(!P.mount)return;const b=bikes[P.mount];if(b)scene.remove(b.g);P.mount=null;ringFx(P.pos.x,P.pos.z,0xd8d2c4,2.5,0.4);if(msg)toast(msg);setupMountBtn();}
 function toggleMount(){if(P.mount){dismount();return;}if(P.cast&&/^Summoning/.test(P.cast.label)){cancelCast();return;}summonVehicle();}
 function setupMountBtn(){const b=$('#bMount');const has=(P.vehicles||[]).length>0;b.classList.toggle('hidden',!has||state!=='play');b.classList.toggle('on',!!P.mount);}
@@ -299,7 +299,7 @@ function stage2Reset(){dismount();cancelCast();for(const a of allies.slice())rem
 function stage2Start(){morphReset();exploreLoad();RG.cur=null;RG.cand=null;if(MAP.open)mapHide();if(!P.runSp){P.runSp=true;P.sp+=RUN_SP;}P.slowUntil=0;stage2Reset();fac();P.vehicles=P.vehicles||[];if(P.vsel&&!P.vehicles.includes(P.vsel))P.vsel=null;nextAssault=T+rand(240,420);
   const ps=(P.pets||[])[0];if(isPetProf(P.prof)&&ps&&PETDEF[ps.pid])summonPet(ps.pid,{hpf:ps.hpf,cmd:ps.cmd,silent:true});else P.pets=[];setupMountBtn();updPetHud();stage3Start();calcStats();}
 let s2Acc=0;
-function updStage2(dt){updCast();updAllies(dt);updMountPose(dt);updTowers(dt);updNPCs(dt);updStory(dt);updMorph(dt);if(DUN&&P.mount)dismount('Vehicles can\'t enter dungeons');
+function updStage2(dt){updCast();updAllies(dt);updMountPose(dt);updTowers(dt);updNPCs(dt);updStory(dt);updMorph(dt);if(DUN&&!DUN.reach&&P.mount)dismount('Vehicles can\'t enter dungeons');
   s2Acc+=dt;if(s2Acc>0.15){s2Acc=0;updPetHud();savePetState();const b=$('#bMount');b.classList.toggle('on',!!P.mount);if(DUN!==b._dun){b._dun=DUN;setupMountBtn();}}}
 btn('#bMount',toggleMount);['attack','follow','stay'].forEach(c=>btn('#pc_'+c,()=>petCmd(c)));
 

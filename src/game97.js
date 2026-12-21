@@ -15,7 +15,7 @@ function normDly(o){o=o&&typeof o==='object'?o:{};const a=x=>[0,1,2].map(i=>Math
 {const _ff=futureFields;futureFields=function(s){return Object.assign(_ff.apply(this,arguments),{dly:normDly((s||{}).dly)});};}
 function dly(){if(!P.dly||P.dly.v!==DLY_VER)P.dly=normDly(P.dly);const d=periodStart(Date.now(),'day').getTime();const D=P.dly;
   if(D.day!==d){D.day=d;D.have=[0,0,0];D.done=[0,0,0];D.bonus=0;}return D;}
-function dlyReward(){const L=P.level;return {xp:Math.round(xpNeed(L)*0.12),cr:20+L*15,w:4};}
+function dlyReward(){const L=P.level;return {xp:Math.round(xpRw(L)*0.12),cr:20+L*15,w:4};}
 function dlyStep(i){const D=dly();if(D.done[i])return;D.have[i]=Math.min(DLY_DEF[i].need,D.have[i]+1);
   if(D.have[i]>=DLY_DEF[i].need){D.done[i]=1;const r=dlyReward();gainXp(r.xp);P.credits+=r.cr;rmi().writs+=r.w;SFX.quest();
     banner('☀ DAILY MISSION',DLY_DEF[i].n+' · +'+r.xp.toLocaleString()+' XP · +'+r.cr+'¢ · +'+r.w+' ✦');log('☀ Daily mission <b>'+DLY_DEF[i].n+'</b> done · +'+r.xp+' XP, +'+r.cr+'¢, +'+r.w+' ✦');

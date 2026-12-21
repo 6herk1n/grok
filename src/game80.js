@@ -150,7 +150,7 @@ setInterval(()=>{try{dmHudTick();}catch(e){}},500);
 let SESX=null;
 function sesReset(){SESX={t0:Date.now(),xp:0,lvls:0,kills:0,rs:0,leg:0,deaths:0,cr0:typeof P!=='undefined'&&P?P.credits|0:0,lv0:typeof P!=='undefined'&&P?P.level|0:1};return SESX;}
 sesReset();
-function xpBetween(L0,x0,L1,x1){if(L1===L0)return x1-x0;if(L1<L0)return 0;let s=xpNeed(L0)-x0;for(let l=L0+1;l<L1;l++)s+=xpNeed(l);return s+x1;}
+function xpBetween(L0,x0,L1,x1){if(L1===L0)return x1-x0;if(L1<L0)return 0;let s=xpTo(L0)-x0;for(let l=L0+1;l<L1;l++)s+=xpTo(l);return s+x1;}
 const sesOk=()=>!(typeof SIMST!=='undefined'&&SIMST)&&!(typeof SIMP!=='undefined'&&SIMP)&&typeof state!=='undefined'&&state==='play';
 {const _gx=gainXp;gainXp=function(){const L0=P.level,x0=P.xp;const r=_gx.apply(this,arguments);if(sesOk()){const d=xpBetween(L0,x0,P.level,P.xp);if(d>0)SESX.xp+=d;if(P.level>L0)SESX.lvls+=P.level-L0;}return r;};}
 {const _ke=killEnemy;killEnemy=function(e){const was=!!(e&&e.dead);const r=_ke.apply(this,arguments);if(e&&!was&&e.dead){if(sesOk())SESX.kills++;if(DMX.cur&&dmLive()&&T-DMX.cur.last<=DM_IDLE)DMX.cur.kills++;}return r;};}
@@ -174,7 +174,7 @@ const LCX={t:0};
 function lcCap(){return Math.min(MAXLVL,tlTry(()=>bandCapOf(P),MAXLVL));}
 function lcToLevel(t){const L=P.level;if(t<=L)return 0;return xpBetween(L,P.xp,t,0);}
 function lcEta(xp){const r=sesRate();return r>0?xp/r*3600:0;}
-function lcHtml(){const L=P.level,cap=lcCap(),need=xpNeed(L),left=Math.max(0,need-P.xp),r=sesRate(),xpk=SESX.kills?SESX.xp/SESX.kills:0;
+function lcHtml(){const L=P.level,cap=lcCap(),need=xpTo(L),left=Math.max(0,need-P.xp),r=sesRate(),xpk=SESX.kills?SESX.xp/SESX.kills:0;
   if(!LCX.t||LCX.t<=L)LCX.t=Math.min(cap,L+5);const t=Math.min(LCX.t,MAXLVL);
   const rows=[];for(let l=L+1;l<=Math.min(MAXLVL,L+10);l++){const x=lcToLevel(l);rows.push(`<tr${l>cap?' style="opacity:.45"':''}><td>Lv ${l}${l>cap?' 🔒':''}</td><td>${tlNum(x)}</td><td>${r?tlDur(lcEta(x)):'-'}</td><td>${xpk?tlNum(Math.ceil(x/xpk)):'-'}</td></tr>`);}
   const rs=tlTry(()=>rschi().pct|0,0);const tx=lcToLevel(t);
@@ -248,8 +248,8 @@ function lgInvHtml(){const E=INV.ev,L=P.level|0,now=Date.now();const s=invi();
 function lgLegHtml(){const G=legi(),cap=legCap(),need=legNeed(G.lv);
   const ranks=LEG_RANKS.map((r,i)=>`<span class="${Math.floor(G.lv/3)===i?'on':''}">${i*3}: <b>${esc(r)}</b></span>`).join('');
   const perks=LEG_PK.map(k=>{const p=LEG_PERKS[k],r=G.up[k]|0;return `<tr><td>${p.ic} ${esc(p.n)}</td><td>${r}/${LEG_PMAX}</td><td>${esc(p.d(Math.max(1,r)))}${r?'':' at rank 1'}</td></tr>`;}).join('');
-  return `<div class="tlsum"><span>Legion level <b>${G.lv}</b> / ${cap} <small>(cap = your level ÷ 7)</small></span><span>${esc(legRank(G.lv))}</span><span>XP <b>${tlNum(G.xp)}</b> / ${tlNum(need)}</span><span>🔩 cores <b>${G.cores}</b></span><span>🗝 keys <b>${G.keys}</b></span></div>
-  <div class="mis"><b>Legion XP</b><p>Only Hollow Legion kills give it: invaders, their Generals and Breachship crews. Each Legion level gives a perk point. A new rank title every 3 levels.</p></div>
+  return `<div class="tlsum"><span>Legion level <b>${G.lv}</b> / ${cap} <small>(cap at your character level; the 30th opens at 200)</small></span><span>${esc(legRank(G.lv))}</span><span>XP <b>${tlNum(G.xp)}</b> / ${tlNum(need)}</span><span>🔩 cores <b>${G.cores}</b></span><span>🗝 keys <b>${G.keys}</b></span></div>
+  <div class="mis"><b>Legion XP</b><p>Only Hollow Legion kills give it (AXP): invaders, their Generals, Breachship crews and the Legion landing camps in the Umbral Reach. Each Legion level gives a perk point. A new rank title every 3 levels.</p></div>
   <div class="h4">Ranks</div><div class="tlranks">${ranks}</div>
   <div class="h4">Perks (one point a Legion level)</div><table class="dmt">${perks}</table>
   <div class="h4">Hollowplate (Breach Forge, paid in cores)</div><div class="stats">${LEG_MARKS.map(m=>`Mark ${m.n} at Legion ${m.leg}`).join(' · ')}. Pieces: ${Object.entries(LEG_COST).map(([k,c])=>esc(SLOTN[k]||k)+' '+c+' cores').join(', ')}.</div>`;}

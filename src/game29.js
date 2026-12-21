@@ -53,8 +53,8 @@ function tdActive(){return DUN&&DUN.mode&&DUN.mode.team?TEAMD[DUN.mode.tkey]:nul
 function teamTrueTop(){let t=P.level;for(const a of comps())if(!a.merc){const c=roster.chars.find(x=>x.id===a.snapId);if(c)t=Math.max(t,c.level);}return t;}
 function teamXpAdj(xp,e){if(!teamActive()||inRaid()||!comps().length)return xp;const ref=tdActive()?tdActive().content:e.lv;const over=teamTrueTop()-ref-TD_RANGE;if(over<=0)return xp;
   const m=Math.max(0.1,1-0.2*over);if(T-TDS.xpT>30){TDS.xpT=T;log('📉 Team XP reduced to '+Math.round(m*100)+'%: someone on your team is far above this content (level '+teamTrueTop()+').');}return Math.max(1,Math.round(xp*m));}
-function sheetGainXp(c,n){if(!c||n<=0||c.xpLock)return 0;const cap=Math.min(MAXLVL,bandCapOf(c));if(c.level>=cap){c.xp=Math.min((c.xp||0)+n,xpNeed(c.level)-1);return 0;}c.xp=(c.xp||0)+n;let up=0;
-  while(c.level<cap&&c.xp>=xpNeed(c.level)){c.xp-=xpNeed(c.level);c.level++;c.sp=(c.sp||0)+spGain(c.level);up++;}if(c.level>=cap)c.xp=Math.min(c.xp,xpNeed(c.level)-1);return up;}
+function sheetGainXp(c,n){if(!c||n<=0||c.xpLock)return 0;xpMig(c);const cap=Math.min(MAXLVL,bandCapOf(c));if(c.level>=cap){c.xp=Math.min((c.xp||0)+n,xpTo(c.level)-1);return 0;}c.xp=(c.xp||0)+n;let up=0;
+  while(c.level<cap&&c.xp>=xpTo(c.level)){c.xp-=xpTo(c.level);c.level++;c.sp=(c.sp||0)+spGain(c.level);up++;}if(c.level>=cap)c.xp=Math.min(c.xp,xpTo(c.level)-1);return up;}
 function teamShareXp(xp,e){if(!teamActive()||inRaid())return;const ref=tdActive()?tdActive().content:e.lv;let ch=false;
   for(const a of comps()){if(a.merc)continue;const c=roster.chars.find(x=>x.id===a.snapId);if(!c||Math.abs(c.level-ref)>TD_RANGE||dist2D(a.pos,P.pos)>45)continue;
     const up=sheetGainXp(c,Math.round(xp*TD_SHARE));ch=true;if(up){log('👥 <b>'+esc(c.name)+'</b> reached level '+c.level+'!');floatText(tmpV.set(a.pos.x,a.pos.y+a.h+0.6,a.pos.z),'LEVEL '+c.level,'info');removeAlly(a);TDS.sync=-1;}}

@@ -62,7 +62,7 @@ function rmDesc(o,eLv){const D=MDIFF[clamp(mprefs().diff|0,0,4)];const n=Math.ma
 function rmGatherN(o){const D=MDIFF[clamp(mprefs().diff|0,0,4)];return Math.max(3,Math.round(5*D.cnt));}
 function rmGatherQ(eLv){return Math.max(1,(eLv-5)*5);}
 function rmReward(o,eLv){const mp=mprefs(),D=MDIFF[clamp(mp.diff|0,0,4)],F=RM_FOCUS[rmi().focus]||RM_FOCUS.bal,T=RM_TYPES[o.type];const tm=rmi().timed?1.25:1;
-  const L=clamp(P.level,1,MAXLVL);const cr=Math.round((20+eLv*14)*T.c*D.rew*F.cr*tm),xp=Math.round(xpNeed(L)*T.x*D.rew*F.xp*tm);
+  const L=clamp(P.level,1,MAXLVL);const cr=Math.round((20+eLv*14)*T.c*D.rew*F.cr*tm),xp=Math.round(xpRw(L)*T.x*D.rew*F.xp*tm);
   const item=F.item>=1||(F.item>0&&((mp.diff|0)>=2||(o.oid.charCodeAt(o.oid.length-1)%2===0)));
   return {cr,xp,item,rar:D.rar+F.rar,writs:1+Math.floor((mp.diff|0)/2)+(rmi().timed?1:0),pref:mp.pref,diff:mp.diff|0,focus:rmi().focus,timed:rmi().timed};}
 function rmBuild(o){const eLv=rmLv(),mp=mprefs(),D=MDIFF[clamp(mp.diff|0,0,4)];const sp=rmSpot(eLv),at=[sp.x,sp.z];const ty=rmTypesAt(sp.x,sp.z);const n=k=>Math.max(k,Math.round(k*D.cnt));
@@ -100,7 +100,7 @@ function rmComplete(){const r=rmTick();r.total++;const out={mul:0,writs:0,txt:''
   return out;}
 function rmClassicDone(m){const bon=rmComplete();const cr=Math.round((m.cr|0)*bon.mul),xp=Math.round((m.xp|0)*bon.mul);if(cr)P.credits+=cr;if(xp)gainXp(xp);const w=1+bon.writs;rmi().writs+=w;
   return '  +'+w+' ✦'+(bon.txt?'  '+bon.txt+(cr?' (+'+cr+'¢ +'+xp+' XP)':''):'');}
-function rmWeekReward(){const L=clamp(P.level,1,MAXLVL);return {cr:Math.round((20+L*14)*6),xp:Math.round(xpNeed(L)*0.6),writs:15};}
+function rmWeekReward(){const L=clamp(P.level,1,MAXLVL);return {cr:Math.round((20+L*14)*6),xp:Math.round(xpRw(L)*0.6),writs:15};}
 function rmWeekClaim(){const r=rmTick();if(r.wkN<RM_WEEK||r.wkClaimed)return false;if(RM.remote){warn('Claim at any 📟 mission terminal');return false;}if(rmPackFull()){warn('Pack full: free a slot for the reward item first');return false;}
   const w=rmWeekReward();const it=genItem(clamp(P.level,1,MAXLVL),Math.random()<0.5?'weapon':pick(ASLOTS),2);r.wkClaimed=1;P.credits+=w.cr;gainXp(w.xp);r.writs+=w.writs;P.inv.push(it);
   SFX.quest();banner('WEEKLY CONTRACT','+'+w.cr+'¢  +'+w.xp+' XP  +'+w.writs+' ✦  +'+it.name);log('📅 Weekly contract paid: '+esc(it.name));save();return true;}

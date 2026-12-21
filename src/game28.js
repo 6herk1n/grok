@@ -75,7 +75,7 @@ function fzDo(n){const Z=fzById(n.zone);if(!Z)return;const st=fzStance(Z),F=FACT
   if(st==='hostile'){warn('"'+FACTIONS[fzMySide()].short+'? Sentinels!" Nobody here will deal with you');return;}
   if(n.role==='qm'&&st==='friendly'){openFacVendor(Z.side);return;}
   openFzCommand(Z);}
-function fzReward(Z){const rim=Z.ring==='rime';return {rep:rim?100:60,cr:fzLv(Z)*35,xp:P.level>=MAXLVL?0:Math.round(xpNeed(P.level)*0.15)};}
+function fzReward(Z){const rim=Z.ring==='rime';return {rep:rim?100:60,cr:fzLv(Z)*35,xp:P.level>=MAXLVL?0:Math.round(xpRw(P.level)*0.15)};}
 function fzAccept(id){const Z=fzById(id),f=fzS();if(!Z||fzStance(Z)!=='friendly')return false;if(f.b&&f.b.got<f.b.need&&f.b.zone!==id){warn('Finish or abandon your '+fzById(f.b.zone).name+' contract first');return false;}
   f.b={zone:id,need:FZ_NEED,got:0};log('⚑ <b>Patrol contract</b>: clear '+FZ_NEED+' '+Z.ren+'s from '+Z.name+'.');toast('⚑ Contract accepted');save();return true;}
 function fzAbandon(){const f=fzS();if(!f.b)return false;f.b=null;save();return true;}
