@@ -147,3 +147,6 @@ Never commit `publish.sh`/uploader scripts, keys, tokens or e-mail credentials. 
 Other agents push here too. Always `git pull --rebase` before starting, and never force-push. Before building, fold in any changes on `main` that aren't in your source.
 
 Merged: branch `claude/phone-landscape-hud` (commit 497a139). Its `max-height:480px` media query for short landscape phone screens is now in `src/template.html` (end of the `<style>` block), not in the built file. That branch can be deleted.
+
+### Build FR3: Reach Sanctuary givers can be talked to
+- Reach givers (Oru etc.) use interact k 'aoqg'. game71's stage2Do wrapper only sends k starting 'rx' to rxDo, so the game108 rxDo branch for 'aoqg' was never reached and clicking the 💬 bubble did nothing. game108 now wraps stage2Do to route 'aoqg' into rxDo. Test via the real interact path (nearI + KeyE), not by calling giverTalk directly.

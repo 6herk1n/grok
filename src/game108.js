@@ -49,6 +49,8 @@ const AOG_SPOTS={sanct:[[10,-2],[4,-13],[-4,-13],[12,-9],[-12,-9],[7,9],[-7,9],[
     const c=AOG_COL[g.c]||AOG_COL.hush;rxNpc(d,d.group,base.x+o[0],base.z+o[1],c,'aoqg','💬 '+g.name,base);const ob=d.rxObjs[d.rxObjs.length-1];ob.gid=g.id;}}catch(e){console.warn('aoq rxBuild',e);}return r;};}
 {const _do=rxDo;rxDo=function(n){if(n&&n.k==='aoqg'){giverTalk(n.o&&n.o.gid||n.gid);return true;}
   if(n&&n.k==='rxlink'&&n.o){const T2=RXZ[n.o.to];if(T2&&P.level<T2.lv[0]&&aoqPassOk(T2)){rxEnter(T2.id);return true;}}return _do.apply(this,arguments);};}
+// Reach givers' k is 'aoqg', which game71's stage2Do wrapper (k starting 'rx' only) never passes to rxDo: route it here
+{const _s2=stage2Do;stage2Do=function(n){if(n&&n.k==='aoqg'&&rxDo(n))return true;return _s2.apply(this,arguments);};}
 // AO's Ergo rings: the passage quest of a zone lets you into the next zone 10 levels early
 function aoqPassOk(Z){if(!Z||!Z.i)return false;const prev=RX_ZONES[Z.i-1];return !!(prev&&aoqi().pass[prev.id])&&P.level>=Z.lv[0]-10;}
 {const _ce=rxCanEnter;rxCanEnter=function(Z){const w=_ce.apply(this,arguments);return w&&aoqPassOk(Z)?'':w;};}
