@@ -174,3 +174,10 @@ const rsOru=g=>/_oru$/.test(g||'');const rsHand=g=>rsOru(g)||g==='rs_corin';
   return (P.quests||[]).some(q=>q.src==='side'&&q.stage==='return'&&SQD[q.qid]&&SQD[q.qid].saga&&rsHand(q.giver))?'return':s;};}
 {const _ot=objText;objText=function(q){const t=_ot.apply(this,arguments);try{const d=q&&q.src==='side'&&SQD[q.qid];if(!d||!d.saga)return t;
   if(q.stage==='return')return 'Done: claim from any Oru or Corin Vale';const st=curStep(q);if(st&&st.k==='talk'&&rsOru(st.to))return 'Talk to Oru, the Passage-Warden (any Reach Sanctuary)';}catch(e){}return t;};}
+// Build FR4: an active side quest (the Umbral Reach saga above all) that needs a dungeon you have out-levelled gets a scaled story run, like main-story steps (game5 dunEntryCheck → storyDunStep)
+function qDunStep(id){const D=typeof DUNGEONS!=='undefined'&&DUNGEONS[id];if(!D)return null;for(const q of P.quests||[]){if(!q||q.src!=='side'||q.stage!=='active')continue;
+  if(stepsOf(q).some(s=>s&&s.dun===id))return {id:'q:'+q.qid,n:q.title,obj:{label:D.name}};}return null;}
+{const _sd=storyDunStep;storyDunStep=function(id){return _sd.apply(this,arguments)||qDunStep(id);};}
+{const _sb=storyRunBanner;storyRunBanner=function(D,m){if(!(m&&typeof m.story==='string'&&m.story.startsWith('q:')))return _sb.apply(this,arguments);const q=SQD[m.story.slice(2)];
+  banner('📜 QUEST RUN · '+D.name.toUpperCase(),'Over the level cap: enemies raised '+m.storyLift+' levels to match you');
+  log('📜 <b>Quest run</b> of <b>'+esc(D.name)+'</b>: you out-levelled it, so it is scaled to you (+'+m.storyLift+' levels) for "'+esc(q?q.t:'')+'". Normal loot.');};}

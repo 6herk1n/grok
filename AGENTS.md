@@ -150,3 +150,4 @@ Merged: branch `claude/phone-landscape-hud` (commit 497a139). Its `max-height:48
 
 ### Build FR3: Reach Sanctuary givers can be talked to
 - Reach givers (Oru etc.) use interact k 'aoqg'. game71's stage2Do wrapper only sends k starting 'rx' to rxDo, so the game108 rxDo branch for 'aoqg' was never reached and clicking the 💬 bubble did nothing. game108 now wraps stage2Do to route 'aoqg' into rxDo. Test via the real interact path (nearI + KeyE), not by calling giverTalk directly.
+- **Build FR4 saga dungeons past the cap** (2026-12-24, Claude, end of game118): Reach zone dungeons cap at entry+4, so a high-level player couldn't enter them for the saga. `storyDunStep` now also returns a pseudo-step `{id:'q:<qid>',n,obj:{label}}` (`qDunStep`) for any active side quest with a step whose `dun` is that dungeon, so `dunEntryCheck` allows a scaled story run (`storyRunMode`). `storyRunBanner` handles `q:` ids ("Quest run").
